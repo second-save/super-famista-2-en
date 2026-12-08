@@ -32,6 +32,7 @@ L7E        = $7E0000          ; add to a low word for a long address (NMI runs w
         jml     nmi_hook        ; $21:8000
         jml     site_generic    ; $21:8004 (every 5-cell list loop; build/sites.inc)
         jml     site_panel      ; $21:8008
+        jml     site_rom        ; $21:800C
 
 ; ---- NMI tail ($00:85C5, replaces REP #$20 / PLY / PLX): upload up to 6 queued strips after the game's own
 ; DMAs (main code pre-sets $2116 for those, and $2116 can't be read back, so going first would misdirect them).
@@ -155,9 +156,23 @@ draw_name:
         pea     $7E7E
         plb
         plb
-        sty     a:TBOT
         lda     a:$0000,x
-        bmi     @eng
+        bra     draw_common
+; draw_id: same, but A16 = the record's first name word (id | $8000), for names read from elsewhere (ROM)
+.a16
+draw_id:
+        phb
+        php
+        rep     #$30
+        phx
+        phy
+        pea     $7E7E
+        plb
+        plb
+draw_common:
+        sty     a:TBOT
+        bit     #$8000
+        bne     @eng
         lda     #0              ; not an English record: draw id 0 rather than garbage
 @eng:   and     #$01FF
         sta     a:TID
@@ -385,6 +400,58 @@ site_generic:
         jsl     list_common
         stz     $3E
         rep     #$20
+        pla
+        clc
+        adc     #10
+        tax
+        sep     #$20
+        rtl
+
+; ---- $02:FD02: names read from the ROM roster via [$60],y; X = top-row buffer address, bottom row = X + $40,
+; attribute $20, chr $2000. Out: X += 10, Y += 10, $3E = 0 (the loop's exit state; resumes at $FD26).
+.a8
+.i16
+site_rom:
+        phx
+        phy
+        rep     #$20
+        txa
+        clc
+        adc     #$40
+        sta     f:L7E+TSCR      ; bottom row
+        lda     #$2000
+        sta     f:L7E+CHRBASE
+        lda     [$60],y         ; first name word (id | $8000)
+        pha
+        lda     f:L7E+TSCR
+        tay
+        pla
+        jsl     draw_id
+        sep     #$20
+        lda     #$20
+        ldx     #5
+@a1:    sta     a:$0001,y       ; bottom row attributes
+        iny
+        iny
+        dex
+        bne     @a1
+        rep     #$20
+        lda     3,s             ; saved X = top row
+        tay
+        sep     #$20
+        lda     #$20
+        ldx     #5
+@a2:    sta     a:$0001,y
+        iny
+        iny
+        dex
+        bne     @a2
+        stz     $3E
+        rep     #$20
+        pla
+        clc
+        adc     #10
+        tay
         pla
         clc
         adc     #10

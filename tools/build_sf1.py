@@ -22,6 +22,9 @@ GFX, CODE = 0x100000, 0x108000
 # (file offset, original bytes, new bytes, why)
 HOOKS = [
     (0x0005C5, "c2207afa", "22008021", "NMI tail: REP #$20/PLY/PLX -> nmi_hook (uploads queued name strips last)"),
+    (0x0178E1, "a91d", "a92f", "draft list: 投 between throws and bats hands -> '/' (R/L)"),
+    (0x017904, "a9f7", "a920", "draft list: 打 after the bats hand -> blank"),
+    (0x017D02, "a905853eb76018", "220c80214c26fd", "$02:FD02 ROM-roster name loop -> site_rom; JMP $FD26"),
     (0x025748, "18b9000069609d", "220880214c99d7", "$04:D748 in-game panel name copy -> site_panel; JMP $D799"),
     # inning label "NN回オモテ/ウラ" ($04:D481) -> "TOP 1" / "BOT12": letters in $C382-6, tens $C388 (blank when 0)
     (0x025487, "8d82c3", "8d88c3", "inning tens digit -> $C388"),
@@ -45,7 +48,16 @@ def cells(*rows, width=8):
 
 
 # (file offset, original length, new bytes, why): fixed-size tile tables rewritten in place
+def menu_cells(s):
+    """Menu-font text: ASCII, but '[' ']' sit at $28/$29 (the kanji 遊撃左右翼 took $5B-$5F)."""
+    return s.encode("ascii").replace(b"[", b"\x28").replace(b"]", b"\x29")
+
+
 TABLES = [
+    (0x1795F, 36, b"".join(menu_cells(p.ljust(4)) for p in ("P]", "C]", "1B]", "2B]", "3B]", "SS]", "LF]", "CF]",
+                                                             "RF]")),
+     "$02:F95F draft list positions after '[': 投手] 捕手] 一塁手] ... (4 cells each)"),
+    (0x17983, 3, b"LRS", "$02:F983 draft list throws/bats hand: 左 右 両"),
     (0x2657E, 48, cells("", "CANCEL", "RELIEF", "PITCHER", "CHANGE", "FIELDER"),
      "$04:E57E substitution menu, fielding: CANCEL / リリーフ / しゅびこうたい (2 rows per item)"),
     (0x265AE, 48, cells("", "CANCEL", "PINCH", "HITTER", "PINCH", "RUNNER"),
@@ -74,6 +86,9 @@ def edit_font(rom):
     era = render("ERA", 1)                                 # 防 before the ERA -> 2 tiles $C5/$C6
     tile(0xC5, bytes(b for r in era[0:16:2] for b in (r, 0)))
     tile(0xC6, bytes(b for r in era[16:32:2] for b in (r, 0)))
+    rank = render("Rank")                                  # 評価 (draft list rating) -> $F8/$F9
+    tile(0xF8, bytes(b for r in rank[0:16:2] for b in (r, 0)))
+    tile(0xF9, bytes(b for r in rank[16:32:2] for b in (r, 0)))
     out = compress(bytes(f))
     assert decompress(out)[0] == bytes(f)
     return out
