@@ -127,5 +127,57 @@ def allstar_oval(b):
     _oval(b, 0, "All-Star")
 
 
+# ---- lineup headers (BG1 palette 6: text 1, shadow 2, on 0). One map block holds both screens; the two headers
+# share tiles (を, で, 下さい). Each gets its own tiles, topped up from the shared ones, in a centred run.
+LINEUP_TILES, LINEUP_MAP = 0x0D8000, 0x0DC291
+PITCH_HDR = [[0x1800 | t for t in range(0x01, 0x17)], [0x1800 | t for t in range(0x17, 0x2D)]]   # cols 5-26
+BAT_HDR = [[0x185C, 0x185D, 0x185E, 0x185F, 0x1809, 0x180A, 0x1860, 0x1861, 0x1862, 0x1863, 0x180F, 0x1864,
+            0x1811, 0x1812, 0x1813, 0x1814, 0x1815, 0x1816],                                          # cols 7-24
+           [0x1865, 0x1866, 0x1867, 0x1868, 0x181F, 0x1820, 0x1869, 0x186A, 0x186B, 0x186C, 0x1825, 0x1826,
+            0x1827, 0x1828, 0x1829, 0x182A, 0x182B, 0x182C]]
+PITCH_TEXT, PITCH_COLS = "PITCHER SELECT", 14
+BAT_TEXT, BAT_COLS = "BATTING ORDER", 13
+
+
+def _lineup_split():
+    """-> (pitcher rows, batting rows) of distinct tiles."""
+    prow, brow = [], []
+    for p, bt in zip(PITCH_HDR, BAT_HDR):
+        shared = [t for t in p if t in bt]
+        p_own = [t for t in p if t not in bt]
+        b_own = [t for t in bt if t not in p]
+        need = PITCH_COLS - len(p_own)
+        prow.append(p_own + shared[:need])
+        brow.append(b_own + shared[need:need + BAT_COLS - len(b_own)])
+        assert len(prow[-1]) == PITCH_COLS and len(brow[-1]) == BAT_COLS
+    return prow, brow
+
+
+def lineup_tiles(b):
+    for t in {e for r in PITCH_HDR + BAT_HDR for e in r}:
+        erase(b, 0, [[t]], glyph=(1, 2), bg=0)
+    prow, brow = _lineup_split()
+    draw(b, 0, prow, PITCH_TEXT, fill=1, outline=2, bold=False, shadow=True)
+    draw(b, 0, brow, BAT_TEXT, fill=1, outline=2, bold=False, shadow=True)
+
+
+def _lineup_cell(base, row, col):
+    return base + col // 4 * 0x20 + row % 4 * 8 + col % 4 * 2   # rows 4-7 of either map
+
+
+def lineup_map(b):
+    prow, brow = _lineup_split()
+    for base, rows, first, last, ncols, orig in ((0x20, prow, 5, 26, PITCH_COLS, PITCH_HDR),
+                                                 (0x480, brow, 7, 24, BAT_COLS, BAT_HDR)):
+        assert _get(b, _lineup_cell(base, 4, first)) == orig[0][0]
+        assert _get(b, _lineup_cell(base, 5, last)) == orig[1][-1]
+        col0 = (32 - ncols) // 2
+        for r in (0, 1):
+            for c in range(first, last + 1):
+                _set(b, _lineup_cell(base, 4 + r, c), 0x0C00)
+            for i, e in enumerate(rows[r]):
+                _set(b, _lineup_cell(base, 4 + r, col0 + i), e)
+
+
 EDITS = [(MENU_TILES, menu_tiles), (MENU_MAP, menu_map), (TEAM_TILES, team_tiles), (OVALS, ovals),
-         (ALLSTAR_OVAL, allstar_oval)]
+         (ALLSTAR_OVAL, allstar_oval), (LINEUP_TILES, lineup_tiles), (LINEUP_MAP, lineup_map)]

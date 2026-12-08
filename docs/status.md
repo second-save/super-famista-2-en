@@ -19,11 +19,23 @@ Working on **Super Famista 1** until its patch is playtestable (user: one game a
 - BG3 font = LZ block 0x0BE822 (tile n at n*16), loaded once by 0x23EA6; build edits it (`edit_font`:
   $D5-$D7 左右両 -> L R S, $CC 本 -> HR, $C5/$C6 -> ERA), recompresses to $22:8000 and repoints the loader.
 
+- Names everywhere via `site_generic` (all 14 `LDA #5/STA $3E` loops found by the build, table build/sites.inc,
+  per-site chr override CHR_BY_SITE), `site_rom` ($02:FD02, draft list from ROM roster). NMI budget 6 strips
+  (12 overran vblank), `fontfix` (font loader keeps live strips) + NMI self-heal (one slot re-uploaded per NMI
+  while its tiles are still in the buffer): survives deferred font copies. Draft fully English (list, lottery).
+- Graphics text: `games/sf1/gfx.py` (EDITS: block -> edit fn) + `tools/gfxtext.py` (erase glyph colours, draw
+  Spleen 8x16 text, 4/8bpp) + `relocate()` in build (recompress to bank $22+, repoint every loader from
+  `tools/lzcat.py`). Done: MENU/MODE SELECT headers + 4 menu labels (map edits in 0x0D0000), TEAM SELECT,
+  title ovals (League/Exhibition/All-Star/Draft), PITCHER SELECT / BATTING ORDER (map 0x0DC291).
+  Workflow per screen: play.py state -> ppudump -> `tools/vramsrc.py` (which block) -> `gfxtext.py rect/preview`.
+  Map layouts are 4x4-cell chunks with per-map quirks: fit cell->offset from unique tiles (see gfx.py).
+- Modes: 公式戦 League, 紅白戦 Exhibition, オールスター All-Star, ドラフト Draft (glossary).
+
 ## Next (SF1)
-1. Remaining name readers: draft, all-star, end-of-game results, WATCH/2P, fielding-side relief/defense lists
-   (`a9 05 85 3e bd 00 00` is the usual loop head: grep for it). Unhooked readers show a stray red tile ($E0)
-   above a 1-glyph name. Bench header 代打 etc. are graphics.
-2. Other kana still in the font range on some screens: watch for table-driven text like the substitution menu.
-3. Graphics text survey + redraws via `tools/famlz.py` (title logo, main/mode menus, OPTIONS, banners
-   ストライク/ボール/プレイボール, team-select, result screens). Settle mode names in glossary.md.
-4. Debug tool, full QA tour, BPS release.
+1. Graphics text left: draft headers (指名選手を選んで下さい, 封筒を選んで下さい, 第N巡を開始します; block
+   0x0E0000?), lottery 当, menu picture sign 入団決定, in-game banners (block 0x0A9A67 プレイボール/チェンジ/
+   ゲームセット; ストライク/ボール/アウト/ファウル etc. elsewhere), bench header 代打, title logo (0x0F3DFD /
+   0x0F29CA), OPTIONS screen, results / all-star screens, team logos with kanji (keep: logos).
+2. Unvisited: all-star mode, WATCH, 2P, options, end-of-game results; site 0x148b9 ($C250) and the bank-5
+   variant at 0x2C223 (unknown screens).
+3. Debug tool, full QA tour, BPS release.
