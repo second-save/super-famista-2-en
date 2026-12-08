@@ -32,3 +32,16 @@ LoROM, 1 MB, no header. Not a byte copy of SF1's code: same ideas, different add
   メニューを選んで下さい. Mode select (1P vs COM / 1P vs 2P already English), チームを選んで下さい, 先 / 後,
   球場を選んで下さい (stadium names e.g. 神宮の森), 先発投手を選んで下さい, in-game panel, ストライク / アウト /
   チェンジ sprites.
+
+## Font text (BG3 8x16 kana font, hero mode)
+- Font: `$7F:0000-$1FFF` (LZ `$1D:CB79` codes $00-$FE, `$1F:835D` codes $100-$1FE); code = BG3 tile - $200 (top),
+  +1 = bottom. Hiragana $02-$7E, katakana +$80, voiced $10C+, digits $1C8-$1DA (`tools/sf2_roster.py` CODES).
+- Text bytes go through the charmap `$05:FB40` (256 words: char byte -> font code; the map entry adds the caller's
+  attribute, e.g. $2200). `tools/sf2_text.py` dumps both kinds below.
+- 20 strings in 32-byte slots at `$05:FD40` (word map offset in `$7E:D000`, word length, up to 28 chars), drawn by
+  `$04:98E4` (X = slot*32), 16 callers in bank $02. Hero-mode headers, password screen items.
+- Personality test: 100 records x 160 bytes at `$05:BCC0` (file 0x2BCC0-0x2FB3F): question 3 x 23 chars, answers
+  3 x 18 chars, then 37 score bytes. Picked by `$02:D863`: record = question no. ($54) * 20 + random 0-19.
+  Drawn by `$02:DB67` (question, map $D1CC) and `$02:DBB8` (answers, map $D396).
+- Hero name: 5 char bytes at +$50 of the hero struct, drawn by `$02:E4E0`. Name-entry grid = BG1 picture (4bpp
+  tiles $12-$81) + a position -> char table (not found yet).

@@ -1,4 +1,5 @@
-"""Catalog SF1 LZ assets: every `LDA #bank / LDY #addr / LDX #dest / JSL $04:C5A3` loader site.
+"""Catalog LZ assets: every `LDA #bank / LDY #addr / LDX #dest / JSL decompressor` loader site
+(SF1 $04:C5A3, SF2 $04:8E7C, picked by the title byte).
 
     python3 tools/lzcat.py ROM [--dump DIR]    # prints site, source, size; --dump writes DIR/<src>.bin
 """
@@ -9,13 +10,14 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 from famlz import decompress  # noqa: E402
 
-LOADER = re.compile(rb"\xa9(.)\xa0(..)\xa2(..)\x22\xa3\xc5\x04", re.S)
+ENTRY = {b" ": b"\xa3\xc5\x04", b"2": b"\x7c\x8e\x04"}  # title byte $7FCB (" " SF1, "2" SF2) -> JSL target
 
 
 def sites(rom):
     """[(file offset of LDA, source file offset, dest)] for every loader call."""
     out = []
-    for m in LOADER.finditer(rom):
+    loader = re.compile(rb"\xa9(.)\xa0(..)\xa2(..)\x22" + re.escape(ENTRY[rom[0x7FCB:0x7FCC]]), re.S)
+    for m in loader.finditer(rom):
         bank, addr, dest = m[1][0], int.from_bytes(m[2], "little"), int.from_bytes(m[3], "little")
         if addr < 0x8000:
             continue
