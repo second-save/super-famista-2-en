@@ -12,6 +12,9 @@ from check_rom import check
 from famlz import compress, decompress
 from namefont import fits16, render16
 import sf4_names
+from lzcat import sites3
+sys.path.insert(0, str(ROOT / "games/sf4"))
+import text
 
 ORIG = ROOT / "rom/Super Famista 4 (Japan) (Rev 1).sfc"
 OUT = ROOT / "build/sf4_en.sfc"
@@ -68,6 +71,26 @@ def team_blocks(rom, orig, space):
             repoint_ldy(rom, ldy, at)
 
 
+def relocate(rom, orig, src, fn, space):
+    """Edit LZ block src with fn; in place if it still fits, else moved and every immediate loader repointed."""
+    data = bytearray(decompress(orig, src)[0])
+    fn(data)
+    at = place(rom, orig, src, data, space)
+    if at != src:
+        loaders = [(lda, ldy) for lda, ldy, s, _ in sites3(orig) if s == src]
+        assert loaders, f"no loader for {src:#x}"
+        for lda, ldy in loaders:
+            rom[lda + 1] = 0x80 | at >> 15
+            rom[ldy + 1:ldy + 3] = (0x8000 | at & 0x7FFF).to_bytes(2, "little")
+
+
+def strings(rom, orig, new):
+    """Strings rewritten in place: a length byte + tile bytes, never longer than the original."""
+    for off, data in new.items():
+        assert data[0] <= orig[off], f"string {off:#x} grew: {data[0]} > {orig[off]}"
+        rom[off:off + len(data)] = data
+
+
 def build(identity=False):
     check()
     orig = ORIG.read_bytes()
@@ -76,6 +99,10 @@ def build(identity=False):
     if not identity:
         space = Space(FREE)
         team_blocks(rom, orig, space)
+        sheets, new = text.edits(orig)
+        for src, fn in sheets.items():
+            relocate(rom, orig, src, fn, space)
+        strings(rom, orig, new)
     OUT.parent.mkdir(exist_ok=True)
     OUT.write_bytes(rom)
     return OUT

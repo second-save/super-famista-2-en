@@ -1,0 +1,80 @@
+"""SF4 strings of the `$87:BAC0` engine (length byte, then tile bytes; tile = byte | $EE) redrawn in English.
+
+A header is two strings (top tile row, bottom tile row) over glyph tiles of one LZ sheet. HEADERS groups the
+headers of a sheet: the union of their original tiles is the pool. English is set in character cells: each letter
+used on the sheet gets two pool tiles (top, bottom) holding a Spleen 8x16 glyph with a drop shadow, shared by every
+string of the sheet. Strings are rewritten in place (never longer), centred with the sheet's blank tile.
+edits(orig) -> ({sheet src: edit fn}, {file offset: new string bytes}) for tools/build_sf4.py.
+Strings and sheets are found with tools/debug/sf4_scene.sh (STR=1) + tools/strsheet4.py + tools/vramsrc.py.
+"""
+import gfxtext
+from famlz import decompress
+from gfxtext import text_mask
+
+# (sheet LZ src, fill, shadow, [(top string, bottom string, English)])
+HEADERS = [
+    (0x169EB3, 1, 3, [
+        (0x0422E1, 0x0422F8, "PITCHER SELECT"),   # 先発投手を選んで下さい (1P)
+        (0x042C7C, 0x042C93, "PITCHER SELECT"),   # (2nd side)
+        (0x04230F, 0x042322, "BATTING ORDER"),    # 打順を決めて下さい
+        (0x042CAA, 0x042CBD, "BATTING ORDER"),
+    ]),
+]
+
+
+def string(rom, src):
+    return list(rom[src + 1:src + 1 + rom[src]])
+
+
+def cell(ch):
+    """16 rows x 8 px of colour indices (1 ink, 2 shadow) for one character, ink centred left of the shadow."""
+    img = [[0] * 8 for _ in range(16)]
+    if ch == " ":
+        return img
+    m = text_mask(ch, bold=False)
+    x0 = max(0, (7 - len(m[0])) // 2)
+    for y, row in enumerate(m):
+        for x, c in enumerate(row):
+            if c == "#":
+                img[y][x0 + x] = 1
+                for a, b in ((1, 0), (1, 1), (0, 1)):
+                    if x0 + x + a < 8 and y + b < 16 and not img[y + b][x0 + x + a]:
+                        img[y + b][x0 + x + a] = 2
+    return img
+
+
+def put_cell(block, top, bot, ch, fill, shadow):
+    img = cell(ch)
+    for half, t in ((0, top), (8, bot)):
+        for y in range(8):
+            for x in range(8):
+                v = {0: 0, 1: fill, 2: shadow}[img[half + y][x]]
+                gfxtext._put(block, t * 16, x, y, v)
+
+
+def edits(orig):
+    gfxtext.BPP = 2
+    sheets, strings = {}, {}
+    for src, fill, shadow, items in HEADERS:
+        block = decompress(orig, src)[0]
+        used = sorted({b for top, bot, _ in items for b in string(orig, top) + string(orig, bot)})
+        blank = next(i for i in range(len(block) // 16) if not any(block[i * 16:i * 16 + 16]))
+        pool = [b for b in used if b != blank]
+        letters = sorted({c for *_, text in items for c in text} - {" "})
+        assert 2 * len(letters) <= len(pool), f"sheet {src:#x}: {len(letters)} letters, pool {len(pool)}"
+        tiles = {c: (pool[2 * i], pool[2 * i + 1]) for i, c in enumerate(letters)}
+        for top, bot, text in items:
+            width = len(string(orig, top))
+            assert len(string(orig, bot)) == width and len(text) <= width, f"{text} does not fit {width} cells"
+            pad = [blank] * ((width - len(text)) // 2)
+            for s, half in ((top, 0), (bot, 1)):
+                cells = pad + [tiles[c][half] if c != " " else blank for c in text]
+                strings[s] = bytes([len(cells), *cells])
+
+        def fn(b, used=used, tiles=tiles, fill=fill, shadow=shadow):
+            for t in used:
+                b[t * 16:t * 16 + 16] = bytes(16)
+            for c, (top, bot) in tiles.items():
+                put_cell(b, top, bot, c, fill, shadow)
+        sheets[src] = fn
+    return sheets, strings

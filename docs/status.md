@@ -201,5 +201,14 @@ Not seen: IS CRUSHED (loss + big margin needs two forces; same selection code as
 - DONE names: games/sf4/names.tsv (341: 126 by glyph shape from SF2/SF3, 215 read; `check` = unsure),
   `tools/sf4_names.py draft|sheet`, `python3 -X utf8 tools/build_sf4.py` -> build/sf4_en.sfc (blocks in place, outlined
   render16). Verified: pitcher select English.
+- Debug tool: `tools/debug/sf4_scene.sh SCENE|all OUT [ROM]` (19 scenes; tryrun/trythrow routes unverified);
+  `STR=1` logs string calls (tools/lua/strlog4.lua) + PPU dumps -> `/usr/local/bin/python3 tools/strsheet4.py DIR OUT.png`
+  draws each logged string from its VRAM; `tools/vramsrc.py DUMP.vram.bin work/sf4/lzall` finds its sheet block.
+- DONE first strings (games/sf4/text.py HEADERS): pitcher select / batting order headers (sheet 0x169EB3). Method:
+  character cells, each letter = 2 tiles from the pool of the Japanese strings' tiles, Spleen 8x16 + drop shadow,
+  strings rewritten in place (centred, sheet's blank tile). Only ~60 of 446 string sites are hit on the vs COM path:
+  most ($85: 246, $84: 129) belong to Tryout / league / all-star screens not yet logged.
+- Plan for strings that must grow: move them to bank $BF (free 32 KB) via a wrapper in bank $87 per engine
+  (`STA $88; STX $8C; PHY; LDX #$00BF; STX $8A; JMP body` with body $BACB / $BAF5 / $BA75), patch LDA + JSL.
 - NEXT: text engine strings (`$87:BAC0` 393 sites + BAEA + BA6A word strings): per-screen BG3 font sheets, decode by
   glyph, English font in each sheet, re-encode; then graphics text (menu labels, headers), Tryout mode, league.
