@@ -111,10 +111,91 @@ def menu(orig):
     return {MENU_TILES: tiles, MENU_DEFS: defs}
 
 
+# ---- OPTIONS: labels on BG1 (tiles LZ 0x0DF17D, map = metatiles idx $1F:F59B, raw defs $1E:E0F5; glyph 7 with a
+# dark shadow 13 on 0), values = 16x16 sprites (LZ $0F:8712 = OBJ tiles $100-$1FF; fill 1, shadow 2 on 0).
+OPT_TILES, OPT_DEFS, OPT_IDX, OPT_SPR = 0x0DF17D, 0x0F60F5, 0x0FF59B, 0x078712
+OPT_LABELS = [(7, "INNINGS"), (10, "ERRORS"), (13, "MERCY"), (16, "P1", "AUTO"), (19, "P2", "AUTO"), (22, "SOUND")]
+OPT_AREA = (6, 24, 4, 16)          # rows, cols of the label column (the value boxes start at col 17)
+OPT_RIGHT = 15                     # labels end at this col
+OPT_VALUES = [([0x12C], "INN"), ([0x12E], "RUN"), ([0x124, 0x126], "ON"), ([0x128, 0x12A], "OFF"),
+              ([0x140, 0x142, 0x144, 0x146, 0x148], "FIELD+RUN"), ([0x160, 0x162, 0x164, 0x166], "RUNNING"),
+              ([0x168, 0x16A, 0x16C, 0x16E], "FIELDING"), ([0x180, 0x182, 0x184, 0x186], "STEREO"),
+              ([0x188, 0x18A, 0x18C, 0x18E], "MONO")]
+
+
+def sprite_rows(sprites):
+    return [[t + d for t in sprites for d in (0, 1)], [t + 16 + d for t in sprites for d in (0, 1)]]
+
+
+def small_text(b, delta, rows, text, ink, top):
+    """The name font's capitals (tools/namefont.py, 6 px tall) centred in the rect, from pixel row top."""
+    import gfxtext
+    import namefont
+    where = {(px, py): (t * 32 - delta, x, y) for px, py, t, x, y in gfxtext._pixels(rows)}
+    w = sum(len(namefont.GLYPHS[c][0]) for c in text) + len(text) - 1
+    x = (len(rows[0]) * 8 - w) // 2
+    for c in text:
+        g = namefont.GLYPHS[c]
+        for yy, row in enumerate(g[:6]):
+            for dx, p in enumerate(row):
+                if p == "#":
+                    gfxtext._put(b, *where[x + dx, top + yy], ink)
+        x += len(g[0]) + 1
+
+
+def options(orig):
+    n = max(orig[OPT_IDX + 2 * k] | orig[OPT_IDX + 2 * k + 1] << 8 for k in range(64)) + 1
+    meta = Meta(orig, (OPT_IDX,), bytearray(orig[OPT_DEFS:OPT_DEFS + n * 32]))
+    r0, r1, c0, c1 = OPT_AREA
+    own = {(r, c) for r in range(r0, r1) for c in range(c0, c1 + 1)}
+    inside = {meta.get(0, r, c) & 0x3FF for r, c in own}
+    outside = {meta.get(0, r, c) & 0x3FF for r in range(32) for c in range(32) if (r, c) not in own}
+    pool = sorted(inside - outside - {0})
+    rects, taken, shared = [], set(), {}
+    for row, *words in OPT_LABELS:
+        right = OPT_RIGHT
+        for k, text in enumerate(reversed(words)):   # last word first, right-aligned; a word used twice is shared
+            cols = (len(text_mask(text)[0]) + 2 + 7) // 8
+            if text not in shared:
+                tiles = [pool.pop(0) for _ in range(2 * cols)]
+                shared[text] = tiles
+                rects.append(([tiles[:cols], tiles[cols:]], text, -2 if k else 1))  # -2: the word gap
+            tiles = shared[text]
+            for h in (0, 1):
+                for i in range(cols):
+                    meta.set(0, row + h, right - cols + 1 + i, tiles[h * cols + i])
+                    taken.add((row + h, right - cols + 1 + i))
+            right -= cols
+    for r, c in sorted(own - taken):
+        meta.set(0, r, c, 0)
+
+    def tiles(b):
+        for t in sorted(inside - outside - {0}):
+            b[t * 32:t * 32 + 32] = bytes(32)
+        for rows, text, dx in rects:
+            draw(b, 0, rows, text, fill=7, outline=13, shadow=True, align="right", dx=dx)
+
+    def sprites(b):
+        for spr, text in OPT_VALUES:
+            rows = sprite_rows(spr)
+            for t in sum(rows, []):
+                erase(b, 0x2000, [[t]], glyph=(1, 2), bg=0)
+            if len(spr) == 1:
+                small_text(b, 0x2000, rows, text, ink=1, top=5)
+            else:
+                draw(b, 0x2000, rows, text, fill=1, outline=2, shadow=True,
+                     bold=len(text_mask(text)[0]) + 2 <= 16 * len(spr) - 4)
+    return {OPT_TILES: tiles, OPT_SPR: sprites}, {OPT_DEFS: bytes(meta.defs)}
+
+
 def edits(orig):
-    out = {}
-    for screen in (menu,):
-        for src, fn in screen(orig).items():
-            assert src not in out, hex(src)
-            out[src] = fn
-    return out
+    """-> ({LZ source: block edit}, {file offset: raw bytes})"""
+    lz, raw = {}, {}
+    for screen in (menu, options):
+        out = screen(orig)
+        lz_edits, raw_edits = out if isinstance(out, tuple) else (out, {})
+        for src, fn in lz_edits.items():
+            assert src not in lz, hex(src)
+            lz[src] = fn
+        raw.update(raw_edits)
+    return lz, raw

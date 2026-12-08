@@ -108,8 +108,11 @@ def build(identity=False):
         for off, data in tables.items():
             rom[off:off + len(data)] = data
         cursor = team_blocks(rom, ORIG.read_bytes(), en, cursor)  # orig above already has the tagged records
-        for src, fn in gfx.edits(orig).items():
+        lz_edits, raw_edits = gfx.edits(orig)
+        for src, fn in lz_edits.items():
             cursor = relocate(rom, orig, src, edit_block(orig, src, fn), cursor)
+        for off, data in raw_edits.items():
+            rom[off:off + len(data)] = data
         code = assemble()
         assert len(code) < 0x8000
         rom[CODE:CODE + len(code)] = code
