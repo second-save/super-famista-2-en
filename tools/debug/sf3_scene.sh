@@ -43,6 +43,9 @@ case $scene in
   editteams)   r="$M;6 a;200 -;6 down;6 down;6 down;6 right;6 a;200 -;6 right;6 right;6 right;6 a;250 -;$A;$A" ;;
   editselect)  r="$M;$D;$R;$A" ;;
   editmode)    r="$ED" ;;
+  growth)      r="$ED;$R;6 a;300 -" ;;
+  editorder)   r="$ED;$D;6 a;300 -" ;;
+  editreset)   r="$ED;$D;$R;6 a;300 -" ;;
   renamelist)  r="$ED;$D;$D;6 a;300 -" ;;
   renamegrid)  r="$ED;$D;$D;6 a;300 -;6 a;300 -" ;;
   scoutregion) r="$ED;6 a;200 -" ;;

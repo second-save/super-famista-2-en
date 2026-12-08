@@ -493,11 +493,17 @@ def label_only_tiles(orig, defs, idxs, cells):
 # Edit sub-screen headers on the same tiles/defs (index lists every $80 from $1D:EB02): 選手を決めて下さい (scout list,
 # $1D:EB82, rows 1-2) and 地域を選んで下さい (region, $1D:EE82 = map rows 32+, rows 2-3); text cells over the checker
 # tile $05, the rest of cols 4-27 -> tile 0 (transparent), as the originals.
-EDIT_HEADERS = [(1, 0x0EEB82, 1, 6, 25, "PLAYER SELECT"), (2, 0x0EEE82, 2, 6, 25, "REGION SELECT")]   # (s, idx, ..)
+EDIT_HEADERS = [(1, 0x0EEB82, 1, 6, 25, "PLAYER SELECT"), (2, 0x0EEE82, 2, 6, 25, "REGION SELECT"),
+                (3, 0x0EEE02, 4, 6, 25, "RESET THIS TEAM?")]   # チームを初期化します (s, idx, row, c0, c1, text)
+GROWTH_IDX = 0x0EED82   # s = 4: 成長選手 grid, map rows 32+ (header rows 3-4 batters, 17-18 pitchers)
 
 
-# Scout-list profile box labels (index 1): 名前 出身 能力 (cols 4-7), ポジション (cols 19-23); (s, row, col, ncols, text)
-PROFILE_LABELS = [(1, 4, 4, 4, "NAME"), (1, 6, 4, 4, "FROM"), (1, 8, 4, 4, "TYPE"), (1, 8, 19, 5, "POS")]
+# Box labels over the checker tile (s, row, col, ncols, text): scout-list profile 名前 出身 能力 ポジション; growth grid
+# 打撃力 長打力 走力 年齢 / 防御力 球速 年齢.
+PROFILE_LABELS = [(1, 4, 4, 4, "NAME"), (1, 6, 4, 4, "FROM"), (1, 8, 4, 4, "TYPE"), (1, 8, 19, 5, "POS"),
+                  (4, 3, 8, 7, "BATTING"), (4, 3, 16, 5, "POWER"), (4, 3, 22, 5, "SPEED"), (4, 3, 28, 4, "AGE"),
+                  (4, 17, 8, 9, "ERA"), (4, 17, 18, 9, "SPEED"), (4, 17, 28, 4, "AGE")]
+GROWTH_SEPS = [(r + h, c) for r, cs in ((3, (15, 21, 27)), (17, (17, 27))) for h in (0, 1) for c in cs]   # -> tile 4
 # BG1 parts of the BG3 kanji 歳 (row 4, cols 19-20), 投 (row 8, cols 11-12), bats 打 (row 8, cols 15-16) -> box blank
 PROFILE_BLANK = [(r + h, c) for r, cs in ((4, (19, 20)), (8, (11, 12, 15, 16))) for h in (0, 1) for c in cs]
 
@@ -505,14 +511,19 @@ PROFILE_BLANK = [(r + h, c) for r, cs in ((4, (19, 20)), (8, (11, 12, 15, 16))) 
 def edit_mode(orig):
     tiles_blk = decompress(orig, EDIT_TILES)[0]
     defs = bytearray(decompress(orig, EDIT_DEFS)[0])
-    idxs = (EDIT_IDX,) + tuple(idx for _, idx, *_ in EDIT_HEADERS)
+    idxs = (EDIT_IDX,) + tuple(idx for _, idx, *_ in EDIT_HEADERS) + (GROWTH_IDX,)
     meta = Meta(orig, idxs, defs)
     base = bytes(tiles_blk[5 * 32:6 * 32])
     cells = {(0, r + h, c0 + c) for r, c0, _ in EDIT_BUTTONS for h in (0, 1) for c in range(10)}
     cells |= {(s, r + h, c) for s, _, r, *_ in EDIT_HEADERS for h in (0, 1) for c in range(4, 28)}
     cells |= {(s, r + h, c0 + c) for s, r, c0, n, _ in PROFILE_LABELS for h in (0, 1) for c in range(n)}
+    cells |= {(4, r, c) for r, c in GROWTH_SEPS}
     pool = {"blank": 5, "free": label_only_tiles(orig, defs, idxs, cells), "seen": {}}
     new, raw = [], {}
+    for rc in GROWTH_SEPS:
+        o, b = meta.own(4, *rc)
+        raw[o] = b
+        meta.set(4, *rc, 4)
     for r, c0, text in EDIT_BUTTONS:   # one letter per cell: equal letters share tiles (few free tiles)
         imgs = [None] * 20
         first = (10 - len(text)) // 2
