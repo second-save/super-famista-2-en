@@ -57,9 +57,12 @@ Working on **Super Famista 1** until its patch is playtestable (user: one game a
   0x08D605), lottery 当 badge -> WIN (block 0x08A883). 1P vs 2P: same screens as 1P vs COM (P2 input not
   scriptable). Tools: render_oam.py (sprites from a ppudump), render_m7chr.py, m7text.py, lua/peek.lua.
 
-## SF1 state (2026-12-08): v1.0 patch built, waiting for the user's playtest
-- `dist/sf1/Super_Famista_EN_v1.0.{bps,zip}` via `tools/release.py sf1 1.0` (build, tests, smoke, checksum,
-  BPS re-applied and compared). Playable image: build/sf1_en_release.sfc. Not published.
+## SF1 state (2026-12-08): v1.0 released
+- Published: https://github.com/second-save/super-famista-en (public), release tag `sf1-v1.0` (zip from
+  `tools/release.py sf1 1.0`; patch SHA-1 a05d5e60...). README media in docs/media (shots from the scene tool,
+  GIF via tools/make_gif.py). Later games: tag `sfN-vX.Y` in the same repo.
+- Visual QA gate: work/qa (17 scene shots, one subagent, all ok; scoreboard digit glitch = mid-animation frame,
+  identical to JP 120 frames later).
 - Debug tool `tools/debug/sf1_scene.sh` (19 scenes from cold boot; work/scenes/_all has the last shots, all
   English, field view clean in the 1-inning WATCH game). Visual review was done in-session, not with qa_gate
   manifests / subagents.
