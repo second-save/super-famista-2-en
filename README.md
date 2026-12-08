@@ -18,7 +18,7 @@ The patches hold no game data: you need your own copy of each Japanese cartridge
 |---|---|
 | Super Famista (1992) | **v1.0** ([second-save/super-famista-en](https://github.com/second-save/super-famista-en/releases)) |
 | Super Famista 2 (1993) | **v1.0** ([second-save/super-famista-2-en](https://github.com/second-save/super-famista-2-en/releases)) |
-| Super Famista 3 (1994) | not started |
+| Super Famista 3 (1994) | **v1.0** ([second-save/super-famista-3-en](https://github.com/second-save/super-famista-3-en/releases)) |
 | Super Famista 4 (1995) | not started |
 | Super Famista 5 (1996) | not started |
 
@@ -82,6 +82,36 @@ Download `Super_Famista_2_EN_v1.0.zip` from
 
 Patched ROM (2 MB): CRC32 `FA00DE9B`, SHA-1 `73fd5e614db84ddd6d0feec290494995cbd1a12b`.
 
+## Super Famista 3
+
+| | |
+|---|---|
+| ![Title](docs/media/sf3/title.png) | ![Menu](docs/media/sf3/menu.png) |
+| ![League](docs/media/sf3/league.png) | ![Scouting](docs/media/sf3/scout.png) |
+| ![In game](docs/media/sf3/game.png) | ![Post-game newspaper](docs/media/sf3/paper.png) |
+
+| Part | Status |
+|---|---|
+| Player names (all) | English, full Hepburn surnames |
+| Title logo, menus, options, team and stadium select, pitcher select, batting order | English (graphics redrawn) |
+| Team edit: edit teams, scouting, growth chart, lineup, rename (Latin grid) | English |
+| Score book, league (logo, setup, standings, head to head, team stats) | English |
+| In-game panels, umpire calls, substitutions, relief list | English |
+| Post-game newspaper (headlines, captions, quotes, box score, BALL KID 2 comics) | English |
+| Team logos | Original (the real teams' logos) |
+
+Known issues: 1P vs 2P uses the same screens as 1P vs COM but was not played with a second controller.
+Battery saves from the Japanese game show their edit-team names as other letters: start a fresh save.
+
+Download `Super_Famista_3_EN_v1.0.zip` from
+[super-famista-3-en releases](https://github.com/second-save/super-famista-3-en/releases) and apply it to:
+
+| File | Size | CRC32 | SHA-1 |
+|---|---|---|---|
+| Super Famista 3 (Japan).sfc (no header) | 1,048,576 | B933D0EE | d4898c3cd9e74b3196d86ae6e7992cbde1107f52 |
+
+Patched ROM (2 MB): CRC32 `2F32BE32`, SHA-1 `8341054503d4d4f0ddb4f8b2dc303b9db0f98a29`.
+
 ## Building
 
 Needs Python 3, ca65 (cc65) and the original ROMs in `rom/` (checked against `rom.sha1`).
@@ -94,6 +124,8 @@ python3 -X utf8 tools/release.py sf1 1.0    # dist/sf1/Super_Famista_EN_v1.0.{bp
 tools/debug/sf1_scene.sh all work/scenes    # cold boot to every scene in Mesen (tools/mesen)
 python3 -X utf8 tools/build_sf2.py          # build/sf2_en.sfc (release: tools/release.py sf2 1.0)
 tools/debug/sf2_scene.sh all work/scenes2   # SF2 scenes
+python3 -X utf8 tools/build_sf3.py          # build/sf3_en.sfc (release: tools/release.py sf3 1.0)
+tools/debug/sf3_scene.sh all work/scenes3   # SF3 scenes
 ```
 
 ## Credits
