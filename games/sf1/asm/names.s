@@ -43,6 +43,13 @@ L7E        = $7E0000          ; add to a low word for a long address (NMI runs w
         jml     site_rom        ; $21:800C
         jml     fontfix         ; $21:8010
         jml     lzhook          ; $21:8014
+        jml     m7_name         ; $21:8018 newspaper: $05:C223 name cells
+        jml     m7_line         ; $21:801C newspaper: $05:C269 text lines
+        jml     m7_reset        ; $21:8020 newspaper: $05:C1F1 page build start
+        jml     m7_frame        ; $21:8024 newspaper: $05:AFB5 per frame while the page is up (JML, not JSL)
+        jml     m7_mgr          ; $21:8028 newspaper: $05:BF12 manager name
+        jml     m7_engine       ; $21:802C sprite engine end $03:8219 (JML, not JSL)
+        jml     m7_banner       ; $21:8030 newspaper headline: $05:B852
 
 ; ---- NMI tail ($00:85C5, replaces REP #$20 / PLY / PLX): upload up to 6 queued strips after the game's own
 ; DMAs (main code pre-sets $2116 for those, and $2116 can't be read back, so going first would misdirect them).
@@ -74,6 +81,7 @@ nmi_hook:
         lda     $4304
         pha
         sep     #$20
+        jsr     m7_nmi
         ldx     #6              ; per-NMI budget: 6 x 40 bytes (12 overran vblank on the draft list)
 @next:  lda     f:L7E+COUNT
         beq     @done
@@ -675,3 +683,708 @@ site_panel:
         plx
         sep     #$20
         rtl
+
+; ==== Post-game newspaper: Mode 7 page built by bank $05 (games/sf1/paper.py, docs/re/sf1.md) ================
+; The page has 256 tiles in all, so names (and the stadium / manager name) are sprites made from the name
+; strips: 3 per name (16x16 + 16x16 + 8x8 = 40 px), OBJ chr at VRAM word $6000 (the page's OBSEL), shown only in
+; the page's default view (zoom $8000, angle 0: sprites can't follow a zoom or a rotation). Text lines
+; ($05:C269) are 10-tile 8bpp images in bank $3F, DMA'd into the page's freed kana tiles.
+M7ACT    = $3B00            ; 1 from a page build on: NMI jobs run (WRAM $7E:3B00-$3BFF, unused on the page)
+M7N      = $3B02            ; entries recorded, x4
+M7UP     = $3B04            ; entries whose strip is in VRAM, x4
+M7CLR    = $3B06            ; OBJ chr cleared, in 1 KB steps (16 = VRAM words $6000-$7FFF)
+M7TQ     = $3B08            ; text uploads queued, x6
+M7TD     = $3B0A            ; text uploads done, x6
+M7ON     = $3B0C            ; NMIs left before m7_engine stops re-applying our sprites (m7_frame re-arms it)
+M7RH     = $3B0E            ; NMI: next entry (x4) to re-upload
+M7K      = $3B12            ; main scratch: entry x4
+M7SX     = $3B14
+M7SY     = $3B16
+M7I      = $3B18            ; main scratch: sprite index
+M7T      = $3B1A            ; main scratch: OBJ tile (bit 8 = second name table)
+M7SZ     = $3B1C            ; main scratch: 2 = 16x16, 0 = 8x8
+M7V      = $3B1E
+M7HB     = $3B1F
+M7NJ     = $3BF8            ; NMI scratch
+M7NV     = $3BFA
+M7NS     = $3BFC
+M7LIST   = $3B20            ; M7MAX x (map offset, id)
+M7MAX    = 42
+M7TXT    = $3BD0            ; 6 x (vram word, source, bytes)
+OAM      = $0A00            ; the game's OAM buffer (DMA'd every NMI; high table at $0C00). Its sprite engine
+SHADOW   = $3C00            ; ($03:8000) rebuilds it every other frame, so ours live in SHADOW ($7E:3C00-$3E1F)
+                            ; and m7_copy puts them in after m7_frame and after every engine run (m7_engine)
+LINE_GFX = $3F8000
+STADIUM_ID = 504            ; pseudo ids: name strips of the 3 stadiums, then the 30 managers
+MANAGER_ID = 507
+
+; $05:C1F1 (page build start: LDX #0 / LDY #0)
+.a8
+.i16
+m7_reset:
+        php
+        rep     #$30
+        pha
+        lda     #0
+        sta     f:L7E+M7N
+        sta     f:L7E+M7UP
+        sta     f:L7E+M7CLR
+        sta     f:L7E+M7TQ
+        sta     f:L7E+M7TD
+        ldx     #$021E          ; SHADOW: high table 0, every sprite at y = $E0
+@z:     sta     f:L7E+SHADOW,x
+        dex
+        dex
+        cpx     #$0200
+        bcs     @z
+        lda     #$E000
+@y:     sta     f:L7E+SHADOW,x
+        dex
+        dex
+        bpl     @y
+        lda     #1
+        sta     f:L7E+M7ACT
+        pla
+        plp
+        ldx     #0
+        ldy     #0
+        rtl
+
+; m7_add: record (Y = map offset, A16 = id); a cell drawn again gets the new id and is uploaded again.
+.a16
+.i16
+m7_add:
+        phx
+        pha
+        ldx     #0
+@f:     txa
+        cmp     f:L7E+M7N
+        beq     @new
+        tya
+        cmp     f:L7E+M7LIST,x
+        beq     @set
+        inx
+        inx
+        inx
+        inx
+        bra     @f
+@new:   cpx     #M7MAX*4
+        bcs     @full
+        tya
+        sta     f:L7E+M7LIST,x
+        pla
+        sta     f:L7E+M7LIST+2,x
+        txa
+        clc
+        adc     #4
+        sta     f:L7E+M7N
+        plx
+        rts
+@set:   pla
+        sta     f:L7E+M7LIST+2,x
+        txa
+        cmp     f:L7E+M7UP
+        bcs     @ok
+        sta     f:L7E+M7UP
+@ok:    plx
+        rts
+@full:  pla
+        plx
+        rts
+
+; $05:C223 (5-cell name loop, JSL / RTS): X = record (DB), Y = map offset (DB:$C000,y; mark row $BF80,y).
+; English record -> its id; the stadium record ($7E:2D00, katakana) -> a stadium strip. Cells and marks blank.
+; Out as the loop left them: X += 10, Y += 5, $3E = 0.
+.a8
+.i16
+m7_name:
+        php
+        rep     #$30
+        phx
+        phy
+        lda     a:$0000,x
+        bmi     @id
+        and     #$00FF
+        ldx     #STADIUM_ID
+        cmp     #$47            ; ドーム
+        beq     @have
+        inx
+        cmp     #$52            ; マリン
+        beq     @have
+        inx
+        cmp     #$2B            ; ろっこう
+        beq     @have
+        bra     @blank
+@id:    and     #$01FF
+        tax
+@have:  txa
+        jsr     m7_add
+@blank: sep     #$20
+        lda     #$01
+        ldx     #5
+@b:     sta     a:$C000,y
+        sta     a:$BF80,y
+        iny
+        dex
+        bne     @b
+        rep     #$30
+        ply
+        plx
+        txa
+        clc
+        adc     #10
+        tax
+        tya
+        clc
+        adc     #5
+        tay
+        plp
+        stz     $3E
+        rtl
+
+; $05:BF12 (manager name, A16, X = team * 10): a sprite at map offset $0B1E. Resumes at $BF3D.
+.a16
+.i16
+m7_mgr:
+        php
+        rep     #$30
+        phx
+        phy
+        txa
+        ldy     #MANAGER_ID
+@d:     cmp     #10
+        bcc     @q
+        sbc     #10
+        iny
+        bra     @d
+@q:     tya
+        ldy     #$0B1E
+        jsr     m7_add
+        ply
+        plx
+        plp
+        rtl
+
+; $05:C269 (10-cell line copy, JSL / RTS): X = offset in the $05:C55D table (20 per line), Y = map offset.
+; Known places (m7_slots) get their pool tiles and a queued image upload; the rest of the 10 cells blank.
+; Out as the loop left them: X += 20, Y += 10, $60 = 0.
+.a8
+.i16
+m7_line:
+        php
+        rep     #$30
+        phx
+        phy
+        lda     #0
+        sta     f:L7E+M7SX      ; tiles to use (0 = unknown place: all blank)
+        ldx     #0
+@s:     lda     f:m7_slots,x
+        beq     @cells
+        cmp     1,s             ; map offset
+        beq     @found
+        txa
+        clc
+        adc     #6
+        tax
+        bra     @s
+@found: lda     f:m7_slots+2,x
+        sta     f:L7E+M7SY      ; first pool tile
+        lda     f:m7_slots+4,x
+        sta     f:L7E+M7SX
+        lda     f:L7E+M7TQ
+        cmp     #6*6
+        bcs     @cells
+        tax
+        lda     f:L7E+M7SY      ; vram word = tile * 64
+        asl     a
+        asl     a
+        asl     a
+        asl     a
+        asl     a
+        asl     a
+        sta     f:L7E+M7TXT,x
+        lda     3,s             ; table offset * 32 = line * 640
+        asl     a
+        asl     a
+        asl     a
+        asl     a
+        asl     a
+        clc
+        adc     #.loword(LINE_GFX)
+        sta     f:L7E+M7TXT+2,x
+        lda     f:L7E+M7SX
+        asl     a
+        asl     a
+        asl     a
+        asl     a
+        asl     a
+        asl     a
+        sta     f:L7E+M7TXT+4,x
+        txa
+        clc
+        adc     #6
+        sta     f:L7E+M7TQ
+@cells: lda     1,s
+        tay
+        sep     #$20
+        ldx     #10
+@c:     lda     f:L7E+M7SX
+        beq     @bl
+        dec     a
+        sta     f:L7E+M7SX
+        lda     f:L7E+M7SY
+        sta     a:$C000,y
+        inc     a
+        sta     f:L7E+M7SY
+        bra     @nx
+@bl:    lda     #$01
+        sta     a:$C000,y
+@nx:    iny
+        dex
+        bne     @c
+        rep     #$30
+        ply
+        plx
+        txa
+        clc
+        adc     #20
+        tax
+        tya
+        clc
+        adc     #10
+        tay
+        plp
+        stz     $60
+        rtl
+
+m7_slots:
+        .include "m7slots.inc"  ; map offset, first pool tile, tiles (from paper.SLOTS); 0 ends
+        .word   0
+
+m7_tiles:                       ; OBJ tile of entry k: 3 names per 16-tile row, every other row (16x16 bottoms)
+.repeat M7MAX, k
+        .word   (k / 24) * 256 + ((k .mod 24) / 3) * 32 + (k .mod 3) * 5
+.endrep
+m7_hmask:
+        .byte   $FC, $F3, $CF, $3F
+m7_zero:
+        .word   0
+
+; $05:AFB5 (JML; was JSR $B0C6 / RTS): runs every frame the page is up and the player can scroll it.
+m7_frame:
+        php
+        rep     #$30
+        pha
+        phx
+        phy
+        phb
+        pea     $7E7E
+        plb
+        plb
+        lda     #4
+        sta     a:M7ON
+        lda     $08             ; page zoom (the page's direct page)
+        cmp     #$8000
+        bne     @off
+        lda     $06             ; page angle
+        bne     @off
+        jsr     m7_oam
+        jsr     m7_copy
+        bra     @ret
+@off:   sep     #$20
+        jsr     m7_hide
+@ret:   rep     #$30
+        plb
+        ply
+        plx
+        pla
+        plp
+        jml     $05B0C6
+
+; m7_oam: our sprites from the entries uploaded so far. Page px -> screen: p - scroll (the matrix is 1:1 in the
+; default view: checked on a scrolled page, 2026-12-08).
+.a16
+.i16
+m7_oam:
+        stz     a:M7I
+        stz     a:M7K
+@e:     lda     a:M7K
+        cmp     a:M7UP
+        bcc     @do
+        brl     @rest
+@do:    lsr     a
+        tax
+        lda     f:m7_tiles,x
+        sta     a:M7T
+        ldx     a:M7K
+        lda     a:M7LIST,x
+        and     #$007F
+        asl     a
+        asl     a
+        asl     a
+        sta     a:M7SX
+        lda     a:$0250         ; BG1 H scroll
+        jsr     m7_s13
+        eor     #$FFFF
+        sec
+        adc     a:M7SX          ; page x - scroll
+        sta     a:M7SX
+        clc
+        adc     #40
+        cmp     #296            ; -40 <= x <= 255
+        bcs     @hid
+        lda     a:M7LIST,x
+        lsr     a
+        lsr     a
+        lsr     a
+        lsr     a
+        and     #$FFF8          ; (offset >> 7) * 8
+        sta     a:M7SY
+        lda     a:$0254         ; BG1 V scroll
+        jsr     m7_s13
+        eor     #$FFFF          ; -scroll - 1: OBJ line = Y + 1
+        clc
+        adc     a:M7SY
+        sta     a:M7SY
+        clc
+        adc     #8
+        cmp     #232            ; -8 <= y <= 223
+        bcc     @show
+@hid:   lda     #$00E0
+        sta     a:M7SY
+        stz     a:M7SX
+@show:  lda     #2
+        sta     a:M7SZ
+        lda     a:M7SX
+        jsr     m7_emit
+        inc     a:M7T
+        inc     a:M7T
+        lda     a:M7SX
+        clc
+        adc     #16
+        jsr     m7_emit
+        inc     a:M7T
+        inc     a:M7T
+        stz     a:M7SZ
+        lda     a:M7SX
+        clc
+        adc     #32
+        jsr     m7_emit
+        lda     a:M7K
+        clc
+        adc     #4
+        sta     a:M7K
+        brl     @e
+@rest:  lda     #$00E0          ; the page uses no other sprites
+        sta     a:M7SY
+@r:     lda     a:M7I
+        cmp     #128
+        bcs     @done
+        stz     a:M7SZ
+        lda     #0
+        jsr     m7_emit
+        bra     @r
+@done:  rts
+
+; m7_s13: A16 = a Mode 7 scroll value (13-bit signed) -> sign-extended to 16 bits.
+.a16
+m7_s13:
+        and     #$1FFF
+        cmp     #$1000
+        bcc     @p
+        ora     #$E000
+@p:     rts
+
+; m7_emit: sprite M7I at x = A16 (9 bits), y = M7SY, tile M7T, size M7SZ; M7I += 1. DB = $7E.
+.a16
+.i16
+m7_emit:
+        pha
+        lda     a:M7I
+        asl     a
+        asl     a
+        tax
+        pla
+        sep     #$20
+        sta     a:SHADOW,x
+        xba
+        and     #$01            ; x bit 8
+        ora     a:M7SZ
+        sta     a:M7V
+        lda     a:M7SY
+        sta     a:SHADOW+1,x
+        lda     a:M7T
+        sta     a:SHADOW+2,x
+        lda     a:M7T+1
+        ora     #$30            ; priority 3, palette 0 (CGRAM 129 = the page's ink grey)
+        sta     a:SHADOW+3,x
+        rep     #$20
+        lda     a:M7I
+        lsr     a
+        lsr     a
+        tay                     ; high table byte
+        lda     a:M7I
+        and     #$0003
+        tax                     ; pair in that byte
+        sep     #$20
+        lda     a:SHADOW+$200,y
+        and     f:m7_hmask,x
+        sta     a:M7HB
+        lda     a:M7V
+@sh:    cpx     #0
+        beq     @put
+        asl     a
+        asl     a
+        dex
+        bra     @sh
+@put:   ora     a:M7HB
+        sta     a:SHADOW+$200,y
+        rep     #$20
+        inc     a:M7I
+        rts
+
+
+; m7_hide: y = $E0 for our sprites (3 per entry). Any DB, M = 8.
+.a8
+.i16
+m7_hide:                        ; y = $E0 for our sprites, in SHADOW and OAM. Any DB (m7_frame, zoomed or rotated).
+        php
+        rep     #$30
+        lda     f:L7E+M7N       ; entries x4 -> sprites x4 = entries * 12
+        pha
+        asl     a
+        clc
+        adc     1,s
+        sta     1,s
+        ldx     #0
+@h:     txa
+        cmp     1,s
+        bcs     @x
+        sep     #$20
+        lda     #$E0
+        sta     f:L7E+SHADOW+1,x
+        sta     f:OAM+1,x
+        rep     #$20
+        inx
+        inx
+        inx
+        inx
+        bra     @h
+@x:     pla
+        plp
+        rts
+
+; m7_copy: SHADOW -> the game's OAM buffer (all 128 sprites + high table; the page has no others). A/X/Y 16.
+.a16
+.i16
+m7_copy:
+        phb
+        ldx     #SHADOW
+        ldy     #OAM
+        lda     #$021F
+        .byte   $54, $7E, $7E   ; MVN $7E -> $7E
+        plb
+        rts
+
+; $05:B852 (headline DMA, A16): source = $C000 + 22 tiles * image, image = 優勝 ($2692 = $0D) 4, else
+; loss ($1D bit 8) * 2 + big margin ($1B bit 8), as the game picked its 快/大/惜/完/優 + 勝/敗 glyphs.
+.a16
+.i16
+m7_banner:
+        lda     #$C000
+        pha
+        lda     $1D
+        and     #$0100
+        beq     @w
+        lda     1,s
+        clc
+        adc     #2*$580
+        sta     1,s
+@w:     lda     $1B
+        and     #$0100
+        beq     @t
+        lda     1,s
+        clc
+        adc     #$580
+        sta     1,s
+@t:     lda     a:$2692
+        and     #$00FF
+        cmp     #$000D
+        bne     @st
+        lda     #$C000+4*$580
+        sta     1,s
+@st:    pla
+        sta     a:$0022
+        rtl
+
+; $03:8219 (the sprite engine's end: STX $5E / SEP #$20, then RTS at $821D): put our sprites back in while the
+; page is up. A16 X16.
+.a16
+.i16
+m7_engine:
+        stx     $5E
+        php
+        rep     #$30
+        pha
+        phx
+        phy
+        lda     f:L7E+M7ON
+        and     #$00FF
+        cmp     #3              ; the page ran within the last NMI or two (not the screen after it)
+        bcc     @x
+        jsr     m7_copy
+@x:     ply
+        plx
+        pla
+        plp
+        sep     #$20
+        jml     $03821D
+
+; NMI (from nmi_hook, after the channel 0 registers were saved; A8 X16, DB = 0): hide our sprites once the page
+; is gone, then one job: a text line image, else 1 KB of OBJ chr clear, else up to 4 name strips.
+.a8
+.i16
+m7_nmi:
+        lda     f:L7E+M7ON      ; countdown only: once m7_engine stops copying, the game's engine clears them
+        beq     @act
+        dec     a
+        sta     f:L7E+M7ON
+@act:   lda     f:L7E+M7ACT
+        bne     @go
+        rts
+@go:    rep     #$20
+        lda     f:L7E+M7TD
+        cmp     f:L7E+M7TQ
+        bcs     @clear
+        tax
+        clc
+        adc     #6
+        sta     f:L7E+M7TD
+        lda     f:L7E+M7TXT,x
+        sta     $2116
+        lda     f:L7E+M7TXT+2,x
+        sta     $4302
+        lda     f:L7E+M7TXT+4,x
+        sta     $4305
+        sep     #$20
+        lda     #$80
+        sta     $2115
+        stz     $4300
+        lda     #$19            ; Mode 7 chr = VRAM high bytes
+        sta     $4301
+        lda     #^LINE_GFX
+        sta     $4304
+        lda     #$01
+        sta     $420B
+        rts
+.a16
+@clear: lda     f:L7E+M7CLR
+        cmp     #16
+        bcs     @names
+        inc     a
+        sta     f:L7E+M7CLR
+        dec     a
+        xba
+        asl     a               ; n * $200 words
+        clc
+        adc     #$6000
+        sta     $2116
+        lda     #.loword(m7_zero)
+        sta     $4302
+        lda     #$0400
+        sta     $4305
+        sep     #$20
+        lda     #$80
+        sta     $2115
+        lda     #$09            ; fixed source, $2118/$2119
+        sta     $4300
+        lda     #$18
+        sta     $4301
+        lda     #^m7_zero
+        sta     $4304
+        lda     #$01
+        sta     $420B
+        rts
+.a16
+@names: lda     #4
+        sta     f:L7E+M7NJ
+@n:     lda     f:L7E+M7UP
+        cmp     f:L7E+M7N
+        bcc     @one
+        lda     f:L7E+M7ON      ; all uploaded: while the page is up, re-upload one strip per NMI (an upload
+        and     #$00FF          ; right after the page build can land outside vblank and be dropped)
+        bne     @heal
+        brl     @end
+@heal:  lda     #1
+        sta     f:L7E+M7NJ
+        lda     f:L7E+M7RH
+        cmp     f:L7E+M7N
+        bcc     @hx
+        lda     #0
+@hx:    tax
+        clc
+        adc     #4
+        sta     f:L7E+M7RH
+        bra     @up
+@one:   tax
+        clc
+        adc     #4
+        sta     f:L7E+M7UP
+@up:    txa
+        lsr     a
+        phx
+        tax
+        lda     f:m7_tiles,x    ; OBJ tile -> VRAM word $6000 + tile * 16
+        plx
+        asl     a
+        asl     a
+        asl     a
+        asl     a
+        clc
+        adc     #$6000
+        sta     f:L7E+M7NV
+        lda     f:L7E+M7LIST+2,x
+        asl     a               ; src = $8000 + id * 40
+        asl     a
+        asl     a
+        sta     f:L7E+M7NS
+        asl     a
+        asl     a
+        clc
+        adc     f:L7E+M7NS
+        adc     #$8000
+        sta     f:L7E+M7NS
+        ldy     #5
+@t:     lda     f:L7E+M7NV
+        sta     $2116
+        clc
+        adc     #16
+        sta     f:L7E+M7NV
+        lda     f:L7E+M7NS
+        sta     $4302
+        clc
+        adc     #8
+        sta     f:L7E+M7NS
+        lda     #8
+        sta     $4305
+        sep     #$20
+        stz     $2115           ; low bytes only: bitplane 0 (colour 1)
+        stz     $4300
+        lda     #$18
+        sta     $4301
+        lda     #GFX_BANK
+        sta     $4304
+        lda     #$01
+        sta     $420B
+        rep     #$20
+        dey
+        bne     @t
+        lda     f:L7E+M7NJ
+        dec     a
+        sta     f:L7E+M7NJ
+        beq     @end
+        brl     @n
+@end:   sep     #$20
+        lda     #$80
+        sta     $2115
+        rts

@@ -15,6 +15,7 @@ from famlz import compress, decompress
 from lzcat import sites as lz_sites
 from namefont import render, width, SLOT
 import gfx
+import paper
 
 ORIG = ROOT / "rom/Super Famista (Japan).sfc"
 OUT = ROOT / "build/sf1_en.sfc"
@@ -42,6 +43,17 @@ HOOKS = [
     (0x0257BD, "a920", "a9c5", "pitcher ERA: blank before 防 -> tile $C5 (ERA left)"),
     (0x0257C2, "a9cb", "a9c6", "pitcher ERA: 防 -> tile $C6 (ERA right)"),
     (0x0254AC, "a9968d88c3a9ba8d8ac3a9938d8cc3", "a9428d82c3a94f8d84c3a9548d86c3", "ウラ -> BOT"),
+    # post-game newspaper (bank $05, games/sf1/paper.py)
+    (0x02C223, "a905853ebd", "2218802160", "$05:C223 name cells -> JSL m7_name / RTS"),
+    (0x02C269, "a90a8560c2", "221c802160", "$05:C269 text line -> JSL m7_line / RTS"),
+    (0x02C1F1, "a20000a00000", "22208021eaea", "$05:C1F1 page build start -> JSL m7_reset"),
+    (0x02AFB5, "20c6b060", "5c248021", "$05:AFB5 page frame: JSR $B0C6 / RTS -> JML m7_frame (ends JML $05B0C6)"),
+    (0x02BF12, "a01e0bbf31c405", "222880214c3dbf", "$05:BF12 manager name -> JSL m7_mgr / JMP $BF3D"),
+    (0x018219, "865ee220", "5c2c8021", "$03:8219 sprite engine end -> JML m7_engine (puts the page's name sprites back)"),
+    (0x02B852, "a900c08d2200", "22308021eaea", "$05:B852 headline DMA source -> JSL m7_banner (one 22-tile image by result)"),
+    (0x02B858, "a98003", "a98005", "$05:B858 headline DMA size $380 -> $580 (tiles $EA-$FF)"),
+    (0x02B86A, "c220a5", "4ca6b8", "$05:B86A headline word 1 DMA -> skip (JMP $B8A6)"),
+    (0x02B8AD, "c220a5", "4cd1b8", "$05:B8AD headline word 2 DMA -> skip (JMP $B8D1)"),
 ]
 
 
@@ -212,16 +224,28 @@ def build(identity=False):
             rom[GFX + i * 40:GFX + i * 40 + 40] = strip
             off = REC_BASE + i * REC_SIZE
             rom[off:off + 10] = bytes((i & 0xFF, 0x80 | i >> 8)) + bytes(8)
+        extra = list(paper.STADIUMS.values()) + paper.MANAGERS   # newspaper pseudo ids 504..
+        for k, name in enumerate(extra):
+            i = paper.STADIUM_ID + k
+            assert width(name) <= SLOT, name
+            rom[GFX + i * 40:GFX + i * 40 + 40] = render(name)[0::2]
+        assert GFX + (paper.STADIUM_ID + len(extra)) * 40 <= CODE
         orig = bytes(rom[:len(ORIG.read_bytes())])
         cursor = relocate(rom, orig, FONT_OLD, edit_font(rom), FREE)
-        for src, fn in gfx.EDITS:
+        for src, fn in gfx.EDITS + [(paper.PAPER_CHR, paper.paper_chr), (paper.HEAD_CHR, paper.headlines)]:
             cursor = relocate(rom, orig, src, edit_block(orig, src, fn), cursor)
+        lines = paper.line_images(decompress(orig, paper.PAPER_CHR)[0])   # needs only the paper tile
+        assert cursor <= paper.LINE_GFX and set(rom[paper.LINE_GFX:paper.LINE_GFX + len(lines)]) == {0xFF}
+        rom[paper.LINE_GFX:paper.LINE_GFX + len(lines)] = lines
+        (ROOT / "build").mkdir(exist_ok=True)
+        (ROOT / "build/m7slots.inc").write_text(
+            "".join(f"        .word ${o:04X}, ${t:02X}, {n}\n" for o, t, n in paper.SLOTS))
         loops = name_loops(rom)
         write_sites(loops)
         code = assemble()
         assert len(code) < 0x8000
         rom[CODE:CODE + len(code)] = code
-        for fn in gfx.ROM_EDITS:
+        for fn in gfx.ROM_EDITS + [paper.template_edit]:
             for off, new in fn(orig):
                 rom[off:off + len(new)] = new
         for off, size, new, why in TABLES:

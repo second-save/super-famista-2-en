@@ -58,3 +58,21 @@ LoROM, 1 MB, no header. sha1 in `rom.sha1`. Assemblers on this Mac: ca65/ld65 an
 - Menu titles (公式戦, 打順を決めて下さい, メニューを選んで下さい, モードを選んで下さい) are unique tiles on BG1/BG2:
   graphics text. Mode menu icons carry 公式戦 / 紅白戦 / オールスター / ドラフト.
 - In-game panel: "1回オモテ", "防3.60", batting average "ホ6"(home runs), ストライク/ボール banners (sprites).
+
+## Post-game newspaper (Mode 7 page)
+- Page = Mode 7 128x128 map built in `$7E:C000-$FFFF` (low VRAM bytes); chr = LZ block 0x0B41F6 (`$16:C1F6`,
+  256 tiles x 64 bytes 8bpp linear, VRAM high bytes). Paper = tile $01, ink = colour 1. `tools/render_m7.py`
+  renders a ppudump's plane (`--grid` shows tile numbers), `tools/render_m7chr.py` an 8bpp block.
+- Template 78x44 at `$01:C0AA` (copied by `$05:C1F1`). Masthead row 3 cols 4-12; かんとく row 24 cols 31-34;
+  分 row 39 col 26; 打率 row 33 cols 19-20; headline ribbon rows 7-8 cols 7-19 (tiles $EC-$FF, $67 = plain red).
+- Builder in bank $05: `$05:C223` 5-cell name loop (X = record, Y = map offset; mark row at BF80,y);
+  `$05:C269` copies 10 (glyph, mark) words from `$05:C55D + 20*k` (k 0-15 win quotes, 16-31 loss quotes, 32-35
+  captions, 36 password label). Manager names `$05:C431` (10 bytes x 30 teams), drawn by BEFA-BF47.
+  Position tiles `$05:C3C3`. W/L/S/HR label immediates at 0x2BDB2/0x2BDC2/0x2BDD2/0x2BDEB.
+- Headline: `$05:B84A` DMAs `$7E:C000` (block `$17:943C`, 2x2 glyphs) to VRAM $3A80, then B86A/B8AD pick the
+  快/大/惜/完/優 and 勝/敗 glyphs from `$1B`/`$1D` bit 8 and `$2692` = $0D (pennant). Ours: one 22-tile image per
+  result (paper.HEADLINES), `m7_banner` picks the source, the other two DMAs are skipped.
+- Interactive view: per-frame `$05:AFA4`; DP $08 = zoom ($8000 default), $06 = angle. Scroll shadows $0250/$0254.
+- Names are sprites (no free page tiles): OAM buffer `$00:0A00` (+$0C00 high), rebuilt by the sprite engine
+  `$03:8000`-`$821D` every other frame, so ours sit in a shadow at `$7E:3C00` and are copied in after the engine
+  (hook at `$03:8219`) and after `m7_frame`. Hidden while zoomed or rotated.

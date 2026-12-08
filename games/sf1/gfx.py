@@ -875,6 +875,54 @@ def badges(b):
             gfxtext.BPP = 4
 
 
+# ---- 野球ニュース logo on the news-desk screen before the newspaper: five 32x32 sprites (block NEWS_SPR, OBJ
+# tile n at n*32) on a brick wall. Tiles $44.. are a clean panel (also used by the wall elsewhere): copy it over
+# the logo's four other panels, then draw the English logo: italic white capitals, grey lower half, dark shadow.
+NEWS_SPR = 0x08D605
+NEWS_PANELS = [0x48, 0x4C, 0x88, 0x8C]   # x = 64..191 on screen; the clean panel $44 is x = 32
+
+
+def news_logo(b):
+    def at(X, Y):                         # pixel of the logo strip (X 0-127 over NEWS_PANELS) -> (offset, x, y)
+        t = NEWS_PANELS[X // 32] + Y // 8 * 16 + X % 32 // 8
+        return t * 32, X % 8, Y % 8
+    for base in NEWS_PANELS:
+        for r in range(4):
+            b[(base + r * 16) * 32:(base + r * 16 + 4) * 32] = b[(0x44 + r * 16) * 32:(0x44 + r * 16 + 4) * 32]
+    m = gfxtext.text_mask("BASEBALL NEWS", bold=False, gap=1)    # Spleen capitals, stretched 1.5x in height
+    h = len(m) * 3 // 2
+    ink = {(px, py) for py in range(h) for px, p in enumerate(m[py * 2 // 3]) if p == "#"}
+    ink = {(px + (h - 1 - py) // 4, py) for px, py in ink}      # italic
+    w = max(px for px, _ in ink) + 1
+    x0, y0 = (128 - w - 2) // 2, 4
+    assert w + 2 <= 128 and y0 + h + 2 <= 28, f"news logo {w}x{h}"
+    for px, py in ink:                                            # shadow 2 px down-right, then the letters
+        for d in (1, 2):
+            gfxtext._put(b, *at(x0 + px + d, y0 + py + d), 3)
+    for px, py in ink:
+        gfxtext._put(b, *at(x0 + px, y0 + py), 4 if py < h // 2 else 5)
+
+
+# ---- lottery: the winning card's red 当 badge -> WIN. The card is four 16x16 sprites, OBJ tiles $60/$62/$64/$66
+# (block LOT_SPR holds OBJ tile n at (n - $40) * 32); the badge is card px rows 8-23, cols 4-19 (red $A, glyph 4).
+LOT_SPR = 0x08A883
+WIN = ["#...#.#.#..#", "#...#.#.##.#", "#.#.#.#.#.##", "#.#.#.#.#..#", ".#.#..#.#..#"]
+
+
+def lot_badge(b):
+    def at(X, Y):
+        t = (0x60, 0x62, 0x64, 0x66)[Y // 16 * 2 + X // 16] + Y % 16 // 8 * 16 + X % 16 // 8
+        return (t - 0x40) * 32, X % 8, Y % 8
+    for Y in range(12, 20):
+        for X in range(6, 18):
+            if gfxtext._get(b, *at(X, Y)) == 4:
+                gfxtext._put(b, *at(X, Y), 0xA)
+    for y, row in enumerate(WIN):
+        for x, p in enumerate(row):
+            if p == "#":
+                gfxtext._put(b, *at(6 + x, 13 + y), 4)
+
+
 def plate_dma(rom):
     out = []
     for first in PLATE_DMA:
@@ -893,5 +941,5 @@ EDITS = [(MENU_TILES, menu_tiles), (MENU_MAP, menu_map), (TEAM_TILES, team_tiles
          (STADIUM, stadium_header), (STADIUM_BOX, stadium_names), (OPT_TILES, opt_tiles), (OPT_SPR, opt_sprites),
          (PLATE_A, lambda b: plates(b, 0)), (PLATE_B, lambda b: plates(b, 1)),
          (ALLSTAR_HDR, allstar_headers), (ROSTER_TILES, roster_tags),
-         (ALLSTAR_SEL, allstar_select), (BADGES, badges)]
+         (ALLSTAR_SEL, allstar_select), (BADGES, badges), (NEWS_SPR, news_logo), (LOT_SPR, lot_badge)]
 ROM_EDITS = [banner_tables, bench_meta, logo_index, opt_meta, plate_dma, roster_meta]
