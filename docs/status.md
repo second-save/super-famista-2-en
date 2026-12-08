@@ -105,5 +105,15 @@ Not seen: IS CRUSHED (loss + big margin needs two forces; same selection code as
   pitcher select header, mode plates LEAGUE / HERO MODE / DRAFT (sprite block 0x071A41; OPTIONS already EN).
   Screenshot helpers in the session scratchpad (menushot/optshot/teamshot/stadshot.sh): rebuild them from
   `tools/play.py` routes if lost (title: start, start*10, up, a = league team select).
+- DONE in-game (gfx.py GAME_CODE / game_panels): TOP/BOT, HR/RBI/ERA panels (ERA right half = 回's tile $CA),
+  L/R/S hands (pitcher list sheet 0x0E0000, bench sheet 0x0F9F90), scoreboard header (sprites 0x07E3F5),
+  batting order header (same tile pool as the pitcher header: 32x64 map), umpire banners (tools/umpire.py, shared
+  with SF1), substitution menus/headers (tools/bench.py, shared), relief-list ERA stub at $01:FDC4.
+  SF2 has no CHANGE banner. Fast game end: `--script tools/lua/dpforce.lua --var AT=0x01BE3E --var ABS=1
+  --var OFF=0x2896 --var VAL=12 --mash 30 --mash-key a` (inning forced to 12); states in work/sf2/end/s*.mss.
+- NOW: post-game newspaper (BG1 page + BG3 text in GAME_FONT + sprite headline; d-pad scrolls a 512x512 page).
+  Text = (code, mark) byte pairs (mark $C7 ゛ $C8 ゜ above). Captions $04:EA08 + type*128 (+64 variant), 4 pieces
+  8/8/7/9 chars (= two 16-cell lines split across map pages), read by $01:FB96. Manager names $04:ED08 + id*8
+  (4 cells) by $01:FB67. Quote table near 0x27CF8. Decoder: scratchpad dec.py (rebuild from text.py tables).
 - Play sessions: work/sf2/m (menu/options), work/sf2/h (hero mode to question 4), work/sf2/en1 (pitcher select),
   work/sf2/sg (stadium -> pitcher select).
