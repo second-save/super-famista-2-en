@@ -179,11 +179,16 @@ Not seen: IS CRUSHED (loss + big margin needs two forces; same selection code as
   tables repointed), BG1 page labels, BG3 captions / 120 quotes (mark rows used as lines) / stadium names in place,
   headline sprites (team glyphs -> initials, 7 phrases). State: work/sf3/b1g/end.mss = GAME SET, then
   `60 -;6 start;330 -` opens the paper (left page; `left` scrolls to the masthead page).
-- OPEN: newspaper comic 野球くん2: 18 random 4-panel comics on BG3 (2bpp tiles LZ per comic, table $03:CC2E; raw
-  metatile defs $03:CCE2 / index $03:CD18 tables, 7x24 cells at map 0,0; tiles shared within a comic), ~60 kana
-  bits (SFX + lines). Hand work like SF2's COMICS; left Japanese for now.
+- DONE newspaper comic 野球くん2 -> BALL KID 2 (games/sf3/comics.py: 18 strips, tables $03:CC2E tiles / $03:CCE2
+  defs / $03:CD18 index; edited as 56x192 pictures, changed cells re-tiled, grown defs placed via gfx.BLOBS).
+  Preview: `comics.preview(built_rom_bytes, png)`. 祝 banner (strip 17) filled plain blue.
 - DONE title logo SUPER / FAMISTA / 3 + intro silhouette (tools/make_logo_sf3.py -> logo.bin, league_logo.bin;
   silhouette = tiles $9D:FCCE, defs $8E:FE88, index $1F:C2E0), league logo NAMCOT LEAGUE, relief list ERA (stub
   $04:FFF0; the pause/relief menu uses HAND_SHEET's font copy, the in-game font has a 2nd loader at $03:BBC0).
   vs 2P team select checked (team logos kept, as SF2).
-- NEXT: QA tour (scenes + EN|JP sheets, banners included) + release.
+- DONE 2026-12-09 QA tour: `tools/debug/sf3_scene.sh all work/qa/sf3/runs[_jp]` (38 scenes) + newspaper shots
+  from work/sf3/b1g/end.mss, `tools/debug/tour_sf2.py sf3` -> 40 EN|JP sheets, all ok (verdicts by the main session,
+  no reviewer agents), gate passes. `BT` on the batting-side sub menu is the original's own Latin.
+- DONE release build: `python3 -X utf8 tools/release.py sf3 1.0` -> dist/sf3/Super_Famista_3_EN_v1.0.{bps,zip}
+  (base B933D0EE -> 2F32BE32), games/sf3/README.txt. NOT published: waiting for the user's OK (release repo
+  second-save/super-famista-3-en, like SF1/SF2).

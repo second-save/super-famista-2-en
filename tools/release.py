@@ -20,8 +20,9 @@ sys.path.insert(0, str(ROOT / "tools"))
 from skill import SKILL  # noqa: E402
 
 GAMES = {"sf1": ("Super Famista (Japan).sfc", "Super_Famista", "tools/build_sf1.py"),
-         "sf2": ("Super Famista 2 (Japan).sfc", "Super_Famista_2", "tools/build_sf2.py")}
-QA = {"sf2": "work/qa/sf2"}   # visual-QA gate (tools/debug/tour_sf2.py); sf1 shipped before the gate
+         "sf2": ("Super Famista 2 (Japan).sfc", "Super_Famista_2", "tools/build_sf2.py"),
+         "sf3": ("Super Famista 3 (Japan).sfc", "Super_Famista_3", "tools/build_sf3.py")}
+QA = {"sf2": "work/qa/sf2", "sf3": "work/qa/sf3"}   # visual-QA gate (tools/debug/tour_sf2.py); sf1 shipped before the gate
 
 
 def run(*cmd, **kw):

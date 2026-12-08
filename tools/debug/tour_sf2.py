@@ -13,7 +13,7 @@ from PIL import Image, ImageDraw
 import sys
 
 Q = f"work/qa/{sys.argv[1] if len(sys.argv) > 1 else 'sf2'}"   # SF3: tour_sf2.py sf3 (runs/paper/f*.png: EN only)
-shots = sorted(glob.glob(f"{Q}/runs/*/final.png")) + sorted(glob.glob(f"{Q}/runs/*/f*.png"))
+shots = sorted(glob.glob(f"{Q}/runs/*/final.png")) + sorted(glob.glob(f"{Q}/runs/*/f[0-9]*.png"))
 os.makedirs(f"{Q}/tour", exist_ok=True)
 for en in shots:
     rel = os.path.relpath(en, f"{Q}/runs")
