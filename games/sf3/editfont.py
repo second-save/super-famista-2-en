@@ -24,23 +24,39 @@ def encode(name):
     return bytes(code(c) for c in name.ljust(5))
 
 
-def glyph_tiles(ch):
-    """Two 2bpp tiles (top, bottom): colour 1 = glyph, colour 3 = drop shadow one pixel right and down."""
+def glyph_tiles(ch, shadow=3):
+    """Two 2bpp tiles (top, bottom): colour 1 = glyph, colour `shadow` (3, or 2 as the profile labels) = drop shadow
+    one pixel right and down."""
     rows = list(_bdf()[ord(ch)])
     out = bytearray(32)
     for y in range(16):
         g = rows[y]
         up = rows[y - 1] if y else 0
-        shadow = ((g >> 1) | up | (up >> 1)) & ~g & 0xFF
-        lo, hi = g | shadow, shadow
+        sh = ((g >> 1) | up | (up >> 1)) & ~g & 0xFF
+        lo, hi = g | (sh if shadow & 1 else 0), (sh if shadow & 2 else 0)
         out[y * 2:y * 2 + 2] = bytes((lo, hi))
     return bytes(out)
 
 
+# Scouting-profile labels: 16x16 glyphs (code g = tiles g, g+1 left column, g+2, g+3 right), two letters each, drawn
+# by `LDA #$22gg` immediates in $05:AF80-B296 (gfx.PROFILE_CODE repoints the shared 打 / 率 sites to spare glyphs).
+PROFILE = {0xC8: "yo",                                   # 歳: (24yo)
+           0xC4: "RH", 0xC0: "LH", 0xF4: "SW",           # 右 左 両 (hand table $05:B01A)
+           0xCC: "P ", 0xE8: "B ",                       # 投, bats suffix (was 打; 球 unused): RHP RHB
+           0xD4: "AV", 0xE4: "G ",                       # 打率: AVG
+           0xD0: "HR",                                   # 本
+           0xF8: "RB", 0xD8: "I ",                       # 打点 (塁 unused): RBI
+           0xDC: "  ", 0xE0: "ER", 0xEC: "A ",           # 防御率 (速 unused): ERA
+           0xB0: "SP", 0xB4: "D ", 0xB8: "ST", 0xBC: "M "}   # 走力 スタミナ
+
+
 def font(block):
-    """Edit the decompressed font block in place (codes $00-$9E)."""
+    """Edit the decompressed font block in place (codes $00-$9E, profile glyphs)."""
     for i, ch in enumerate(CHARS):
         block[2 * i * 16:2 * i * 16 + 32] = glyph_tiles(ch)
+    for g, two in PROFILE.items():
+        for k, ch in enumerate(two):
+            block[(g + 2 * k) * 16:(g + 2 * k) * 16 + 32] = glyph_tiles(ch, shadow=2)
 
 
 def names():

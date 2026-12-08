@@ -437,6 +437,41 @@ def edit_font3(orig):
     return {EDIT_FONT: [fn]}
 
 
+# ---- scouting profile (BG3, edit font block, glyphs in editfont.PROFILE). Hometown = prefecture table $05:ADA2
+# (8 codes x 48, read by $05:AA36); English names need 9, so the table moves to bank $05 free space with a 16-byte
+# stride (JSR to a DEC/ASLx4/TAX stub) and the copy loop runs 9 codes.
+PREFS = ["Hokkaido", "Aomori", "Iwate", "Akita", "Miyagi", "Yamagata", "Fukushima", "Ibaraki", "Tochigi", "Gunma",
+         "Saitama", "Chiba", "Tokyo", "Kanagawa", "Niigata", "Toyama", "Ishikawa", "Fukui", "Yamanashi", "Nagano",
+         "Gifu", "Shizuoka", "Aichi", "Mie", "Shiga", "Kyoto", "Osaka", "Hyogo", "Nara", "Wakayama", "Tottori",
+         "Shimane", "Okayama", "Hiroshima", "Yamaguchi", "Tokushima", "Kagawa", "Ehime", "Kochi", "Fukuoka", "Saga",
+         "Nagasaki", "Kumamoto", "Oita", "Miyazaki", "Kagoshima", "Okinawa", "Awaji Is."]   # last: あわじしま
+PREF_STUB = 0x02EF00    # $05:EF00, in a 4431-byte $FF run from $05:EEB1
+PREF_TABLE = 0x02EF10
+PROFILE_CODE = [
+    (0x02AA2A, "3a0a0a0aaa", "2000efeaea", "index -> JSR $EF00 (16-byte stride)"),
+    (0x02AA31, "a90800", "a90900", "9 codes per hometown"),
+    (0x02AA36, "bfa2ad85", "bf10ef85", "table -> $05:EF10"),
+    (PREF_STUB, "ff" * 7, "3a0a0a0a0aaa60", "DEC, ASL x4, TAX, RTS"),
+    (0x02B007, "a9d422", "a9e822", "bats suffix 打 -> glyph $E8"),
+    (0x02B130, "a9d422", "a9f822", "打点 -> glyph $F8"),
+    (0x02B1F5, "a9e422", "a9ec22", "防御率 tail -> glyph $EC"),
+]
+
+
+def profile(orig):
+    import editfont
+    raw = {}
+    for off, old, new, why in PROFILE_CODE:
+        old, new = bytes.fromhex(old), bytes.fromhex(new)
+        assert orig[off:off + len(old)] == old, f"{off:#x} ({why}): original bytes differ"
+        raw[off] = new
+    assert len(PREFS) == 48 and all(len(p) <= 9 for p in PREFS)
+    table = b"".join(bytes(editfont.code(c) for c in p.ljust(16)) for p in PREFS)
+    assert orig[PREF_TABLE:PREF_TABLE + len(table)] == b"\xff" * len(table)
+    raw[PREF_TABLE] = table
+    return {}, raw
+
+
 def label_only_tiles(orig, defs, idxs, cells):
     """Tiles that only the given (screen, row, col) cells reference among all metatiles of defs, screen s = index
     list idxs[s] (other edit screens use the same defs and tile block)."""
@@ -461,6 +496,12 @@ def label_only_tiles(orig, defs, idxs, cells):
 EDIT_HEADERS = [(1, 0x0EEB82, 1, 6, 25, "PLAYER SELECT"), (2, 0x0EEE82, 2, 6, 25, "REGION SELECT")]   # (s, idx, ..)
 
 
+# Scout-list profile box labels (index 1): 名前 出身 能力 (cols 4-7), ポジション (cols 19-23); (s, row, col, ncols, text)
+PROFILE_LABELS = [(1, 4, 4, 4, "NAME"), (1, 6, 4, 4, "FROM"), (1, 8, 4, 4, "TYPE"), (1, 8, 19, 5, "POS")]
+# BG1 parts of the BG3 kanji 歳 (row 4, cols 19-20), 投 (row 8, cols 11-12), bats 打 (row 8, cols 15-16) -> box blank
+PROFILE_BLANK = [(r + h, c) for r, cs in ((4, (19, 20)), (8, (11, 12, 15, 16))) for h in (0, 1) for c in cs]
+
+
 def edit_mode(orig):
     tiles_blk = decompress(orig, EDIT_TILES)[0]
     defs = bytearray(decompress(orig, EDIT_DEFS)[0])
@@ -469,6 +510,7 @@ def edit_mode(orig):
     base = bytes(tiles_blk[5 * 32:6 * 32])
     cells = {(0, r + h, c0 + c) for r, c0, _ in EDIT_BUTTONS for h in (0, 1) for c in range(10)}
     cells |= {(s, r + h, c) for s, _, r, *_ in EDIT_HEADERS for h in (0, 1) for c in range(4, 28)}
+    cells |= {(s, r + h, c0 + c) for s, r, c0, n, _ in PROFILE_LABELS for h in (0, 1) for c in range(n)}
     pool = {"blank": 5, "free": label_only_tiles(orig, defs, idxs, cells), "seen": {}}
     new, raw = [], {}
     for r, c0, text in EDIT_BUTTONS:   # one letter per cell: equal letters share tiles (few free tiles)
@@ -478,6 +520,10 @@ def edit_mode(orig):
             top, bottom = cells_text(base, ch, 1, 2, 3)
             imgs[first + k], imgs[10 + first + k] = top, bottom
         relabel(meta, new, 0, {(r + k // 10, c0 + k % 10): img for k, img in enumerate(imgs)}, pool, raw)
+    for s, r, c0, n, text in PROFILE_LABELS:
+        relabel(meta, new, s, {(r + k // n, c0 + k % n): img for k, img in enumerate(cells_text(base, text, n, 2, 3))},
+                pool, raw)
+    relabel(meta, new, 1, {rc: None for rc in PROFILE_BLANK}, pool, raw)
     pool["blank"] = 0   # headers: text over the transparent tile 0 (a checker band behind looked patchy)
     for s, _, r, c0, c1, text in EDIT_HEADERS:
         n = c1 - c0 + 1
@@ -498,7 +544,8 @@ def edit_mode(orig):
 def edits(orig):
     """({src: edit fn} for LZ blocks (several edits of one block run in order), {offset: bytes} raw ROM edits)."""
     fns, raw = {}, {}
-    for part in (headers, team_plates, order_plates, stadium, pitcher_lineup, hud, banners, edit_mode, edit_plates, edit_font3):
+    for part in (headers, team_plates, order_plates, stadium, pitcher_lineup, hud, banners, edit_mode, edit_plates, edit_font3,
+                 profile):
         out = part(orig)
         if isinstance(out, tuple):
             out, r = out
