@@ -1,7 +1,7 @@
 # Status
 
-Working on **Super Famista 2** (started 2026-12-08, user: "go for SF 2"; SF1 v1.0 is out). One game at a time,
-don't stop mid-game. SF2 state is in the "SF2" section at the end; SF1 history below it.
+Working on **Super Famista 3** (started 2026-12-09, user: "now go for sf 3"; SF1 and SF2 v1.0 are out). One game
+at a time, don't stop mid-game. SF3 state is in the "SF3" section at the end; SF2 and SF1 history above it.
 
 ## Done
 - Repo/tooling (2026-12-08): ROMs pinned, guard hook, `tools/check.py` pre-commit, shared Mesen via `MESEN=` env.
@@ -151,3 +151,18 @@ Not seen: IS CRUSHED (loss + big margin needs two forces; same selection code as
   tag sf2-v1.0 with zip + bps. README.md links each game's release repo. NEXT: SF3.
 - Play sessions: work/sf2/m (menu/options), work/sf2/h (hero mode to question 4), work/sf2/en1 (pitcher select),
   work/sf2/sg (stadium -> pitcher select).
+
+## SF3
+- Recon (2026-12-09): docs/re/sf3.md (LZ `$01:804F`, team records, name image table `$01:83BC`, edit teams in SRAM,
+  screens surveyed). Play sessions: work/sf3/s0 (vs COM to the first pitch), work/sf3/k (edit teams As vs Kattbass to
+  pitcher select), work/sf3/te (TEAM EDIT: rename grid, scouting), work/sf3/m (score book pages, options, league).
+- DONE kanji-team names: games/sf3/names.tsv (234; 156 copied from SF2 by identical image, 78 read; `check` = unsure),
+  `tools/sf3_names.py draft|sheet`, `python3 -X utf8 tools/build_sf3.py` -> build/sf3_en.sfc (2 MB, team blocks
+  re-rendered + repointed). Verified: batting order screen English.
+- NEXT: edit-team names (design below), then graphics text screen by screen (as SF2: gfx.py LZ edits).
+- Edit-team name design (planned): the 3 edit teams ($1A/$1C/$1E) draw names from 5 codes per record (tile pair
+  $200|code, code+1 in a 4096-byte per-team block at $7F:2000/$3000). Plan: block = uppercase 8x16 English font
+  (user-entered names, 5 letters) + 18 "cell sets" of 10 tiles; default and scouted names are English images whose
+  records hold the codes of a cell set (10k, +2, .. +8 above the font); a per-team table of image ids in free SRAM
+  says which image goes in each cell set, filled in after every block load. Hooks: block load, scouting copy,
+  team reset, rename entry grid (letters). Scout pool ~160 names (file 0x2D662-0x2EA82).

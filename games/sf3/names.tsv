@@ -1,0 +1,237 @@
+# team	slot	japanese	english	note
+# Kanji teams 0-12 (name images, LZ blocks at $01:83BC). Rows from SF2 where the image is identical;
+# TODO rows are new players, read off `tools/sf3_names.py sheet`. Rules: glossary.md "Player names".
+0	0	緒方	Ogata	sf2
+0	1	川相	Kawai	sf2
+0	2	吉村	Yoshimura	sf2
+0	3	落合博	Ochiai Hiro	sf2
+0	4	原辰徳	Hara	sf2
+0	5	松井	Matsui	sf2
+0	6	元木	Motoki
+0	7	大久保	Okubo	sf2
+0	8	篠塚	Shinozuka	sf2
+0	9	屋鋪	Yashiki	sf2
+0	10	村田真	Murata Shin
+0	11	長嶋	Nagashima
+0	12	バーフィールド	Barfield
+0	13	槙原	Makihara	sf2
+0	14	斎藤	Saito	sf2
+0	15	桑田	Kuwata	sf2
+0	16	宮本	Miyamoto	sf2
+0	17	石毛	Ishige	sf2
+1	0	飯田	Iida	sf2
+1	1	荒井	Arai	sf2
+1	2	古田	Furuta	sf2
+1	3	広沢克	Hirosawa Katsu	sf2
+1	4	ハウエル	Howell	sf2
+1	5	池山	Ikeyama	sf2
+1	6	秦	Hata	sf2
+1	7	ハドラー	Hadler
+1	8	笘篠	Tomashino	sf2
+1	9	土橋	Dobashi	sf2
+1	10	城	Jo	sf2
+1	11	杉浦	Sugiura
+1	12	八重樫	Yaegashi	sf2
+1	13	伊藤智	Ito Tomo
+1	14	伊東昭	Ito Aki
+1	15	西村	Nishimura	sf2
+1	16	石井	Ishii	sf2
+1	17	高津	Takatsu
+2	0	高橋	Takahashi
+2	1	石井	Ishii	sf2
+2	2	駒田	Komada	sf2
+2	3	ローズ	Rose
+2	4	畠山	Hatakeyama	sf2
+2	5	進藤	Shindo	sf2
+2	6	佐伯	Saeki
+2	7	谷繁	Tanishige	sf2
+2	8	ブラッグス	Braggs
+2	9	秋元	Akimoto	sf2
+2	10	大川	Okawa
+2	11	宮里	Miyazato	sf2
+2	12	横谷	Yokoya
+2	13	野村	Nomura	sf2
+2	14	有働	Udo
+2	15	斎藤隆	Saito Taka
+2	16	小桧山	Kohiyama
+2	17	佐々木	Sasaki	sf2
+3	0	種田	Taneda	sf2
+3	1	立浪	Tatsunami	sf2
+3	2	川又	Kawamata	sf2
+3	3	パウエル	Powell	sf2
+3	4	大豊	Taiho	sf2
+3	5	彦野	Hikono
+3	6	仁村	Nimura
+3	7	中村	Nakamura	sf2
+3	8	松井達	Matsui Tatsu
+3	9	山崎	Yamazaki	sf2
+3	10	清水	Shimizu	sf2
+3	11	ステアーズ	Stairs
+3	12	前原	Maehara	sf2
+3	13	山本昌	Yamamoto Masa	sf2
+3	14	今中	Imanaka
+3	15	鶴田	Tsuruta
+3	16	鹿島	Kashima
+3	17	郭	Kaku	sf2
+4	0	和田	Wada	sf2
+4	1	亀山	Kameyama	sf2
+4	2	新庄	Shinjo	sf2
+4	3	オマリー	O'Malley	sf2
+4	4	石嶺	Ishimine	sf2
+4	5	八木	Yagi	sf2
+4	6	関川	Sekikawa
+4	7	久慈	Kuji	sf2
+4	8	嶋田章	Shimada Aki
+4	9	金子	Kaneko
+4	10	真弓	Mayumi	sf2
+4	11	岡本	Okamoto
+4	12	鮎川	Ayukawa
+4	13	湯舟	Yufune	sf2
+4	14	中込	Nakagomi	sf2
+4	15	猪俣	Inomata
+4	16	郭李	Kakuri	sf2
+4	17	田村	Tamura	sf2
+5	0	野村	Nomura	sf2
+5	1	正田	Shoda	sf2
+5	2	前田智	Maeda Tomo
+5	3	江藤	Eto	sf2
+5	4	ブラウン	Brown	sf2
+5	5	町田	Machida	sf2
+5	6	小早川	Kobayakawa	sf2
+5	7	西山	Nishiyama	sf2
+5	8	高	Taka	check
+5	9	西田	Nishida	sf2
+5	10	緒方	Ogata	sf2
+5	11	山崎隆	Yamasaki Ryu	sf2
+5	12	金本	Kanemoto
+5	13	川口	Kawaguchi	sf2
+5	14	佐々岡	Sasaoka	sf2
+5	15	北別府	Kitabeppu	sf2
+5	16	望月	Mochizuki
+5	17	大野	Ono	sf2
+6	0	佐々木	Sasaki	sf2
+6	1	辻	Tsuji
+6	2	石毛	Ishige	sf2
+6	3	清原	Kiyohara	sf2
+6	4	鈴木健	Suzuki Ken	sf2
+6	5	安部	Abe	sf2
+6	6	笘篠	Tomashino	sf2
+6	7	伊東	Ito	sf2
+6	8	田辺	Tanabe	sf2
+6	9	羽生田	Hanyuda
+6	10	奈良原	Narahara	sf2
+6	11	垣内	Kakiuchi
+6	12	大塚光	Otsuka Mitsu
+6	13	工藤	Kudo	sf2
+6	14	石井	Ishii	sf2
+6	15	村田	Murata	sf2
+6	16	潮崎	Shiozaki	sf2
+6	17	鹿取	Katori
+7	0	白井一	Shirai Kazu	sf2
+7	1	広瀬	Hirose	sf2
+7	2	田中幸	Tanaka Yuki
+7	3	ウインタース	Winters	sf2
+7	4	シュー	Schu
+7	5	片岡	Kataoka	sf2
+7	6	中島	Nakajima	sf2
+7	7	田村	Tamura	sf2
+7	8	鈴木	Suzuki	sf2
+7	9	高木	Takagi	sf2
+7	10	川名	Kawana
+7	11	大島	Oshima	sf2
+7	12	五十嵐	Igarashi	sf2
+7	13	西崎	Nishizaki	sf2
+7	14	白井康	Shirai Yasu	sf2
+7	15	武田	Takeda
+7	16	河野	Kono
+7	17	金石	Kaneishi	sf2
+8	0	平野	Hirano	sf2
+8	1	西村	Nishimura	sf2
+8	2	マックス	Max	sf2
+8	3	ホール	Hall
+8	4	堀	Hori	sf2
+8	5	初芝	Hatsushiba	sf2
+8	6	愛甲	Aiko	sf2
+8	7	青柳	Aoyagi	sf2
+8	8	南渕	Minamibuchi	sf2
+8	9	島田	Shimada	sf2
+8	10	平井	Hirai	sf2
+8	11	古川	Furukawa
+8	12	宇野	Uno
+8	13	伊良部	Irabu
+8	14	小宮山	Komiyama	sf2
+8	15	前田	Maeda	sf2
+8	16	園川	Sonokawa	sf2
+8	17	河本	Kawamoto	sf2
+9	0	大石	Oishi	sf2
+9	1	大島	Oshima	sf2
+9	2	ブライアント	Bryant	sf2
+9	3	石井	Ishii	sf2
+9	4	レイノルズ	Reynolds	sf2
+9	5	村上	Murakami	sf2
+9	6	中根	Nakane
+9	7	光山	Mitsuyama	sf2
+9	8	吉田剛	Yoshida Tsuyoshi
+9	9	内匠	Takumi
+9	10	古久保	Kokubo	sf2
+9	11	金村	Kanemura	sf2
+9	12	鈴木	Suzuki	sf2
+9	13	野茂	Nomo	sf2
+9	14	山崎	Yamazaki	sf2
+9	15	江坂	Esaka
+9	16	小池	Koike
+9	17	赤堀	Akahori	sf2
+10	0	本西	Motonishi	sf2
+10	1	福良	Fukura	sf2
+10	2	藤井	Fujii
+10	3	高橋智	Takahashi	sf2
+10	4	タイゲイニー	Gainey	check
+10	5	トーベ	Torve	sf2
+10	6	小川	Ogawa	sf2
+10	7	中島	Nakajima	sf2
+10	8	勝呂	Suguro
+10	9	柴原	Shibahara	sf2
+10	10	田口	Taguchi	sf2
+10	11	飯塚	Iizuka
+10	12	高田	Takada	sf2
+10	13	野田	Noda
+10	14	長谷川	Hasegawa	sf2
+10	15	星野	Hoshino	sf2
+10	16	佐藤義	Sato Yoshi	sf2
+10	17	伊藤隆	Ito Taka
+11	0	山口裕	Yamaguchi Yu	sf2
+11	1	湯上谷	Yugamidani	sf2
+11	2	松永	Matsunaga	sf2
+11	3	秋山	Akiyama	sf2
+11	4	山本	Yamamoto	sf2
+11	5	藤本	Fujimoto	sf2
+11	6	岸川	Kishikawa	sf2
+11	7	吉永	Yoshinaga	sf2
+11	8	浜名	Hamana	sf2
+11	9	若井	Wakai
+11	10	ライト	Wright
+11	11	大野	Ono	sf2
+11	12	森脇	Moriwaki
+11	13	足利	Ashikaga	sf2
+11	14	吉田	Yoshida	sf2
+11	15	若田部	Wakatabe	sf2
+11	16	池田	Ikeda	sf2
+11	17	下柳	Shimoyanagi
+12	0	ピノ	Pino	sf2
+12	1	コズモ	Cosmo	sf2
+12	2	プライム	Prime	check
+12	3	パック	Pac	sf2
+12	4	早押し	Hayaoshi	check
+12	5	ジャックス	Jacks	check
+12	6	ジオソード	Geosword	check
+12	7	アワーズ	Ours	check
+12	8	ワルキューレ	Valkyrie
+12	9	カイ	Ki
+12	10	マコ	Mako	check
+12	11	ワンダーモモ	Wonder Momo
+12	12	わや姫	Wayahime	check
+12	13	リッジ	Ridge
+12	14	ソルバルウ	Solvalou	sf2
+12	15	スレッド	Sled	check
+12	16	白怒火	Hakudoka	check
+12	17	ドラグーン	Dragoon
