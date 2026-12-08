@@ -168,5 +168,11 @@ Not seen: IS CRUSHED (loss + big margin needs two forces; same selection code as
   of both decompressors + metatile maps + a ppudump; tools/rectsrc.py finds a rect's tile source): headers MENU /
   TEAM / STADIUM / PITCHER SELECT, BATTING ORDER; team plates; AWAY/HOME, DH ON/NO DH; stadium names (YUMMY DOME,
   HARBORSIDE); hand marks R/L/S/U; HUD HR, RBI, ERA (code: digits one cell right), inning TOP/BOT.
-- NEXT: scoreboard NEXT BATTER names?, umpire banners, substitution menus, edit mode, scouting profile glyphs,
-  score book, options, league, title logo, post-game screens.
+- DONE (2026-12-09, later): umpire banners (strings in $04:F700), substitution menu items, EDIT TEAM SELECT, edit
+  mode (buttons, plates, roster S/C/B, PLAYER/REGION SELECT, RESET prompt, growth grid), scouting profile (16x16
+  glyphs in the edit font block, shared 打/率 sites repointed to spare glyphs; prefecture table moved to $05:EF10,
+  9 letters), score book (6 index lists from $1E:BEAE over defs 0x0EA25A; title plates in OBJ sheets 0x0CD091 /
+  0x0CF532). Pattern for metatile screens: `relabel` + `label_only_tiles` over every index list sharing the defs;
+  `tools/metafind.py` finds an index list from a ppudump.
+- NEXT: options, league (intro menu, standings, owners), title logo (decisions: redraw as Latin "Super Famista 3"),
+  post-game screens, vs 2P check, fielding-side relief list ERA, remaining banners check; then QA tour + release.
