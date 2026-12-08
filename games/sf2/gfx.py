@@ -394,6 +394,52 @@ def allstar_header(orig):
     return {AS_TILES: tiles, AS_DEFS: defs}, raw
 
 
+# ---- all-star fan vote: BG1 tiles LZ VOTE_TILES (288, tile n at n*32; the game DMAs 640, so new tiles go from 288),
+# raw metatile defs VOTE_DEFS (54, this screen's own), index VOTE_IDX. Header オールスターファン投票 = rows 2-3
+# cols 5-26 (+ descenders in row 4), fill 7 shadow 14 on 0. 持ち票 = tiles $7C-$7F (+ px rows 6-7 of $70-$73),
+# ink 7 on 15. Centre plates: sprites LZ VOTE_PLATES, plate k = 32x32 from 16x16 sprites at tile
+# (k//2)*32 + (k%2)*8 (+0, +2, +4, +6); glyph 7 lit 8 on 4 (x/y 4-27). 票 = BG3 tile VOTE_MARK of LIST_SHEET.
+VOTE_TILES, VOTE_DEFS, VOTE_IDX, VOTE_PLATES, VOTE_MARK = 0x0B6B4C, 0x0D0000, 0x0FBED8, 0x072633, 0xEB
+VOTE_POS = ["P", "C", "1B", "2B", "3B", "SS", "LF", "CF", "RF", "RP", "BN"]   # 控え投手 / 控え野手 = RP / BN
+
+
+def vote_screen(orig):
+    n = max(orig[VOTE_IDX + 2 * k] | orig[VOTE_IDX + 2 * k + 1] << 8 for k in range(64)) + 1
+    meta = Meta(orig, (VOTE_IDX,), bytearray(orig[VOTE_DEFS:VOTE_DEFS + n * 32]))
+    base = len(decompress(orig, VOTE_TILES)[0]) // 32
+    c0, c1 = 5, 26
+    rows = [[base + h * (c1 - c0 + 1) + i for i in range(c1 - c0 + 1)] for h in (0, 1)]
+    for r, tiles in ((2, rows[0]), (3, rows[1]), (4, [0] * (c1 - c0 + 1))):
+        for c, t in zip(range(c0, c1 + 1), tiles):
+            if meta.get(0, r, c) & 0x3FF == t:
+                continue   # row 4 cells already blank (metatile 8 is shared)
+            d = meta._at(0, r, c, editing=True)
+            meta.defs[d:d + 2] = ((meta.get(0, r, c) & 0x3C00) | t).to_bytes(2, "little")
+
+    def tiles(b):
+        b += bytes(32 * 2 * (c1 - c0 + 1))
+        assert len(b) <= 640 * 32
+        draw(b, 0, rows, "ALL-STAR FAN VOTE", fill=7, outline=14, shadow=True)
+        for t in range(0x70, 0x74):
+            for y in (6, 7):
+                for x in range(8):
+                    if gfxtext._get(b, t * 32, x, y) == 7:
+                        gfxtext._put(b, t * 32, x, y, 15)
+        bar = [[0x7C, 0x7D, 0x7E, 0x7F]]
+        erase(b, 0, bar, glyph=(7,), bg=15)
+        small_text(b, 0, bar, "LEFT", ink=7, top=0)
+
+    def plates(b):
+        for k, text in enumerate(VOTE_POS):
+            t0 = (k // 2) * 32 + (k % 2) * 8
+            rect = [[t0 + q2 + q + 16 * h + i for q in (0, 2) for i in (0, 1)] for q2 in (0, 4) for h in (0, 1)]
+            for px, py, t, x, y in gfxtext._pixels(rect):
+                if 4 <= px <= 27 and 4 <= py <= 27 and gfxtext._get(b, t * 32, x, y) in (7, 8):
+                    gfxtext._put(b, t * 32, x, y, 4)
+            draw(b, 0, rect, text, fill=7, outline=8, shadow=True)
+    return {VOTE_TILES: tiles, VOTE_PLATES: plates}, {VOTE_DEFS: bytes(meta.defs)}
+
+
 # Stadium info panels: OBJ tiles $000-$0FF = LZ $0E:C680, $100-$1FF = LZ $0E:D015. Panel k = 7x6 16x16 sprites,
 # sheet sprite 42k + j (8 sprites per sheet row). The name: pixel rows 10-22, one colour on 13, no outline.
 STAD_SPR = (0x074680, 0x075015)
@@ -592,7 +638,11 @@ def game_panels(orig):
         old, new = bytes.fromhex(old), bytes.fromhex(new)
         assert orig[off:off + len(old)] == old, f"{off:#x} ({why}): original bytes differ"
         raw[off] = new
-    return {GAME_FONT: game_font, LIST_SHEET: hand_marks(0xB2), BENCH_SHEET: hand_marks(0x00), SB_SHEET: scoreboard,
+    def list_sheet(b):
+        hand_marks(0xB2)(b)
+        b[VOTE_MARK * 16:VOTE_MARK * 16 + 16] = bytes(16)   # 票 after the all-star vote counts: blank
+
+    return {GAME_FONT: game_font, LIST_SHEET: list_sheet, BENCH_SHEET: hand_marks(0x00), SB_SHEET: scoreboard,
             BANNER_TILES: umpire.tile_edit(BANNERS, slots),
             BENCH_TILES: bench.tile_edit(orig, BENCH_META, BENCH_HEADS, BENCH_N, fill=6, shadow=4),
             CALLS: calls.edit([120, 88, 104])}, raw
@@ -802,7 +852,7 @@ def edits(orig):
     """-> ({LZ source: block edit}, {file offset: raw bytes})"""
     lz, raw = {}, {}
     import paper
-    for screen in (title_logo, type_cards, hero_sheet, allstar_header, menu, options, team_select, stadium, pitcher_select, game_panels, paper.edits):
+    for screen in (title_logo, type_cards, hero_sheet, allstar_header, vote_screen, menu, options, team_select, stadium, pitcher_select, game_panels, paper.edits):
         out = screen(orig)
         lz_edits, raw_edits = out if isinstance(out, tuple) else (out, {})
         for src, fn in lz_edits.items():
