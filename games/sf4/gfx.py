@@ -103,10 +103,58 @@ def labels(orig, out, metas):
         out.setdefault(tsrc, []).append(fn)
 
 
+# Team name plates under the team select mascot (BG3 2bpp LZ $A0:A634, team k = tiles 12k.. (6 top, 6 bottom),
+# 48x16). Each plate keeps its own colours: outline = the colour touching the background most, fill = the other.
+TEAM_PLATES = 0x102634
+TEAM_NAMES = ["ALL/CENTRAL", "ALL/PACIFIC", "DRAGONS", "CARP", "SWALLOWS", "BUFFALOES", "GIANTS", "BAYSTARS",
+              "LIONS", "BLUE WAVE", "MARINES", "FIGHTERS", "TIGERS", "HAWKS", "NAMCO/STARS", "DREAMS",
+              "ALL/EAST", "ALL/WEST"]
+
+
+def plate_colours(b, k):
+    from collections import Counter
+    px = [[0] * 48 for _ in range(16)]
+    for h in (0, 1):
+        for c in range(6):
+            o = (12 * k + h * 6 + c) * 16
+            for y in range(8):
+                for x in range(8):
+                    px[h * 8 + y][c * 8 + x] = (b[o + 2 * y] >> (7 - x) & 1) | (b[o + 2 * y + 1] >> (7 - x) & 1) << 1
+    edge, all_ = Counter(), Counter()
+    for y in range(16):
+        for x in range(48):
+            v = px[y][x]
+            if v:
+                all_[v] += 1
+                if any(0 <= y + j < 16 and 0 <= x + i < 48 and px[y + j][x + i] == 0 for j in (-1, 0, 1) for i in (-1, 0, 1)):
+                    edge[v] += 1
+    outline = max(edge, key=lambda v: edge[v] / all_[v])
+    fill = max((v for v in all_ if v != outline), key=all_.get, default=3 if outline != 3 else 2)
+    return fill, outline
+
+
+def team_plates(out):
+    caption_px = load("gfx").caption_px
+
+    def fn(b):
+        for k, text in enumerate(TEAM_NAMES):
+            fill, outline = plate_colours(b, k)
+            px = caption_px(text)
+            for h in (0, 1):
+                for c in range(6):
+                    o = (12 * k + h * 6 + c) * 16
+                    for y in range(8):
+                        row = [{0: 0, 1: outline, 3: fill}[v] for v in px[h * 8 + y][c * 8:c * 8 + 8]]
+                        b[o + 2 * y] = sum((v & 1) << (7 - x) for x, v in enumerate(row))
+                        b[o + 2 * y + 1] = sum((v >> 1) << (7 - x) for x, v in enumerate(row))
+    out.setdefault(TEAM_PLATES, []).append(fn)
+
+
 def edits(orig):
     out, metas = {}, {}
     headers(orig, out, metas)
     labels(orig, out, metas)
+    team_plates(out)
     for dsrc, meta in metas.items():
         def defs(b, meta=meta):
             b[:] = meta.defs
