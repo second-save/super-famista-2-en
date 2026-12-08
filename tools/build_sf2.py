@@ -11,13 +11,16 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 from check_rom import check
 from namefont import render16, fits16
+from lzpatch import relocate, edit_block
+sys.path.insert(0, str(ROOT / "games/sf2"))
+import text
 
 ORIG = ROOT / "rom/Super Famista 2 (Japan).sfc"
 OUT = ROOT / "build/sf2_en.sfc"
 ASM = ROOT / "games/sf2/asm"
 NAMES = ROOT / "games/sf2/names.tsv"
 REC_BASE, REC_SIZE, REC_COUNT = 0x27E40, 32, 500
-IMG, PER_BANK, CODE = 0x100000, 200, 0x118000
+IMG, PER_BANK, CODE, FREE = 0x100000, 200, 0x118000, 0x120000  # FREE: relocated LZ blocks (bank $24 on)
 
 # (file offset, original bytes, new bytes, why)
 HOOKS = [
@@ -63,6 +66,10 @@ def build(identity=False):
             at = IMG + bank * 0x8000 + k * 160
             rom[at:at + 160] = render16(name)
             rom[off + 2:off + 12] = bytes((k, 0xE0 | bank)) + bytes(8)
+        orig = bytes(rom[:0x100000])
+        relocate(rom, orig, text.FONT_BLOCK, edit_block(orig, text.FONT_BLOCK, text.font), FREE)
+        for off, new in text.edits(orig):
+            rom[off:off + len(new)] = new
         code = assemble()
         assert len(code) < 0x8000
         rom[CODE:CODE + len(code)] = code

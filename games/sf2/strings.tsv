@@ -1,0 +1,21 @@
+# slot	cells	english (font text at $05:FD40 + slot*32; centred in its cells unless the slot is a menu item)
+0	28	Choose your hero's type.
+1	28	Give your hero a name.
+2	28	Set your hero's profile.
+3	28	Personality test. Be honest!
+4	28	Player 1, it's your turn.
+5	28	Player 2, it's your turn.
+6	28	Calculating... Please wait!
+7	28	Is this hero OK?
+8	28	Here is Player 1's hero!
+9	28	Here is Player 2's hero!
+10	28	Choose a player to replace.
+11	28	Now, go win the pennant!!
+12	28	Win it all! Perfect game!!
+13	28	Load a hero by password!
+14	28	League password
+15	12	Load hero 1
+16	12	Load hero 2
+17	10	Main menu
+18	28	Your returning hero, right?
+19	28	This hero will be lost. OK?

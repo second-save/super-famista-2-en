@@ -1,0 +1,102 @@
+# id	question (wrapped by the build to 22 + 23 + 23 cells)	answer 1	answer 2	answer 3 (18 cells each)
+# Japanese: tools/sf2_text.py; records at $05:BCC0 + id*160. Personality test of きみがヒーロー! (You're the Hero!).
+0	Which folk tale left the biggest mark on you?	Momotaro	Pinocchio	Sinbad's Voyages
+1	What type of game do you like?	Blazing shooter	Thrilling RPG	Nail-biting sim
+2	If you had money, what would you spend it on first?	Toys to play with	Tasty snacks	Save every yen
+3	You broke up with your best friend. What do you do with their gift?	Toss it, no doubt	Give it back	Treasure it still
+4	How are things lately?	Really good	Totally bad	So-so, y'know
+5	Which sound seems the most painful?	Crack!	Wham!	Splat!!
+6	What do you think you were in a past life?	A cool lion	A fast cheetah	A cute panda
+7	If you were reborn as a girl, how would you feel?	Very happy!	No way!	Either is fine
+8	If you became an actor, what role would you want to play?	Heartthrob hero	Tragic lead	Comedy star
+9	Three of you enter a scary haunted house. Where do you walk?	Fearless, in front	Safe in the middle	Last, at the back
+10	You got a photo of your favorite player. Where will it go?	On my desk	On the TV	Over my bed
+11	A friend points out one of your habits. How do you take it?	Work to fix it	Apologize for now	Don't care at all
+12	Walking alone, a big rock blocks your path. How do you get past?	Climb right over	Think, go around	Just wait, dazed
+13	A sudden party invite, but nothing to wear! What do you do?	Say no, I'd blush	Mix what I have	Buy new clothes
+14	Which test do you always score well on?	Language	Math	None of them
+15	When you're starving, what would you fill up on?	Light Japanese	Stylish French	Rich Chinese
+16	You went to an amusement park. What do you ride first?	Speedy coaster	Scary ghost house	Arcade, geek style
+17	"I'm lonely!" she says. At her house, her folks show up! You...	Flee by window!	Hide in a closet!	Smile, say hello
+18	As cleanup hitter, you win it with a grand slam! Your words?	Lucky! A homer!	Take that! Bye!!	Just another day
+19	After you buy a game, what do you do with it?	Read the manual	Play right away	Offer it to gods
+20	The ballgame on TV suddenly stops. What happened, you think?	It started raining	Manager's protest	Drunk on the field
+21	How do you usually follow baseball games?	Watch on TV	Hear on radio	TV, radio sound
+22	At a sushi bar: "Eat anything you like!" What do you grab first?	Shrimp	Fatty tuna	Hot towel
+23	You order a salad. The menu has three kinds. Which do you pick?	Lettuce & onion	Crab & potato	Tomato & cucumber
+24	Your favorite salad dressing?	French dressing	Mayonnaise	Japanese sesame
+25	When a friend changes clothes or hair, do you notice right away?	Of course I do	Not until told	I don't care
+26	Getting in the bath, what goes in first?	Right foot	Left foot	Dive in head first
+27	A park pond is frozen in winter. What's on it in summer?	Couples in boats	Cute ducks	Old guys fishing
+28	A teen girl hides her face in a hanky. What's going on?	Crying over sorrow	Wiping sweat	Blowing her nose
+29	Do you often totally forget promises to friends?	Never	Maybe once...	Boi-oing!
+30	Do you remember your father's birthday?	Perfectly!!	Just the month...	Sorry, no idea
+31	Do you remember when and what you ate for dinner yesterday?	I remember both	Only one of them	That's ancient...
+32	Do you remember the wall color of the house next door?	I remember	No idea	What neighbors?!
+33	Can you say 5 friends' phone numbers right now?	Sure I can	Two or three	Friends? None.
+34	You live in a nice apartment block. Which floor do you live on?	Top floor, view	Ground floor, easy	Basement, cheap
+35	A little boy is at the park. What do you think he's playing?	Swings	Jungle gym	Sandbox
+36	Think of opening a letter. How do you open it?	Neatly, scissors	Neatly, by hand	Wildly rip it
+37	When you see your face in a photo, what do you think?	Looking good!	That's not me!	Camera's broken?
+38	How do you part your hair?	In the middle	Left or right	No part at all
+39	Which voice is closest to yours?	Soft and quiet	Big and clear	Shrill and high
+40	When talking with friends, where do you look?	Into their eyes	Away, too scary	Into their heart!
+41	Which of these foods do you like best?	Hamburg steak	Curry rice	Spaghetti
+42	If you could stay one age all your life, what age would you pick?	Age 8	Age 23	Age 120
+43	Even when lonely, can you bear it alone?	Yes, I can	No, I can't	I don't know
+44	Once you start something, is it hard to stop?	Yes, can't stop	No, I can stop	I don't know
+45	Do you get stiff when you speak in front of people?	Yes, rock solid	No, all floppy	Same as always!
+46	Did you ever lie when you were little?	Yes, I did	No, never	I don't know
+47	Are you kind to everyone and never get angry?	Yes, never angry	No, I fume!	Dunno-o-o!
+48	If you lit one of these with a match, which would it be?	Dynamite	A candle	Mosquito coil
+49	For earthquakes, which one thing would you keep ready?	First-aid kit	Light & matches	Emergency food
+50	When studying, if something stumps you, what do you do?	Ask teacher/friend	Solve it myself	Famista break!
+51	What image does "outer space" bring to mind?	Loneliness	The future	Infinite expanse
+52	If you were Zenigata Heiji, which coin would you throw at the crook?	50-yen coin	100-yen coin	500-yen coin
+53	At a dolphin show, as the photographer, which is the perfect shot?	A big jump	Carrying a rider	Getting a fish
+54	A fun picnic with a packed lunch! What do you eat first?	The main dish	White rice	The pickled plum!
+55	The yearly costume party! What will you show up as?	Caped Dracula	Cheery clown	Black-tights guy
+56	Leading a dig, you unearth a dinosaur bone! Which part is it?	A horned head...	Hmm, the tail!	Claws, so a limb
+57	You head into an outdoor hot spring. Someone's in it. Who?	A blissful monkey	A wounded bear	A synchro swimmer
+58	You lost at Famista to a friend. Your comment!!	Wow, you're good	Next time I win!!	My pad's broken!!
+59	Your favorite activity in gym class?	Vaulting box	Swimming	Radio calisthenics
+60	Straight up: which animal face fits your best friend?	Round pig face	Long horse face	Sharp fox face
+61	Tell us how you sleep.	Flat on my back	Face down, sound	Hugging my knees
+62	If you became a ninja with one special skill, what would it be?	Unbeatable speed	Rock-busting might	Handsome disguise
+63	You want a game but you're short of money!! How will you get it?	Massage Dad!!	Help Mom out!!	Flatter big bro!!
+64	You're at the beach. What's the best fun there?	Swimming, duh!!	Getting a tan!	Eye candy
+65	How much chocolate do you get on Valentine's Day?	None at all	A little	Cavity-level, baby
+66	Your ramen bowl is cracked, the soup leaks out! What do you do?	Eat fast	Ask for a new one	Eat, then complain
+67	In a pyramid, you find the treasure room! Take only one. Which?	Golden mask	Ancient tablet	Cursed mummy
+68	You bought a role-playing game. How far will you play it?	Quit if it's dull	Until I clear it	Until max level
+69	You finished a full marathon. Your words right at the finish!!	Never again!!	I really did it!!	Faster next time!!
+70	Picture your desk. How many things unrelated to study are on it?	Almost none	About half	Study? Huh?
+71	You finally beat a tough RPG! Watching the ending, you say:	It's over at last	A break, at last	Time to brag!!
+72	What would you give your lovely girlfriend for her birthday?	A rose per year	A rich dinner	Lasting jewelry
+73	It's your birthday, but your best friend forgot. What now?	Don't mind at all	Drop a hint	Unforgivable!!
+74	You wake at midnight, and you're starving. What do you do?	Hold out till dawn	Dash to the store	Wake someone up
+75	If you could ride in one of these cars, which one?	4WD off-roader	Cool sports car	Family sedan
+76	Your class does a play for the school fest, you direct. What kind?	A big musical	Tearjerker drama	Butoh in the dark
+77	How would you like to travel?	Alone, solitary	Lively with pals	Cozy with family
+78	You've become a bird. What kind of bird?	Soaring albatross	A singing canary	A vulture lender
+79	Test tomorrow, you forgot!! How do you use the time left?	Skim everything!	Cram a hunch!!	Sleep...
+80	Oops, you stepped on gum. What do you do?	Ignore it	Scrape it, coolly	Buy new shoes
+81	Alone on an endless plain. What do you do?	Shout and holler	Lie down	Stare, lost
+82	20 years from now, what kind of life are you living?	Single, workaholic	Married with kids	Playing Famista
+83	Your favorite fireworks?	Rockets	Sparklers	Snake fireworks
+84	How many pencils are in your pencil case?	Lots	A few	None. No notes.
+85	Is Super Famista 2 fun?	Super fun!!	Very fun!!	Totally fun!!
+86	When you buy a game, what do you look at?	Fun game content	A fair price	The clerk's mood
+87	If your family got one more member, who would you want?	A cool big brother	A cute kid sister	John, a biting dog
+88	Your favorite hairstyle?	Slicked back	Side part	Reverse mohawk
+89	Alone abroad, no common language. How do you communicate?	Gestures	Draw pictures	Telepathy, duh
+90	The Prime Minister is thanking you! What do you think you did?	Helped my town	Got into Guinness	Saved world peace
+91	You forgot to water the flowers, but rain looks close. You...?	Water them anyway	Rain will do it	If in doubt, skip
+92	You found an envelope in town with 1,000,000 yen inside!! What now?	Give it to police	Hold it for now	Straight to toys
+93	You won 100 million yen in the lottery! How do you use it?	Blow it all	Save for later	Carpet my room
+94	You got a necklace as a gift. What is it made of?	Shining gold	Classy silver	Plutonium, danger
+95	If you could have one wish, what would you wish for?	Eternal life	Huge fortune	100 more wishes
+96	Who on earth are you?	It's me, me!!	Just me	Me. Myself. I.
+97	Which famous thief do you admire?	Goemon	Lupin	Cosmo Gang
+98	Which figure from Japanese history do you admire?	Manly Nobunaga	Sharp Hideyoshi	Xavier
+99	What are you doing right now?	Playing Famista 2	Holding the pad	Breathing
