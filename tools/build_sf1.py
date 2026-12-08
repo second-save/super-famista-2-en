@@ -204,6 +204,9 @@ def build(identity=False):
         code = assemble()
         assert len(code) < 0x8000
         rom[CODE:CODE + len(code)] = code
+        for fn in gfx.ROM_EDITS:
+            for off, new in fn(orig):
+                rom[off:off + len(new)] = new
         for off, size, new, why in TABLES:
             assert len(new) == size, why
             rom[off:off + size] = new
