@@ -12,6 +12,10 @@ IMG_BANK   = $20
         jml     prof1           ; $23:8004: JSL from $02:DC57 (profile screen)
         jml     prof2           ; $23:8008: JSL from $02:DCE0 (second profile view)
         jml     prof_cursor     ; $23:800C: JSL from $03:ED2D (profile cursor position)
+        jml     draft_name      ; $23:8010: JSL from $02:BC0A (draft list name cells)
+        jml     draft_name2     ; $23:8014: JSL from $02:BF05 (draft pick name cells)
+        jml     draft_name3     ; $23:8018: JSL from $02:BD4B (draft lottery panel name cells)
+        jml     draft_name4     ; $23:801C: JSL from $02:C0D7 (draft signed-player name cells)
 
 ; In: A 8-bit, X/Y 16-bit, Y = record base - $100 (the record is at $0100,y; DB = $7E). Out: JML to the original font / kanji path, or to $02:EE01
 ; (the loop tail) after copying the image to the record's bitmap at +$60.
@@ -136,6 +140,190 @@ prof_cursor:
         lda     #$FD00
 :       sta     $0004,y
         rtl
+
+; Draft list name: the original writes 5 font codes from the candidate record ($7E:4000 + $100 i, codes at +2) as
+; BG3 tiles $200 + code. A tagged record (byte 3 = $E0 | n) instead shows its 40x16 image (bank $20 + n, $8000 +
+; k*160), queued for the next NMI (DMA queue $0E00, 10-byte entries, end offset $0120) into BG3 tiles
+; DRAFT_TILE + 10i (VRAM word = the screen's BG3 chr base + tile*8; tiles $346-$3BB = font codes $146-$1BB, old kana
+; between the marked letters and the digits, unused in English).
+; In: M/X 16-bit, DB $7E, X = record, Y = map offset ($D0D2,y top / $D112,y bottom), $28 = attribute.
+; Out: Y advanced by 10 as the original loop leaves it.
+; draft_name2 ($02:BF05, the picked player): same with X = record, map $D256,y / $D296,y and no attribute OR.
+DRAFT_TILE = $0346
+; draft_name3 ($02:BD4B, the lottery panel): map $D052,y / $D092,y, attribute $2000.
+; One body per view: top/bottom map rows, attribute (ATTR_DP: OR the word at $28).
+ATTR_DP = 1
+.macro  draft_view top, bottom, attr, chr
+        .local  put, orig, loop
+        lda     a:$0002,x       ; a: = absolute: with D=0, dp,x would read bank 0 ($4000+ = I/O)
+        and     #$FC00
+        cmp     #$E000
+        bne     orig
+        txa
+        xba
+        and     #$00FF
+        sec
+        sbc     #$0040
+        pha                     ; slot i (record $4000 + $100 i)
+        lda     a:$0002,x
+        plx
+        pea     chr             ; BG3 chr base (VRAM word) of this screen
+        jsr     draft_queue
+        plx
+    .if attr = ATTR_DP
+        ora     $28
+    .else
+        ora     #attr
+    .endif
+        ldx     #5
+put:    sta     top,y
+        clc
+        adc     #5
+        sta     bottom,y
+        sec
+        sbc     #4
+        iny
+        iny
+        dex
+        bne     put
+        rtl
+orig:   lda     #5
+        sta     $3E
+loop:   lda     a:$0002,x
+        clc
+        adc     #$0200
+    .if attr = ATTR_DP
+        ora     $28
+    .else
+        ora     #attr
+    .endif
+        sta     top,y
+        inc
+        sta     bottom,y
+        iny
+        iny
+        inx
+        inx
+        dec     $3E
+        bne     loop
+        rtl
+.endmacro
+
+draft_name:     draft_view $D0D2, $D112, ATTR_DP, $2000
+draft_name2:    draft_view $D256, $D296, 0, $2000
+draft_name3:    draft_view $D052, $D092, $2000, $3000
+
+; draft_name4 ($02:C0D7, the signed-player result): name from the team roster, [$00],y (Y = player*32 + 2); map
+; X (top) / X+$40 (bottom), attribute $2000; slot = map page & 7. Out: X advanced by 10 (Y is reloaded after).
+draft_name4:
+        lda     [$00],y
+        and     #$FC00
+        cmp     #$E000
+        bne     @orig
+        phx
+        txa
+        xba
+        and     #$0007
+        tax
+        lda     [$00],y
+        pea     $2000
+        jsr     draft_queue
+        plx
+        plx
+        ora     #$2000
+        ldy     #5
+@put:   sta     a:$0000,x
+        clc
+        adc     #5
+        sta     a:$0040,x
+        sec
+        sbc     #4
+        inx
+        inx
+        dey
+        bne     @put
+        rtl
+@orig:  lda     #5
+        sta     $3E
+@loop:  lda     [$00],y
+        clc
+        adc     #$2200
+        sta     a:$0000,x
+        inc
+        sta     a:$0040,x
+        iny
+        iny
+        inx
+        inx
+        dec     $3E
+        bne     @loop
+        rtl
+
+; Queue a tagged name's image. In: A = name word (k | ($E0 | n) << 8), X = slot, stack: return, chr base.
+; Out: A = first tile (DRAFT_TILE + 10 * slot); X lost, Y kept.
+draft_queue:
+        pha                     ; 1,s name | 3,s return | 5,s chr base
+        txa
+        sta     $3E
+        asl
+        asl
+        clc
+        adc     $3E
+        asl
+        clc
+        adc     #DRAFT_TILE
+        pha                     ; 1,s first tile | 3,s name | 5,s return | 7,s chr base
+        asl
+        asl
+        asl
+        clc
+        adc     7,s
+        ldx     $0120
+        sta     $0E00,x         ; VRAM word address: chr base + tile*8
+        lda     #$0180
+        sta     $0E02,x         ; VMAIN $80, DMAP $01
+        lda     3,s
+        and     #$00FF          ; k
+        asl
+        asl
+        asl
+        asl
+        asl
+        sta     $3E             ; k*32
+        asl
+        asl
+        clc
+        adc     $3E             ; k*160
+        clc
+        adc     #$8000
+        sta     $3E             ; source address
+        xba
+        and     #$FF00
+        ora     #$0018
+        sta     $0E04,x         ; BBAD $18 ($2118), source low
+        lda     $3E
+        xba
+        and     #$00FF
+        sta     $0E06,x         ; source high (bank byte written next)
+        lda     3,s
+        xba
+        and     #$0003
+        clc
+        adc     #$0020
+        sep     #$20
+        sta     $0E07,x         ; source bank $20 + n
+        rep     #$20
+        lda     #160
+        sta     $0E08,x
+        txa
+        clc
+        adc     #10
+        sta     $0120
+        pla
+        sta     $3E
+        pla                     ; drop the name word
+        lda     $3E
+        rts
 
 ; A = glyph g, X = map address of the glyph's top-left cell: 6 cells from X-4, top and bottom rows.
 prof_put:

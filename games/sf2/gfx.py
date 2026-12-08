@@ -501,7 +501,92 @@ def draft_header(orig):
 
     def defs(b):
         b[:] = meta.defs
-    return {DRAFT_TILES: tiles, DRAFT_DEFS: defs}, raw
+    return {DRAFT_TILES: tiles, DRAFT_DEFS: defs, DRAFT_SPR: draft_sprites}, raw
+
+
+# ---- draft lottery header 封筒を選んで下さい。: BG1 tiles LZ LOT_TILES, raw metatile defs LOT_DEFS (this screen's
+# own), index LOT_IDX. Rows 6-7: tiles $0F-$20 in cols 7-24 / $21-$2C cols 7-18, blank col 19, $2D-$32 cols 20-25;
+# $32 (。's bottom) moves to col 19 so cols 7-24 are one 18x2 rect. Ink 1, shadow 2 on 0.
+LOT_TILES, LOT_DEFS, LOT_IDX, LOT_N = 0x0DE8CD, 0x0F452A, 0x0FF49B, 48
+
+
+def lottery_header(orig):
+    meta = Meta(orig, (LOT_IDX,), bytearray(orig[LOT_DEFS:LOT_DEFS + LOT_N * 32]))
+    meta.set(0, 7, 19, 0x32)
+    meta.set(0, 7, 25, 0x00)
+    rows = meta.rect(0, 6, 7, 7, 24)
+
+    def tiles(b):
+        erase(b, 0, rows, glyph=(1, 2), bg=0)
+        draw(b, 0, rows, "Choose an envelope.", fill=1, outline=2, shadow=True, bold=False)
+    return {LOT_TILES: tiles, CARD_SHEET: win_card}, {LOT_DEFS: bytes(meta.defs)}
+
+
+# ---- draft result header この選手を獲得しました。: BG1 tiles LZ SIGN_TILES, metatile defs LZ SIGN_DEFS, index SIGN_IDX.
+# Rows 1-2: row 1 = $01-$0F cols 5-19, blank 20, $10-$12 cols 21-23, blank 24, $13/$14 cols 25-26; row 2 = $15-$2B
+# cols 5-27. $14 and $2B move into the row-1 gaps: cols 5-25 become one 21x2 rect. Ink 1, shadow 2 on 0.
+SIGN_TILES, SIGN_DEFS, SIGN_IDX = 0x0F77BE, 0x097F19, 0x0FD838
+
+
+def signed_header(orig):
+    meta = Meta(orig, (SIGN_IDX,), bytearray(decompress(orig, SIGN_DEFS)[0]))
+    for r, c, t in ((1, 20, 0x14), (1, 24, 0x2B), (1, 26, 0), (2, 26, 0), (2, 27, 0)):   # (2, 26) = 。's bottom
+        meta.set(0, r, c, t)
+    rows = meta.rect(0, 1, 5, 2, 25)
+
+    def tiles(b):
+        erase(b, 0, rows, glyph=(1, 2), bg=0)
+        draw(b, 0, rows, "You signed this player.", fill=1, outline=2, shadow=True, bold=False)
+
+    def defs(b):
+        b[:] = meta.defs
+    return {SIGN_TILES: tiles, SIGN_DEFS: defs}
+
+
+# ---- draft lottery winning card: OBJ sheet LZ CARD_SHEET loaded at OBJ tile $40; the 32x32 card = 16x16 cells $60
+# $62 / $64 $66. 当 (red 4 on orange $A, circle inside x 5-17, rows 12-19) -> "WIN" (x 6-17, rows 13-18).
+CARD_SHEET = 0x07ADC9
+WIN = ["#...#.#.#..#",
+       "#...#.#.##.#",
+       "#.#.#.#.##.#",
+       "#.#.#.#.#.##",
+       "##.##.#.#.##",
+       "#...#.#.#..#"]
+
+
+def win_card(b):
+    import gfxtext
+
+    def at(x, y):
+        t = (0x60, 0x62, 0x64, 0x66)[(y // 16) * 2 + x // 16] + (x % 16) // 8 + ((y % 16) // 8) * 16
+        return (t - 0x40) * 32, x % 8, y % 8
+    for y in range(12, 20):                 # 当 only (the card around the circle is red 4 too)
+        for x in range(6, 17):
+            if gfxtext._get(b, *at(x, y)) == 4:
+                gfxtext._put(b, *at(x, y), 0xA)
+    for dy, row in enumerate(WIN):
+        for dx, ch in enumerate(row):
+            if ch == "#":
+                gfxtext._put(b, *at(6 + dx, 13 + dy), 4)
+
+
+# ---- draft sprite captions: LZ DRAFT_SPR, 16x16 cells, 8 per row (16 tiles per row); text 4, shadow 5 on 0 (the
+# yellow digits 1/2 are 14/15 and stay). Same sheet as SF1's (games/sf1/gfx.py DRAFT_PHRASES).
+DRAFT_SPR = 0x070E2F
+DRAFT_PHRASES = [
+    ([(x, 0) for x in range(8)], "Draft Results"),                                  # ドラフト結果発表
+    ([(x, 1) for x in range(8)] + [(x, 2) for x in range(3)], "Choose your pick"),  # 指名選手を選んで下さい。
+    ([(x, 2) for x in range(3, 8)] + [(x, 3) for x in range(7)], "Choose another player"),  # はずれ選手を..
+    ([(x, 4) for x in range(4)], "Round"),                                         # ドラフト (1)
+    ([(5, 4), (6, 4), (7, 4), (0, 5), (1, 5), (2, 5)], "Picks"),                   # 位選手リスト
+]
+
+
+def draft_sprites(b):
+    for cells, text in DRAFT_PHRASES:
+        rows = [[(2 * cy + r) * 16 + 2 * cx + k for cx, cy in cells for k in (0, 1)] for r in (0, 1)]
+        erase(b, 0, rows, glyph=(4, 5, 2), bg=0)
+        draw(b, 0, rows, text, fill=4, outline=5, bold=False, shadow=True)
 
 
 # Stadium info panels: OBJ tiles $000-$0FF = LZ $0E:C680, $100-$1FF = LZ $0E:D015. Panel k = 7x6 16x16 sprites,
@@ -705,6 +790,10 @@ def game_panels(orig):
     def list_sheet(b):
         hand_marks(0xB2)(b)
         b[VOTE_MARK * 16:VOTE_MARK * 16 + 16] = bytes(16)   # 票 after the all-star vote counts: blank
+        from namefont import render
+        rank = render("Rank")                               # 評価 (draft list rating) -> $F8/$F9, as SF1
+        b[0xF8 * 16:0xF9 * 16] = bytes(v for r in rank[0:16:2] for v in (r, 0))
+        b[0xF9 * 16:0xFA * 16] = bytes(v for r in rank[16:32:2] for v in (r, 0))
 
     return {GAME_FONT: game_font, LIST_SHEET: list_sheet, BENCH_SHEET: hand_marks(0x00), SB_SHEET: scoreboard,
             BANNER_TILES: umpire.tile_edit(BANNERS, slots),
@@ -916,7 +1005,7 @@ def edits(orig):
     """-> ({LZ source: block edit}, {file offset: raw bytes})"""
     lz, raw = {}, {}
     import paper
-    for screen in (title_logo, type_cards, hero_sheet, allstar_header, vote_screen, draft_header, menu, options, team_select, stadium, pitcher_select, game_panels, paper.edits):
+    for screen in (title_logo, type_cards, hero_sheet, allstar_header, vote_screen, draft_header, lottery_header, signed_header, menu, options, team_select, stadium, pitcher_select, game_panels, paper.edits):
         out = screen(orig)
         lz_edits, raw_edits = out if isinstance(out, tuple) else (out, {})
         for src, fn in lz_edits.items():
