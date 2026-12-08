@@ -399,27 +399,56 @@ def allstar_header(orig):
 # cols 5-26 (+ descenders in row 4), fill 7 shadow 14 on 0. 持ち票 = tiles $7C-$7F (+ px rows 6-7 of $70-$73),
 # ink 7 on 15. Centre plates: sprites LZ VOTE_PLATES, plate k = 32x32 from 16x16 sprites at tile
 # (k//2)*32 + (k%2)*8 (+0, +2, +4, +6); glyph 7 lit 8 on 4 (x/y 4-27). 票 = BG3 tile VOTE_MARK of LIST_SHEET.
-VOTE_TILES, VOTE_DEFS, VOTE_IDX, VOTE_PLATES, VOTE_MARK = 0x0B6B4C, 0x0D0000, 0x0FBED8, 0x072633, 0xEB
+VOTE_TILES, VOTE_DEFS, VOTE_PLATES, VOTE_MARK = 0x0B6B4C, 0x0D0000, 0x072633, 0xEB
+VOTE_IDX = (0x0FBED8, 0x0FBF58, 0x0FBFD8)   # vote, manager-picks results (two maps); metatiles 0-53 / 54-101
 VOTE_POS = ["P", "C", "1B", "2B", "3B", "SS", "LF", "CF", "RF", "RP", "BN"]   # 控え投手 / 控え野手 = RP / BN
+VOTE_HEADS = [   # (screen, first of 2 rows, first col, last col, text, rows of kana marks / descenders to blank)
+    (0, 2, 5, 26, "ALL-STAR FAN VOTE", (4,)),             # オールスターファン投票
+    (1, 2, 4, 27, "ALL-STAR MANAGER PICKS", (1,)),        # オールスター監督すいせん
+    (1, 5, 12, 19, "RESULTS", (4,)),                      # 結果発表
+]
+VOTE_HEADS += [(2,) + h[1:] for h in VOTE_HEADS if h[0] == 1]   # the second map redraws the same header
 
 
 def vote_screen(orig):
-    n = max(orig[VOTE_IDX + 2 * k] | orig[VOTE_IDX + 2 * k + 1] << 8 for k in range(64)) + 1
-    meta = Meta(orig, (VOTE_IDX,), bytearray(orig[VOTE_DEFS:VOTE_DEFS + n * 32]))
-    base = len(decompress(orig, VOTE_TILES)[0]) // 32
-    c0, c1 = 5, 26
-    rows = [[base + h * (c1 - c0 + 1) + i for i in range(c1 - c0 + 1)] for h in (0, 1)]
-    for r, tiles in ((2, rows[0]), (3, rows[1]), (4, [0] * (c1 - c0 + 1))):
-        for c, t in zip(range(c0, c1 + 1), tiles):
-            if meta.get(0, r, c) & 0x3FF == t:
-                continue   # row 4 cells already blank (metatile 8 is shared)
-            d = meta._at(0, r, c, editing=True)
-            meta.defs[d:d + 2] = ((meta.get(0, r, c) & 0x3C00) | t).to_bytes(2, "little")
+    n = max(orig[i + 2 * k] | orig[i + 2 * k + 1] << 8 for i in VOTE_IDX for k in range(64)) + 1
+    meta = Meta(orig, VOTE_IDX, bytearray(orig[VOTE_DEFS:VOTE_DEFS + n * 32]))
+    nxt = len(decompress(orig, VOTE_TILES)[0]) // 32
+    heads = {}
+    for s, r0, c0, c1, text, blank in VOTE_HEADS:
+        w = c1 - c0 + 1
+        if (r0, c0, text) not in heads:
+            heads[r0, c0, text] = [list(range(nxt, nxt + w)), list(range(nxt + w, nxt + 2 * w))]
+            nxt += 2 * w
+        rows = heads[r0, c0, text]
+        for r, tiles in [(r0, rows[0]), (r0 + 1, rows[1])] + [(r, [0] * w) for r in blank]:
+            for c, t in zip(range(c0, c1 + 1), tiles):
+                if meta.get(s, r, c) & 0x3FF == t:
+                    continue   # already blank (some of those metatiles are shared)
+                d = meta._at(s, r, c, editing=True)
+                meta.defs[d:d + 2] = ((meta.get(s, r, c) & 0x3C00) | t).to_bytes(2, "little")
+    # results page 1: position plates 投手 .. 右翼手 at rows 9 + 2k, cols 14-17 (shared tiles such as 手): fresh
+    # tiles, copies of the 投手 plate (tiles $C7-$CA over $D3-$D6) with the glyph (7 on 11) erased.
+    pos_plates = []
+    for k, text in enumerate(VOTE_POS[:9]):
+        rows = [list(range(nxt, nxt + 4)), list(range(nxt + 4, nxt + 8))]
+        nxt += 8
+        pos_plates.append((rows, text))
+        for h in (0, 1):
+            for i in range(4):
+                d = meta._at(1, 9 + 2 * k + h, 14 + i, editing=True)
+                meta.defs[d:d + 2] = ((meta.get(1, 9 + 2 * k + h, 14 + i) & 0x3C00) | rows[h][i]).to_bytes(2, "little")
+    assert nxt <= 640, nxt   # the game DMAs 640 tiles
 
     def tiles(b):
-        b += bytes(32 * 2 * (c1 - c0 + 1))
-        assert len(b) <= 640 * 32
-        draw(b, 0, rows, "ALL-STAR FAN VOTE", fill=7, outline=14, shadow=True)
+        b += bytes(32 * nxt - len(b))
+        for (_, _, text), rows in heads.items():
+            draw(b, 0, rows, text, fill=7, outline=14, shadow=True)
+        for rows, text in pos_plates:
+            for new, old in zip(rows[0] + rows[1], [0xC7, 0xC8, 0xC9, 0xCA, 0xD3, 0xD4, 0xD5, 0xD6]):
+                b[new * 32:new * 32 + 32] = b[old * 32:old * 32 + 32]
+            erase(b, 0, rows, glyph=(7,), bg=11)
+            draw(b, 0, rows, text, fill=7, outline=11)
         for t in range(0x70, 0x74):
             for y in (6, 7):
                 for x in range(8):
