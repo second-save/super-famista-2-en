@@ -15,8 +15,8 @@ Apply Super_Famista_2_EN_v1.0.bps with Flips, Floating IPS, beat or RomPatcher.j
   SHA-1   2b87bcb40002e49d53c2b3b351776cc6673a1e14
 
 Patched ROM (2 MB, expanded):
-  CRC32   PATCHED_CRC
-  SHA-1   PATCHED_SHA1
+  CRC32   FA00DE9B
+  SHA-1   73fd5e614db84ddd6d0feec290494995cbd1a12b
 
 Start a new session after patching: savestates made with the Japanese ROM carry its old graphics.
 Hero and league progress is kept as passwords; hero passwords from the Japanese game do not carry over

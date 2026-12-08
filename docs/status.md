@@ -143,7 +143,10 @@ Not seen: IS CRUSHED (loss + big margin needs two forces; same selection code as
 - QA tooling: `tools/debug/sf2_scene.sh SCENE|all OUT [ROM]` (cold boot to 30 scenes, savestate in each),
   `tools/debug/sheet_sf2.py DIR` (contact sheet), `tools/debug/tour_sf2.py` (EN|JP sheets -> work/qa/sf2/tour),
   gate manifest work/qa/sf2/manifest.tsv, reviewer brief docs/visual-qa-brief-sf2.md. release.py runs the gate.
-- NEXT: visual-QA verdicts -> fixes -> `tools/release.py sf2 1.0`, fill README patched hashes, README.md row.
-  Publish (tag sf2-v1.0) only on the user's go.
+- DONE 2026-12-09 visual QA: 32 EN|JP sheets, 3 reviewers + 2 re-checks, gate passes. Fixed: MENU/MODE header
+  colours, stadium header shadow leftovers, HERO MODE plate stroke, ROUND n BEGINS. centred (digit object record
+  $00:98A2 x), names split over 2 lines instead of squeezed (namefont.lines16).
+- RELEASE BUILT (not published): dist/sf2/Super_Famista_2_EN_v1.0.zip, patched CRC32 FA00DE9B SHA-1 73fd5e61...
+- NEXT: the user's playtest / go -> README.md (SF2 row + media), tag sf2-v1.0, gh release. Then SF3.
 - Play sessions: work/sf2/m (menu/options), work/sf2/h (hero mode to question 4), work/sf2/en1 (pitcher select),
   work/sf2/sg (stadium -> pitcher select).
