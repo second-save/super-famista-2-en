@@ -67,7 +67,11 @@ LoROM, 1 MB, no header. sha1 in `rom.sha1`. Assemblers on this Mac: ca65/ld65 an
   分 row 39 col 26; 打率 row 33 cols 19-20; headline ribbon rows 7-8 cols 7-19 (tiles $EC-$FF, $67 = plain red).
 - Builder in bank $05: `$05:C223` 5-cell name loop (X = record, Y = map offset; mark row at BF80,y);
   `$05:C269` copies 10 (glyph, mark) words from `$05:C55D + 20*k` (k 0-15 win quotes, 16-31 loss quotes, 32-35
-  captions, 36 password label). Manager names `$05:C431` (10 bytes x 30 teams), drawn by BEFA-BF47.
+  captions, 36 password label). Manager names `$05:C431` (10 bytes x 30 teams) are drawn only by `$05:BEF7`,
+  which nothing references (dead code: the page never shows a manager's name). Steps: table `$05:B92D`.
+  Win/loss: DP `$1E` (0 = winner's page; quote +$140, caption +$28, headline loss, no password label).
+  Password label only when `$2800` = `$2802` = 0, `$1E` = 0 and `$2692` != $0D. `tools/lua/dpforce.lua` forces
+  `$1E` / `$1C` for checks.
   Position tiles `$05:C3C3`. W/L/S/HR label immediates at 0x2BDB2/0x2BDC2/0x2BDD2/0x2BDEB.
 - Headline: `$05:B84A` DMAs `$7E:C000` (block `$17:943C`, 2x2 glyphs) to VRAM $3A80, then B86A/B8AD pick the
   快/大/惜/完/優 and 勝/敗 glyphs from `$1B`/`$1D` bit 8 and `$2692` = $0D (pennant). Ours: one 22-tile image per

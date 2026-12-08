@@ -58,7 +58,11 @@ Working on **Super Famista 1** until its patch is playtestable (user: one game a
   scriptable). Tools: render_oam.py (sprites from a ppudump), render_m7chr.py, m7text.py, lua/peek.lua.
 
 ## Next (SF1)
-1. Newspaper still to see: a loss page (loss caption/quotes, EDGED OUT / IS CRUSHED), league page (manager name,
-   password label, WINS TITLE), HR row with several names.
-2. Re-check the field view from a cold boot. Unvisited name sites: 0x148b9 ($C250).
-3. Debug tool, full QA tour, BPS release.
+1. Re-check the field view from a cold boot. Unvisited name sites: 0x148b9 ($C250).
+2. Debug tool, full QA tour, BPS release.
+
+Newspaper variants checked 2026-12-08 from work/news/news.mss (news screen, cold-boot route work/npo/route.txt
+cut at 97850) with `tools/lua/dpforce.lua`: loss page (AT=0x05C295 OFF=0x1E VAL=1; 1-player page handler
+$05:B2FD, hooked at $05:B313), WINS BIG (AT=0x05B852 OFF=0x1C), WINS TITLE (ABS OFF=0x2692 VAL=0x0D),
+password label + season record line 37 "0W0L" (ABS AT=0x05BFCC OFF=0x2802 VAL=0). Manager names: dead code.
+Not seen: IS CRUSHED (loss + big margin needs two forces; same selection code as the others).

@@ -50,13 +50,8 @@ LINES = [
 assert len(LINES) == 37
 
 STADIUMS = {0x47: "Dome", 0x52: "Marine", 0x2B: "Rokko"}   # first BG3 code of the $01:BF00 stadium records
-# $05:C431 + 10*team: puns on the 1992 managers' names (森 Mori, 山本 Yamamoto, 田淵 Tabuchi, 野村 Nomura,
-# 仰木 Ogi, 藤田 Fujita, 近藤 Kondo, 金田 Kaneda) and the joke teams' (ブルー, タイガー, ホーク, メジャー, パック).
-MANAGERS = ["Morimori", "Yamamomo", "Tapuchii", "Yamamomo", "Nomurachi", "Ougi", "Fushitaa", "Kontou",
-            "Kanetaa", "Blue", "Morimori", "Kondou", "Tiger", "Hawk", "Major", "Pac"]
-MANAGERS += MANAGERS[2:16]
-assert len(MANAGERS) == 30
-STADIUM_ID, MANAGER_ID = 504, 507   # pseudo player ids for their name strips (bank $20, id*40)
+# The manager-name table $05:C431 is drawn only by $05:BEF7, which nothing calls: not translated.
+STADIUM_ID = 504   # pseudo player ids for the stadium name strips (bank $20, id*40)
 
 TINY = {
     "A": ".#. #.# ### #.# #.#", "B": "##. #.# ##. #.# ##.", "C": ".## #.. #.. #.. .##",
@@ -119,7 +114,7 @@ def paper_chr(b):
 # (11 x 2 tiles, 88 x 16 px, cols 7-17 of template rows 7-8 -> tiles $EA-$FF) by result instead of the game's
 # three glyph DMAs. Block HEAD_CHR is decompressed to $7E:C000; image k at tile 22*k.
 HEAD_CHR = 0x0B943C
-HEADLINES = ["WINS EASY!", "WINS BIG!!", "EDGED OUT!", "IS CRUSHED", "WINS TITLE"]  # 快勝 大勝 惜敗 完敗 優勝
+HEADLINES = ["WINS EASY!", "WINS BIG!","EDGED OUT!", "IS CRUSHED", "WINS TITLE"]  # 快勝 大勝 惜敗 完敗 優勝
 RED, YELLOW, BLUE = 5, 47, 12
 
 

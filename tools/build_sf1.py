@@ -48,9 +48,9 @@ HOOKS = [
     (0x02C269, "a90a8560c2", "221c802160", "$05:C269 text line -> JSL m7_line / RTS"),
     (0x02C1F1, "a20000a00000", "22208021eaea", "$05:C1F1 page build start -> JSL m7_reset"),
     (0x02AFB5, "20c6b060", "5c248021", "$05:AFB5 page frame: JSR $B0C6 / RTS -> JML m7_frame (ends JML $05B0C6)"),
-    (0x02BF12, "a01e0bbf31c405", "222880214c3dbf", "$05:BF12 manager name -> JSL m7_mgr / JMP $BF3D"),
-    (0x018219, "865ee220", "5c2c8021", "$03:8219 sprite engine end -> JML m7_engine (puts the page's name sprites back)"),
-    (0x02B852, "a900c08d2200", "22308021eaea", "$05:B852 headline DMA source -> JSL m7_banner (one 22-tile image by result)"),
+    (0x018219, "865ee220", "5c288021", "$03:8219 sprite engine end -> JML m7_engine (puts the page's name sprites back)"),
+    (0x02B313, "ae5402861060", "5c308021eaea", "$05:B313 1-player page frame -> JML m7_frame1 (ends JML $05B318)"),
+    (0x02B852, "a900c08d2200", "222c8021eaea", "$05:B852 headline DMA source -> JSL m7_banner (one 22-tile image by result)"),
     (0x02B858, "a98003", "a98005", "$05:B858 headline DMA size $380 -> $580 (tiles $EA-$FF)"),
     (0x02B86A, "c220a5", "4ca6b8", "$05:B86A headline word 1 DMA -> skip (JMP $B8A6)"),
     (0x02B8AD, "c220a5", "4cd1b8", "$05:B8AD headline word 2 DMA -> skip (JMP $B8D1)"),
@@ -224,7 +224,7 @@ def build(identity=False):
             rom[GFX + i * 40:GFX + i * 40 + 40] = strip
             off = REC_BASE + i * REC_SIZE
             rom[off:off + 10] = bytes((i & 0xFF, 0x80 | i >> 8)) + bytes(8)
-        extra = list(paper.STADIUMS.values()) + paper.MANAGERS   # newspaper pseudo ids 504..
+        extra = list(paper.STADIUMS.values())   # newspaper pseudo ids 504..
         for k, name in enumerate(extra):
             i = paper.STADIUM_ID + k
             assert width(name) <= SLOT, name

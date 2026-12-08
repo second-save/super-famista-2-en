@@ -47,9 +47,9 @@ L7E        = $7E0000          ; add to a low word for a long address (NMI runs w
         jml     m7_line         ; $21:801C newspaper: $05:C269 text lines
         jml     m7_reset        ; $21:8020 newspaper: $05:C1F1 page build start
         jml     m7_frame        ; $21:8024 newspaper: $05:AFB5 per frame while the page is up (JML, not JSL)
-        jml     m7_mgr          ; $21:8028 newspaper: $05:BF12 manager name
-        jml     m7_engine       ; $21:802C sprite engine end $03:8219 (JML, not JSL)
-        jml     m7_banner       ; $21:8030 newspaper headline: $05:B852
+        jml     m7_engine       ; $21:8028 sprite engine end $03:8219 (JML, not JSL)
+        jml     m7_banner       ; $21:802C newspaper headline: $05:B852
+        jml     m7_frame1       ; $21:8030 newspaper: $05:B313 per frame, 1-player page (JML, not JSL)
 
 ; ---- NMI tail ($00:85C5, replaces REP #$20 / PLY / PLX): upload up to 6 queued strips after the game's own
 ; DMAs (main code pre-sets $2116 for those, and $2116 can't be read back, so going first would misdirect them).
@@ -697,6 +697,7 @@ M7TQ     = $3B08            ; text uploads queued, x6
 M7TD     = $3B0A            ; text uploads done, x6
 M7ON     = $3B0C            ; NMIs left before m7_engine stops re-applying our sprites (m7_frame re-arms it)
 M7RH     = $3B0E            ; NMI: next entry (x4) to re-upload
+M7VW     = $3B10            ; main: 0 = the page is in its default view (1:1, not rotated)
 M7K      = $3B12            ; main scratch: entry x4
 M7SX     = $3B14
 M7SY     = $3B16
@@ -715,8 +716,7 @@ OAM      = $0A00            ; the game's OAM buffer (DMA'd every NMI; high table
 SHADOW   = $3C00            ; ($03:8000) rebuilds it every other frame, so ours live in SHADOW ($7E:3C00-$3E1F)
                             ; and m7_copy puts them in after m7_frame and after every engine run (m7_engine)
 LINE_GFX = $3F8000
-STADIUM_ID = 504            ; pseudo ids: name strips of the 3 stadiums, then the 30 managers
-MANAGER_ID = 507
+STADIUM_ID = 504            ; pseudo ids: name strips of the 3 stadiums
 
 ; $05:C1F1 (page build start: LDX #0 / LDY #0)
 .a8
@@ -842,29 +842,6 @@ m7_name:
         stz     $3E
         rtl
 
-; $05:BF12 (manager name, A16, X = team * 10): a sprite at map offset $0B1E. Resumes at $BF3D.
-.a16
-.i16
-m7_mgr:
-        php
-        rep     #$30
-        phx
-        phy
-        txa
-        ldy     #MANAGER_ID
-@d:     cmp     #10
-        bcc     @q
-        sbc     #10
-        iny
-        bra     @d
-@q:     tya
-        ldy     #$0B1E
-        jsr     m7_add
-        ply
-        plx
-        plp
-        rtl
-
 ; $05:C269 (10-cell line copy, JSL / RTS): X = offset in the $05:C55D table (20 per line), Y = map offset.
 ; Known places (m7_slots) get their pool tiles and a queued image upload; the rest of the 10 cells blank.
 ; Out as the loop left them: X += 20, Y += 10, $60 = 0.
@@ -879,7 +856,9 @@ m7_line:
         sta     f:L7E+M7SX      ; tiles to use (0 = unknown place: all blank)
         ldx     #0
 @s:     lda     f:m7_slots,x
-        beq     @cells
+        bne     @sk
+        brl     @raw
+@sk:
         cmp     1,s             ; map offset
         beq     @found
         txa
@@ -942,7 +921,25 @@ m7_line:
 @nx:    iny
         dex
         bne     @c
-        rep     #$30
+        bra     @out
+.a16
+@raw:   lda     3,s             ; not a text place: the line's own tile codes, marks dropped (line 37, the
+        tax                     ; season record: digits + the W/L tiles $69/$6A at $021B)
+        lda     1,s
+        tay
+        sep     #$20
+        lda     #10
+        sta     f:L7E+M7SX
+@r:     lda     f:$05C55D,x
+        sta     a:$C000,y
+        inx
+        inx
+        iny
+        lda     f:L7E+M7SX
+        dec     a
+        sta     f:L7E+M7SX
+        bne     @r
+@out:   rep     #$30
         ply
         plx
         txa
@@ -970,8 +967,44 @@ m7_hmask:
 m7_zero:
         .word   0
 
-; $05:AFB5 (JML; was JSR $B0C6 / RTS): runs every frame the page is up and the player can scroll it.
+; The page's interactive step has two versions: WATCH ($05:AFA4, view steps $05:AE37) and the 1-player modes
+; ($05:B2FD, steps $05:B170; seen with DP $1E = 1, the player's team lost).
+; $05:AFB5 (JML; was JSR $B0C6 / RTS)
 m7_frame:
+        php
+        rep     #$20
+        lda     $08             ; zoom ($8000 = 1:1)
+        eor     #$8000
+        ora     $06             ; angle
+        sta     f:L7E+M7VW
+        plp
+        jsr     m7_tick
+        jml     $05B0C6
+
+; $05:B313 (JML; was LDX $0254 / STX $10 / RTS), X16
+m7_frame1:
+        php
+        rep     #$20
+        lda     f:$000288       ; zoom x ($0400 = 1:1, the reset button's value)
+        eor     #$0400
+        sta     f:L7E+M7VW
+        lda     f:$00028C       ; zoom y
+        eor     #$0400
+        ora     f:L7E+M7VW
+        sta     f:L7E+M7VW
+        lda     $04             ; angle (DP byte $04)
+        and     #$00FF
+        ora     f:L7E+M7VW
+        sta     f:L7E+M7VW
+        plp
+        jsr     m7_tick
+        ldx     a:$0254
+        stx     $10
+        jml     $05B318         ; its RTS
+
+; m7_tick: every frame the page is up and can be scrolled: our sprites, or hidden while zoomed or rotated
+; (M7VW != 0, set by the caller from its handler's zoom and angle).
+m7_tick:
         php
         rep     #$30
         pha
@@ -983,10 +1016,7 @@ m7_frame:
         plb
         lda     #4
         sta     a:M7ON
-        lda     $08             ; page zoom (the page's direct page)
-        cmp     #$8000
-        bne     @off
-        lda     $06             ; page angle
+        lda     a:M7VW
         bne     @off
         jsr     m7_oam
         jsr     m7_copy
@@ -999,7 +1029,7 @@ m7_frame:
         plx
         pla
         plp
-        jml     $05B0C6
+        rts
 
 ; m7_oam: our sprites from the entries uploaded so far. Page px -> screen: p - scroll (the matrix is 1:1 in the
 ; default view: checked on a scrolled page, 2026-12-08).
