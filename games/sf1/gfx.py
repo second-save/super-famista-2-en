@@ -333,8 +333,67 @@ def banner_tables(rom):
     return out
 
 
+# ---- PLAY BALL / CHANGE / GAME SET (4bpp, block CALLS: three 16x2-tile strips, tile n at n*32). Gradient fill by
+# row (15 at the top down to 10), outline 9, on 0.
+CALLS = 0x0A9A67
+CALL_TEXT = ["PLAY BALL", "CHANGE", "GAME SET"]
+CALL_W = [119, 87, 104]  # the game shows only the sprites the Japanese word covered (ink x 0..W-1)
+CALL_GRAD = [15, 14, 14, 14, 13, 13, 13, 12, 12, 12, 11, 11, 11, 10]
+
+
+def calls(b):
+    for k, text in enumerate(CALL_TEXT):
+        m = gfxtext.text_mask(text, bold=True, gap=2)
+        h, xs = len(CALL_GRAD), 1.5
+        while int(len(m[0]) * xs) + 2 > CALL_W[k]:
+            xs -= 0.05
+        assert xs >= 1.0, text
+        w = int(len(m[0]) * xs)
+        x0 = (CALL_W[k] - w) // 2
+        ink = {(x0 + x, 1 + y) for y in range(h) for x in range(w) if m[y * len(m) // h][int(x / xs)] == "#"}
+        img = {(x + a, y + c): 9 for x, y in ink for a in (-1, 0, 1) for c in (-1, 0, 1)}
+        img.update({(x, y): CALL_GRAD[y - 1] for x, y in ink})
+        for r in range(2):
+            for c in range(16):
+                off = ((k * 2 + r) * 16 + c) * 32
+                for y in range(8):
+                    for x in range(8):
+                        gfxtext._put(b, off, x, y, img.get((c * 8 + x, r * 8 + y), 0))
+
+
+# ---- scoreboard stats header (sprite sheet, 4bpp, 16 tiles a row; the panel is 32x32 sprites: screen x 0-127 =
+# tile rows 0-3, x 128-255 = rows 4-7). Kanji colour 1 on 6 at strip rows 8-15; labels in the name font,
+# centred on each stats column (screen x).
+SCORE_PANEL = 0x08AE43
+SCORE_LABELS = [("AB", 76), ("H", 92), ("AVG", 120), ("HR", 140), ("SO", 156), ("SB", 172), ("DP", 188), ("E", 204)]
+
+
+def score_panel(b):
+    import namefont
+
+    def at(sx, y):  # screen x, strip row -> (tile offset, x, y)
+        base = 0 if sx < 128 else 0x40
+        sx %= 128
+        return (base + y // 8 * 16 + sx // 8) * 32, sx % 8, y % 8
+
+    for sx in list(range(64, 128)) + list(range(128, 128 + 90)):
+        for y in range(8, 16):
+            if gfxtext._get(b, *at(sx, y)) == 1:
+                gfxtext._put(b, *at(sx, y), 6)
+    for text, cx in SCORE_LABELS:
+        w = sum(len(namefont.GLYPHS[c][0]) for c in text) + len(text) - 1
+        x = cx - w // 2
+        for c in text:
+            g = namefont.GLYPHS[c]
+            for y, row in enumerate(g[:6]):
+                for dx, p in enumerate(row):
+                    if p == "#":
+                        gfxtext._put(b, *at(x + dx, 9 + y), 1)
+            x += len(g[0]) + 1
+
+
 EDITS = [(MENU_TILES, menu_tiles), (MENU_MAP, menu_map), (TEAM_TILES, team_tiles), (OVALS, ovals),
          (ALLSTAR_OVAL, allstar_oval), (LINEUP_TILES, lineup_tiles), (LINEUP_MAP, lineup_map),
          (DRAFT_SPR, draft_sprites), (HALL_TILES, hall_tiles), (HALL_META, hall_meta),
-         (BANNER_TILES, banner_tiles)]
+         (BANNER_TILES, banner_tiles), (CALLS, calls), (SCORE_PANEL, score_panel)]
 ROM_EDITS = [banner_tables]
