@@ -17,12 +17,14 @@ TTILE      = $7F06            ; scratch: first pool tile
 TSLOT      = $7F08            ; scratch
 TBOT       = $7F0A            ; scratch: bottom-row buffer address
 TSCR       = $7F0C            ; scratch: list base address
-TRET       = $7FEC            ; NMI tail: saved return address (3 bytes)
-QUEUE      = $7F10            ; 32 x (vram word addr, src addr) = 4 bytes each
-QMAX       = 32
-KEYS       = $7F90            ; 20 x 16-bit: bottom-row buffer address that owns the slot
-AGES       = $7FC0            ; 20 x 16-bit: last use
-CLOCK      = $7FE8
+QUEUE      = $7F10            ; 24 x (vram word addr, src addr, frame stamp) = 6 bytes each, to $7F9F
+QMAX       = 24
+QSTALE     = 4                ; drop entries queued more than this many frames ago (screen may have changed)
+KEYS       = $7FA0            ; 20 x 16-bit: bottom-row buffer address that owns the slot
+AGES       = $7FC8            ; 20 x 16-bit: last use
+CLOCK      = $7FF0
+TRET       = $7FF2            ; NMI tail: saved return address (3 bytes)
+FRAME      = $010C            ; the game's NMI counter (8-bit, bank 0)
 L7E        = $7E0000          ; add to a low word for a long address (NMI runs with DB = 0)
 
 .segment "CODE"
@@ -47,11 +49,13 @@ nmi_hook:
         phx
         sep     #$20
         lda     f:L7E+LOCK
-        bne     @out
-        lda     $0108           ; lag frame with a general DMA still pending (its $2116 is preset): wait
-        bne     @out
-        lda     f:L7E+COUNT
-        beq     @out
+        ora     $0108           ; lag frame with a general DMA still pending (its $2116 is preset): wait
+        beq     @go
+        brl     @out
+@go:    lda     f:L7E+COUNT
+        bne     @go2
+        brl     @out
+@go2:
         rep     #$20            ; main code pre-loads channel 0 and NMI fires it later: save $4300-$4307, restore after
         lda     $4306
         pha
@@ -62,7 +66,7 @@ nmi_hook:
         lda     $4304
         pha
         sep     #$20
-        ldx     #6              ; per-NMI budget: 6 x 40 bytes
+        ldx     #12             ; per-NMI budget: 12 x 40 bytes
 @next:  lda     f:L7E+COUNT
         beq     @done
         dec     a
@@ -71,8 +75,19 @@ nmi_hook:
         rep     #$20
         and     #$00FF
         asl     a
+        sta     f:L7E+TSCR
         asl     a
+        adc     f:L7E+TSCR      ; index * 6
         tax
+        sep     #$20
+        lda     a:FRAME
+        sec
+        sbc     f:L7E+QUEUE+4,x
+        cmp     #QSTALE+1
+        bcc     @fresh
+        plx                     ; stale: drop it, budget unchanged
+        bra     @next
+@fresh: rep     #$20
         lda     f:L7E+QUEUE,x
         sta     $2116
         lda     f:L7E+QUEUE+2,x
@@ -207,22 +222,15 @@ draw_name:
         ; queue the upload: vram = CHRBASE + tile*8, src = $8000 + id*40
         lda     #1
         sta     a:LOCK
-        lda     a:COUNT
-        cmp     #QMAX
-        bcs     @full
         rep     #$20
-        and     #$00FF
-        asl     a
-        asl     a
-        tax
-        lda     a:TTILE
+        lda     a:TTILE         ; vram = CHRBASE + tile*8
         asl     a
         asl     a
         asl     a
         clc
         adc     a:CHRBASE
-        sta     a:QUEUE,x
-        lda     a:TID           ; id*40 = id*32 + id*8
+        sta     a:TTILE
+        lda     a:TID           ; src = $8000 + id*40 (id*32 + id*8)
         asl     a
         asl     a
         asl     a
@@ -232,9 +240,41 @@ draw_name:
         clc
         adc     a:TSLOT
         adc     #$8000
-        sta     a:QUEUE+2,x
-        sep     #$20
+        sta     a:TID
+        ; already queued (a list redrawn every frame)? just refresh its stamp
+        ldx     #0
+        ldy     a:COUNT
+        tya
+        and     #$00FF
+        tay
+        beq     @add
+@dup:   lda     a:QUEUE,x
+        cmp     a:TTILE
+        bne     @ndup
+        lda     a:QUEUE+2,x
+        cmp     a:TID
+        beq     @stamp
+@ndup:  inx
+        inx
+        inx
+        inx
+        inx
+        inx
+        dey
+        bne     @dup
+@add:   sep     #$20
+        lda     a:COUNT
+        cmp     #QMAX
+        bcs     @full
         inc     a:COUNT
+        rep     #$20            ; x = COUNT*6 already from the scan
+        lda     a:TTILE
+        sta     a:QUEUE,x
+        lda     a:TID
+        sta     a:QUEUE+2,x
+@stamp: sep     #$20
+        lda     f:FRAME
+        sta     a:QUEUE+4,x
 @full:  sep     #$20
         stz     a:LOCK
         rep     #$30
