@@ -735,6 +735,82 @@ def league_setup(orig):
     return {LS_TILES: [tiles], LS_DEFS: [defs_fn]}, raw
 
 
+# ---- title logo (BG2): 4bpp tiles LZ $93:C97D (255), defs LZ $9E:D189 (30), index $1F:BFE0 (rows 0-15 = positions
+# 0-31, +$2000 at expansion). games/sf3/logo.bin from tools/make_logo_sf3.py, tiled as SF2's (position k ->
+# metatile k+1). The ball keeps its tiles (pixels outside its disc cleared). The intro shows a silhouette of the logo
+# on BG1 (tiles LZ $9D:FCCE at tile $200, colour 10 on 14; defs LZ $8E:FE88, index $1F:C2E0 rows 0-15, +$200 at
+# expansion): redrawn from the new logo. ($9D:D736 / $1F:C660 next to it is the stadium behind the title.)
+LOGO_TILES, LOGO_DEFS, LOGO_INDEX = 0x09C97D, 0x0F5189, 0x0FBFE0
+SIL_TILES, SIL_DEFS, SIL_INDEX = 0x0EFCCE, 0x077E88, 0x0FC2E0
+LOGO_BALL = [(2, 11), (2, 12), (2, 13), (3, 11), (3, 12), (3, 13)]
+BALL_C, BALL_R2 = (101, 24), 10 ** 2
+DESCRIPTORS.update({LOGO_TILES: [0x19CEB], LOGO_DEFS: [0x19D2F], SIL_TILES: [0x19C43], SIL_DEFS: [0x19CA5]})
+
+
+def title_logo(orig):
+    import struct
+    from pathlib import Path
+    import logo
+    px, pal, _ = logo.load(Path(__file__).parent / "logo.bin")
+    defs = struct.unpack("<480H", decompress(orig, LOGO_DEFS)[0])
+    index = struct.unpack("<64H", orig[LOGO_INDEX:LOGO_INDEX + 128])
+    assert not any(w & 0x3FF for w in defs[:16])   # metatile 0 = blank (tile 0)
+
+    def word(r, c):
+        return defs[index[(r // 4) * 8 + c // 4] * 16 + (r % 4) * 4 + c % 4]
+
+    keep = {cell: word(*cell) for cell in LOGO_BALL}
+    kept = {w & 0x3FF for w in keep.values()}
+    tiles, index_of, words = logo.tile(px, pal, keep, [t for t in range(1, 256) if t not in kept])
+
+    def in_ball(X, Y):
+        return (X - BALL_C[0]) ** 2 + (Y - BALL_C[1]) ** 2 <= BALL_R2
+
+    def tile_edit(b):
+        for data, t in index_of.items():
+            b[t * 32:t * 32 + 32] = data
+        for r, c in LOGO_BALL:   # the ball's cells also hold bits of スーパー: keep the disc only
+            w = keep[r, c]
+            t, hf, vf = w & 0x3FF, w >> 14 & 1, w >> 15 & 1
+            for y in range(8):
+                for x in range(8):
+                    if not in_ball(c * 8 + (7 - x if hf else x), r * 8 + (7 - y if vf else y)):
+                        _put(b, t * 32, x, y, 0)
+
+    def defs_edit(b):
+        assert len(b) == 30 * 32
+        b[32:] = b"".join(words[(pos // 8) * 4 + i // 4, (pos % 8) * 4 + i % 4].to_bytes(2, "little")
+                          for pos in range(32) for i in range(16))
+
+    # silhouette: colour 10 where the logo (or the ball disc) has ink, 14 elsewhere; new metatiles 29-60
+    sil_defs = decompress(orig, SIL_DEFS)[0]
+    assert len(sil_defs) == 29 * 32
+    shape = {(x, y) for y in range(128) for x in range(256) if px[y * 256 + x] and pal[(y // 8) * 32 + x // 8]}
+    shape |= {(X, Y) for r, c in LOGO_BALL for Y in range(r * 8, r * 8 + 8) for X in range(c * 8, c * 8 + 8)
+              if in_ball(X, Y)}
+    sil_tiles, sil_words = {}, {}
+    for r in range(16):
+        for c in range(32):
+            data = bytearray(32)
+            for y in range(8):
+                for x in range(8):
+                    _put(data, 0, x, y, 10 if (c * 8 + x, r * 8 + y) in shape else 14)
+            sil_words[r, c] = 0x1C00 | sil_tiles.setdefault(bytes(data), len(sil_tiles))
+    assert len(sil_tiles) <= 128, f"silhouette needs {len(sil_tiles)} tiles"   # BG1 tiles $200-$27F; BG3 map at $B000
+
+    def sil_tile_edit(b):
+        for data, t in sil_tiles.items():
+            b[t * 32:t * 32 + 32] = data
+
+    def sil_defs_edit(b):
+        b += b"".join(sil_words[(pos // 8) * 4 + i // 4, (pos % 8) * 4 + i % 4].to_bytes(2, "little")
+                      for pos in range(32) for i in range(16))
+    raw = {LOGO_INDEX: b"".join((pos + 1).to_bytes(2, "little") for pos in range(32)),
+           SIL_INDEX: b"".join((29 + pos).to_bytes(2, "little") for pos in range(32))}
+    return {LOGO_TILES: [tile_edit], LOGO_DEFS: [defs_edit], SIL_TILES: [sil_tile_edit],
+            SIL_DEFS: [sil_defs_edit]}, raw
+
+
 DESCRIPTORS[0x0B907D] = [0x1B028]   # newspaper page tiles / defs (games/sf3/paper.py)
 DESCRIPTORS[0x0EEF82] = [0x1B06C]
 
@@ -744,7 +820,7 @@ def edits(orig):
     from paper import paper
     fns, raw = {}, {}
     for part in (headers, team_plates, order_plates, stadium, pitcher_lineup, hud, banners, edit_mode, edit_plates, edit_font3,
-                 profile, score_book, options, league_intro, league_setup, paper):
+                 profile, score_book, options, league_intro, league_setup, paper, title_logo):
         out = part(orig)
         if isinstance(out, tuple):
             out, r = out
