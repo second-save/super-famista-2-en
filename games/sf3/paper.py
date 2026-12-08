@@ -77,6 +77,182 @@ LABELS = [
 ]
 
 
+# ---- BG3 text: the page font (tiles = codes) has A-Z / 0-9 at their ASCII codes, . ! ? - at $3A-$3D (. is drawn
+# as an ellipsis), space $60. Strings are (code, 0) words; each line has a dakuten-mark row above it, which the game
+# draws like text, so English uses mark rows as extra lines.
+PUNCT = {".": 0x3A, "!": 0x3B, "?": 0x3C, "-": 0x3D, " ": 0x60}
+
+
+def codes(s, n):
+    assert len(s) <= n and all(c in PUNCT or c.isdigit() or "A" <= c <= "Z" for c in s), s
+    s = s.center(n)
+    return bytes(b for c in s for b in (PUNCT.get(c, ord(c)), 0))
+
+
+# Captions under the photo: 12 records of 56 bytes at $06:E9C8 (marks 14, text 14), picked through the 3-byte pointer
+# table $06:E98C -> 2 lines of 14.
+CAPTIONS = 0x369C8
+CAPTION_TEXT = [
+    "WE ALL WAITED|FOR THIS!",          # みんなまってた このときを!
+    "A TEARFUL|CHAMPIONSHIP!",          # なみだなみだの ゆうしょう!
+    "THE GREATEST|EVER!!!",             # しじょうさいきょうだぜ!!!
+    "THE BATS|EXPLODE!",                # きょういの打せん さくれつ!
+    "A WIN THAT|FEELS GREAT!!",         # スカッとしたぜ! この勝利!!
+    "THE HIT THAT|MADE A HERO!",        # オトコをあげた この1打!
+    "A HUGE PLAY|IN THE CLUTCH",        # ここいちばんにデッカイしごと
+    "YES! WHAT A|DRAMATIC HIT!",        # やった! ゲキてきなこの1打
+    "IF ONLY NOT|FOR THAT PITCH",       # くやまれる あのいっきゅう!
+    "HEADS HANG|LOW IN DEFEAT",         # ガックリと うなだれるナイン
+    "THEY VOW TO|WIN NEXT TIME",        # こんどこそはとさいきをちかう
+    "WHAT HAPPENED?|NOT THEMSELVES",    # どうした! いつもとちがうぞ!
+]
+# Manager quotes: 120 x 2 lines of 32 bytes (marks 8, text 8) from $06:CB8C, picked through the pointer table
+# $06:C934 (one pointer per line) -> 4 lines of 8. Managers: Nagashima (Giants) first; Nomura's ID baseball; Carp
+# Hiroshima dialect; Kansai; then the joke teams: sea lions (ORK), crabs, horses.
+QUOTES = 0x34B8C
+QUOTE_TEXT = [
+    "FOREVER|AND EVER|IMMORTAL",        # えいきゅうに ふめつです!
+    "KAZU TOO|DID VERY|WELL!",          # かずしげもですね よくやりましたー
+    "IN TOTAL|IT WAS|GOOD|YOU KNOW",    # トータルてきにー よかったですねー
+    "SO TO|SPEAK|NO|TROUBLE!",          # いわゆるですねー ノートラブル
+    "SO TO|SPEAK|BY THE|BOOK!",         # いわゆるひとつの セオリーどおり
+    "A NICE|GAME|YOU KNOW",             # ナイスゲームな わけですねー
+    "MY GUT|FEELING|JUST|FLASHED!",     # ちょっかんがねー ひらめきましたー
+    "WELL!|THAT WAS|EXCITING",          # いやーエキサイト しましたですねー
+    "HMMM...|WAS IT A|MISTAKE?",        # うーんミステイク でしたかー
+    "THE|SPIRIT|OF IT|I GUESS",         # スピリッツのー さといいますかー
+    "HMMM...|HOW|SHALL I|PUT IT?",      # うーん…… どうなんでしょう
+    "SO TO|SPEAK|TOO MANY|HITS?",       # いわゆるー 打たれすぎですか
+    "TOUGH|RIGHT TO|THE VERY|END",      # さいごのさいご まで くるしかった
+    "THEY|GAVE IT|THEIR|ALL!",          # せいいっぱい やってくれたね
+    "A CALM|GAME TO|WATCH!",            # あんしんして みていられたね
+    "EVERYONE|HIT WELL|I THINK",        # みんなよく打って くれたとおもう
+    "WE HAD|TO WIN|AT ANY|COST!",       # なにがなんでも 勝ちたかった
+    "PITCHERS|REALLY|HUNG IN|THERE!",   # 投手が よく がんばってくれた
+    "THAT ONE|MOMENT|DECIDED|IT ALL",   # あの ばめんが すべてだったね
+    "HE IS A|MAN YOU|CAN|COUNT ON",     # やはり たよりに なる オトコだな
+    "IT CAME|DOWN TO|TENACITY",         # しゅうちゃくしんの さがでたよ
+    "WANTED|THE WIN|TOO MUCH",          # 勝ちたいという きもちがですぎた
+    "SLUGGERS|MUST HIT|OR ELSE|...",    # 打つべき ひとが 打たないと……
+    "PITCHERS|NEED|MORE|GRIT...",       # 投手が もっと ねばらないと……
+    "WINNING|IS EASY|HOLDING|IS HARD",  # 勝つは やすし 守るは かたし
+    "WHAT CAN|I SAY...|DEEPLY|MOVED...",   # なんというか…… かんむりょう……
+    "IF ONLY|EVERY|GAME WAS|THIS...",   # いつも こうなら ええんやが……
+    "IT MEANS|WE HAVE|GOTTEN|STRONGER",   # つよく なっとる ゆうことや
+    "THIS IS|WHAT ID|BASEBALL|IS!",     # これこそ IDやきゅうや!
+    "WINNING?|THEN THE|SAME|UNDIES!",   # 勝っとるときは したぎをかえない
+    "LADY|LUCK WAS|ON OUR|SIDE",        # 勝利の めがみが ついとった
+    "THEY|REALLY|DID|GREAT",            # ホントに よく やってくれた
+    "I WAS|BORN|UNDER AN|ILL STAR",     # めぐまれんホシの したにうまれとる
+    "I AM|FATED|TO|SUFFER",             # ワシはくろうする うんめいなんや
+    "BACK TO|SQUARE|ONE THEN",          # 1からやりなおし ちゅうこっちゃ
+    "ARE THEY|GOOD OR|CAN WE|NOT HIT?",   # あいてがいいのか ウチが打てんのか
+    "THEY|REALLY|CAME|THROUGH!",        # ホントよくやって くれたよなあ
+    "SO GLAD!|I COULD|BURST!|GAHAHA!",  # うれしくてたまん ねえよ! がははは
+    "STILL|JUST|CHICKS!|GAHAHA..",      # まだヒヨっこだよ がははは………
+    "WE CAN|HIT WAY|BETTER|HEY!",       # もっと 打てるん じゃねえか オイ
+    "LISTEN|LIFE IS|LONG|PAL!",         # オレはよお じんせいながいぜ
+    "WINNING|SURE|FEELS|GOOD!",         # 勝つってなあ やっぱりいいよな
+    "THIS IS|BASEBALL|GOT IT|HEY?!",    # これがやきゅうだ わかるか おい!
+    "NOW THAT|REALLY|FIRED ME|UP!",     # ホントもえさせて くれるじゃねえか
+    "WINNING|EVERY|GAME IS|BORING!",    # ぜんぶ勝ったらヨ つまんねえだろ
+    "THIS IS|JUST HOW|LOSING|GOES",     # まけるときっての は こんなもんよ
+    "WE|DESERVED|TO LOSE|THAT ONE",     # こりゃあ まけて とうぜんだわな
+    "SOME|DAYS ARE|LIKE|THIS",          # たまには こんな 日も あるわな
+    "BOY OH|BOY I AM|HAPPY!",           # わしゃあのうー うれしいのうー
+    "WHAT A|LUCKY|FELLA|I AM!",         # しあわせもん じゃのうー
+    "THE|OTHER|TEAM WAS|WEAK!",         # あいてがのうー よわいけえのうー
+    "WHOEVER|COMES|CARP|PREVAIL!",      # どんなあいてでも コイコイじゃのう
+    "WE WILL|WIN THE|NEXT ONE|TOO!",    # つぎも また 勝っちゃるけえー
+    "WE WIN|BECAUSE|WE WORK|HARD!",     # がんばっとるけえ 勝てるんじゃい
+    "THE PLAN|WORKED|LIKE A|CHARM!",    # さくせんがみごと に きまったのう
+    "WHAT A|CLUTCH|HIT THAT|WAS!",      # あそこでのうー よう打ったのうー
+    "DID I|MAKE THE|WRONG|CALLS?",      # さいはいミス じゃったかのうー
+    "I AM|JUST|OUT OF|LUCK...",         # わしゃあのうー ついてないのうー
+    "A CARP|STUCK IN|THE MUD!",         # ドロぬまのコイ じゃのうー
+    "A CARP|ON THE|CHOPPING|BLOCK...",  # まないたのコイ じゃけん トホホ
+    "WAHOO!!|I AM SO|HAPPY!!",          # うわーーい!! うれしーよー!!
+    "HOW I|DREAMED|OF THIS|DAY!",       # この日をどれだけ ユメみたことか
+    "STILL|SOFT! WE|CAN HIT|MORE!",     # まだ あまいね! もっと 打てるよ
+    "THAT WAS|AN EASY|GAME!!",          # らくな てんかい だったよー!!
+    "A WIN TO|BUILD ON|FROM|HERE!!",    # こんごにつながる 勝利だよ!!
+    "PITCHING|HITTING|BOTH|GREAT!",     # 投打ともに よくやったよ!
+    "NEVER|OVER|TILL|THE END",          # さいご まで わからないねえ
+    "WHAT A|BLAZING|GAME!!!",           # もえる しあい だったね!!!
+    "NO|COMMENT!|I AM|GOING!",          # はなしたくない! わしゃ かえる!
+    "WE HAD|OUR|CHANCES|BUT...",        # チャンスは ねえ あったんだが……
+    "WITH|STARTERS|LIKE|THAT...",       # せんぱつが あれでは…………
+    "THEY ARE|REALLY|STRONG|SIGH...",   # ホントつよいねえ トホホ………
+    "THE GUYS|DID|GREAT|TODAY!",    # みんなようやって くれよったでー!
+    "WE DID|IT! WE|ARE THE|CHAMPS!",    # やったでー! ゆうしょうやー!
+    "THIS!|THIS IS|OUR|BASEBALL",       # これや!これが ウチのやきゅうや
+    "AN EASY|ONE!|GAHAHA..",           # ラクやったでー! がははは…………
+    "WELL A|WIN IS|A WIN",              # まあ 勝ちゃあ ええわい
+    "WINNING|SUITS|ME JUST|FINE!",      # わいには 勝利が ようにあうでー
+    "WHAT|HITTING!|I MEAN|IT!",         # よう打ってくれた でー いやほんま
+    "A REAL|THRILLER|OF A|GAME!",       # シビれるしあいを みせてもろうたで
+    "A|PATHETIC|GAME",                  # なさけない しあいやったで
+    "WE|PLAYED A|LOUSY|GAME",           # しょうもない しあいしてもうた
+    "NEVER|USING|HIM|AGAIN!!",          # もう アイツは つかわん!!
+    "WHY DOES|IT HAVE|TO BE|SO SAD?",   # なにが かなしゅ うて こないに
+    "SO|HAPPY!!|ORK!|ORK!",             # うれしいよー!! オウッ!オウッ!
+    "ORK!ORK!|CHAMPS!|ORK!",            # オウッ!オウッ! ゆうしょおうっ!
+    "ORK!ORK!|WE ARE|TOUGH!|ORK!",      # オウッ!オウッ! つよいだろオウッ
+    "THEY|ARE WEAK|ORK!ORK!",           # あいてがヨワイよ オウッ!オウッ!
+    "SEA|LIONS|WIN TOO!|ORK!ORK!",      # アシカも かつぞ オウッ!オウッ!
+    "ORK ORK!|WE DID|IT!|ORK!",         # オウオウオウッ! やったね オウッ
+    "SEA LION|HEAVEN!|ORK!",            # アシカみょうりに つきるよ オウッ
+    "OORRK!!!|THE|BEST!!",              # オウーーッ!!! サイコーだぜ!!
+    "SO|BITTER!|OWOOO|HOO HOO",         # くやしいよおうっ オウーンウンウン
+    "JUST|AWFUL!!|ORK ORK!|WOOO",       # あきれるねっ!! オウオウ!ウオー
+    "IT IS|MY FAULT|ORK ORK",           # オレの せいだよ オウッ オウッ
+    "ANGRY|SEA LION|IS SCARY|ORK!",     # アシカおこらすと コワイぜ!オウッ
+    "WE DID|IT!|HAPPY|CRABCRAB",        # やったガニーー! うれしいカニカニ
+    "BUBBLE|BUBBLE!|A DREAM|CRAB!",     # ブクブクブクブク ユメみたいだガニ
+    "WE ARE|STRONG!!|UNBEATEN|CRAB!!",  # つよいガニ!! まけないガニ!!
+    "EASY|CRAB!|CRABCRAB|CRABCRAB",     # ラクだったガニ! カニカニカニカニ
+    "WELL|DONE!|CRAB!",                 # がんばったガニ よくやったガニ
+    "SO|EXCITED|I FOAMED|CRAB!",        # こうふん して アワふいたガニ!
+    "CRAB!|CRAB!|WHAT A|THRILL!!",      # カニッ!カニッ! しびれるガニ!!
+    "WHAT A|GREAT|GAME|CRAB!",          # すばらしい しあいだったガニ
+    "NO|GOOD...|BUBBLE|BUBBLE",         # だめだ…………… ブクブクブクブク
+    "PATHETIC|CRAB!|BLUB!|BLUB!",       # なさけないガニ! ブクッ!ブクッ!
+    "CRAB|PATIENCE|HAS RUN|OUT!",       # カニんぶくろの オがきれたガニ!
+    "WHAT|THE|CRAB!!",                  # なんだ カニやろう!!
+    "HORSE|HEAVEN!|NEIGH!",             # ウマみょうりに つきるぜ ヒヒン
+    "NEIIIGH!|NEIGH|NEIGH!|NEIIIGH!",   # ヒヒーンヒンヒン ヒヒヒヒヒヒーン
+    "WE DID|IT! CLIP|CLOP! SO|HAPPY!",  # やったぜパカパカ うれしいパカパカ
+    "NICE|PLAY!|NEIGH!|NEIGH!",         # ウマい プレーだ ヒヒーンヒヒーン
+    "WELL|DONE!|NEIGH|NEIGH!",          # ウマくやったねー ヒンヒンヒヒーン
+    "HOW WAS|THAT?|NEIGH!|NEIGH!",      # どんな もんだい ヒヒン!ヒヒン!
+    "SO|EXCITED!|BRRR!|BRRR!",          # こうふん したよ ブルルーブルルー
+    "WHAT A|THRILL!|CLIPCLOP|NEIGH!",   # シビれたねー! パカパカ ヒヒン
+    "SO|BITTER!!|BRRR!|BRRR!",          # くやしいー!! ブルルーブルルー
+    "WE|LOST...|NEIGH...|NEIGH...",     # まけちゃった…… ヒヒーンヒヒーン
+    "NOT|GOING|WELL...|NEIGH...",       # ウマくいかないね ヒンヒンヒヒン
+    "NEIGH!|WEAK|HITTING|LOST IT",      # ヒヒーンヒンヒン ヒン打で まけた (貧打 pun)
+]
+# Stadium names: $03:D333 marks / $03:D33A text (6 + $FF) and $03:D347 / $03:D34E, written by $03:D0A5 / $03:D02C
+# between the BG1 stars of the attendance line.
+STADIUM_NAMES = [(0x1D333, 0x1D33A, "YUMMY"), (0x1D347, 0x1D34E, "HARBOR")]
+
+
+def text_edits(orig):
+    raw = {}
+    assert len(CAPTION_TEXT) == 12 and len(QUOTE_TEXT) == 120
+    for k, t in enumerate(CAPTION_TEXT):
+        a, b = t.split("|")
+        raw[CAPTIONS + 56 * k] = codes(a, 14) + codes(b, 14)
+    for k, t in enumerate(QUOTE_TEXT):
+        lines = t.split("|") + [""] * (4 - len(t.split("|")))
+        raw[QUOTES + 64 * k] = b"".join(codes(s, 8) for s in lines)
+    for marks, text, name in STADIUM_NAMES:
+        assert orig[marks + 6] == orig[text + 6] == 0xFF and len(name) <= 6
+        raw[marks] = bytes([0x60] * 6)
+        raw[text] = bytes(PUNCT.get(c, ord(c)) for c in name.center(6))
+    return raw
+
+
 def render(lab):
     """{(x, y) rect pixels: colour}."""
     R0, R1, C0, C1 = lab.rect
@@ -110,7 +286,7 @@ def paper(orig):
 
     cells = {sc(R, C) for lab in LABELS for R, C in lab.cells()}
     pool = {"blank": 0, "free": label_only_tiles(orig, defs, PAGE_IDX, cells), "seen": {}}
-    new, raw = [], {}
+    new, raw = [], text_edits(orig)
     for lab in LABELS:
         img = render(lab)
         R0, _, C0, _ = lab.rect
