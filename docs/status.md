@@ -31,11 +31,20 @@ Working on **Super Famista 1** until its patch is playtestable (user: one game a
   Map layouts are 4x4-cell chunks with per-map quirks: fit cell->offset from unique tiles (see gfx.py).
 - Modes: 公式戦 League, 紅白戦 Exhibition, オールスター All-Star, ドラフト Draft (glossary).
 
+- Done 2026-12-08 (later): draft round banner + lottery header (hall block 0x0E0000, metatiles 0x0D86A1),
+  umpire banners (BG3 sheet 0x0EF202 + tables $04:D24E/$04:D9E6, `tools/banners_sf1.py` renders them),
+  PLAY BALL/CHANGE/GAME SET (0x0A9A67: the game shows only the sprites the Japanese covered, `CALL_W`),
+  scoreboard stats header (sprite sheet 0x08AE43), substitution headers (block 0x0C887E + raw metatiles
+  $19:93BC, `gfx.ROM_EDITS`). Name engine: lzhook ($04:C5A3) turns self-heal off after any LZ load (it wrote
+  into mode-4 8bpp tiles on the lottery); queue entries carry their buffer cell + tile and are dropped once
+  the screen changed. Cold-boot helpers: `tools/play_sf1.sh draft DIR`, `tools/route_cut.py` (replay a
+  route to frame N + more input), routes in work/play/d9/route.txt (draft -> game).
+- Map tricks: many screens build BG maps from 4x4 metatiles ($04:F38C: index list [$38], defs [$3C], +$36).
+
 ## Next (SF1)
-1. Graphics text left: draft headers (指名選手を選んで下さい, 封筒を選んで下さい, 第N巡を開始します; block
-   0x0E0000?), lottery 当, menu picture sign 入団決定, in-game banners (block 0x0A9A67 プレイボール/チェンジ/
-   ゲームセット; ストライク/ボール/アウト/ファウル etc. elsewhere), bench header 代打, title logo (0x0F3DFD /
-   0x0F29CA), OPTIONS screen, results / all-star screens, team logos with kanji (keep: logos).
+1. Graphics text left: lottery 当 marker, menu picture sign 入団決定, title logo (0x0F3DFD / 0x0F29CA),
+   OPTIONS screen, results / all-star screens, panel-block rows 12-15 green プレイボール/ゲームセット/チェンジ
+   (0x08AE43, unseen so far: find where it shows), team logos with kanji (keep: logos).
 2. Unvisited: all-star mode, WATCH, 2P, options, end-of-game results; site 0x148b9 ($C250) and the bank-5
    variant at 0x2C223 (unknown screens).
 3. Debug tool, full QA tour, BPS release.
