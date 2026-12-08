@@ -22,9 +22,6 @@ GFX, CODE = 0x100000, 0x108000
 # (file offset, original bytes, new bytes, why)
 HOOKS = [
     (0x0005C5, "c2207afa", "22008021", "NMI tail: REP #$20/PLY/PLX -> nmi_hook (uploads queued name strips last)"),
-    (0x0161A7, "a905853ebd0000", "220480214ccde1", "$02:E1A7 lineup/pitcher name loop -> site_lineup; JMP $E1CD"),
-    (0x01629E, "a905853ebd0000", "220c80214cc4e2", "$02:E29E batting-order name loop -> site_order; JMP $E2C4"),
-    (0x0267E5, "a905853ebd0000", "221080214c0be8", "$04:E7E5 in-game bench list name loop -> site_bench; JMP $E80B"),
     (0x025748, "18b9000069609d", "220880214c99d7", "$04:D748 in-game panel name copy -> site_panel; JMP $D799"),
     # inning label "NN回オモテ/ウラ" ($04:D481) -> "TOP 1" / "BOT12": letters in $C382-6, tens $C388 (blank when 0)
     (0x025487, "8d82c3", "8d88c3", "inning tens digit -> $C388"),
@@ -97,10 +94,42 @@ def names():
     return rows
 
 
+LOOP_HEAD = bytes.fromhex("a905853ebd000018696099")  # LDA #5 / STA $3E / LDA $0000,x / CLC / ADC #$60 / STA abs,y
+CHR_BY_BANK = {0x02: 0x2000, 0x04: 0x4000}  # BG3 chr base: bank $02 = menu screens, bank $04 = in-game
+
+
+def name_loops(rom):
+    """Every 38-byte 5-cell name loop: (file offset, cpu address, bottom base, attr mode, attr value)."""
+    out, i = [], rom.find(LOOP_HEAD)
+    while i >= 0:
+        b = rom[i:i + 38]
+        bottom = b[11] | b[12] << 8
+        top = b[20] | b[21] << 8
+        assert b[10] == 0x99 and b[19] == 0x99 and top == bottom - 0x40, f"{i:#x}: unexpected loop"
+        assert b[34:38] == bytes.fromhex("c63ed0de"), f"{i:#x}: loop end"
+        mode, val = {0xA5: (0, b[23]), 0xA9: (1, b[23])}[b[22]]
+        out.append((i, lo_rom(i), bottom, mode, val))
+        i = rom.find(LOOP_HEAD, i + 1)
+    return out
+
+
+def write_sites(loops):
+    lines, keys = [], set()
+    for off, cpu, bottom, mode, val in loops:
+        key = (cpu + 3) & 0xFFFF
+        assert key not in keys, f"site key clash {key:#x}"
+        keys.add(key)
+        chr_base = CHR_BY_BANK[(cpu >> 16) & 0x7F]
+        lines.append(f"        .word ${key:04X}, ${bottom:04X}, ${chr_base:04X}\n        .byte {mode}, ${val:02X}"
+                     f"   ; file {off:#08x}\n")
+    (ROOT / "build/sites.inc").write_text("".join(lines))
+
+
 def assemble():
     build = ROOT / "build"
     build.mkdir(exist_ok=True)
-    subprocess.run(["ca65", "--cpu", "65816", "-o", build / "names.o", "-l", build / "names.lst", ASM / "names.s"],
+    subprocess.run(["ca65", "--cpu", "65816", "-I", build, "-o", build / "names.o", "-l", build / "names.lst",
+                    ASM / "names.s"],
                    check=True)
     subprocess.run(["ld65", "-C", ASM / "bank21.cfg", "-o", build / "names.bin", build / "names.o"], check=True)
     return (build / "names.bin").read_bytes()
@@ -122,6 +151,8 @@ def build(identity=False):
             rom[off:off + 10] = bytes((i & 0xFF, 0x80 | i >> 8)) + bytes(8)
         font = edit_font(rom)
         rom[FONT_NEW:FONT_NEW + len(font)] = font
+        loops = name_loops(rom)
+        write_sites(loops)
         code = assemble()
         assert len(code) < 0x8000
         rom[CODE:CODE + len(code)] = code
@@ -132,6 +163,9 @@ def build(identity=False):
             old, new = bytes.fromhex(old), bytes.fromhex(new)
             assert rom[off:off + len(old)] == old, f"hook {off:#x} ({why}): original bytes differ"
             rom[off:off + len(new)] = new
+        for off, cpu, *_ in loops:  # JSL site_generic / JMP loop end (+38)
+            end = (cpu + 38) & 0xFFFF
+            rom[off:off + 7] = bytes((0x22, 0x04, 0x80, 0x21, 0x4C, end & 0xFF, end >> 8))
     OUT.write_bytes(rom)
     return OUT
 
