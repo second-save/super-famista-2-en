@@ -41,16 +41,19 @@ HEADERS = [
     (0x094E8D, 0x18D10F, (0x1A3792,), 1, 6, 24, span(0x01, 0x26), 5, 6, (4, 27), "MODE SELECT"),
     # team select: tiles $98:AFDF, defs $B1:98B2, index $8E:FE75 (identity; $8E:FF75 repeats it), header rows 3-4
     (0x0C2FDF, 0x1898B2, (0x077E75,), 3, 6, 23, span(0x0F, 0x20) + span(0x29, 0x3B), 1, 10, (6, 25), "TEAM SELECT"),
+    # stadium select (BG3 2bpp): tiles $B2:911D, defs $B4:8A40, index $B4:DDD0 (built at boot into $7E:D800)
+    (0x19111D, 0x1A0A40, (0x1A5DD0,), 2, 7, 24, span(0x01, 0x24), 3, 1, (4, 27), "STADIUM SELECT", 2),
 ]
 
 
 def headers(orig, out, metas):
-    for tsrc, dsrc, idx, row, c0, c1, pool, glyph, shadow, clear, text in HEADERS:
+    for tsrc, dsrc, idx, row, c0, c1, pool, glyph, shadow, clear, text, *bpp in HEADERS:
+        bpp = bpp[0] if bpp else 4
         meta = metas.setdefault(dsrc, Meta(orig, idx, bytearray(decompress(orig, dsrc)[0])))
         rect = header(meta, row, c0, c1, pool, clear)
 
-        def tiles(b, rect=rect, pool=pool, glyph=glyph, shadow=shadow, text=text):
-            gfxtext.BPP = 4
+        def tiles(b, rect=rect, pool=pool, glyph=glyph, shadow=shadow, text=text, bpp=bpp):
+            gfxtext.BPP = bpp
             for t in pool:
                 erase(b, 0, [[t]], glyph=(glyph, shadow), bg=0)
             draw(b, 0, rect, text, fill=glyph, outline=shadow, shadow=True)
@@ -150,11 +153,117 @@ def team_plates(out):
     out.setdefault(TEAM_PLATES, []).append(fn)
 
 
+# Stadium select name plates: OBJ 4bpp LZ $99:F12E (resumable LZ), 16x16 sprite s = sheet tiles (s//8)*32 + (s%8)*2
+# (+1, +16, +17); plate k = sprites 3k..3k+2 (48x16). Inside the frame (x 2-44, y 2-13): bg 6, ink 1, shadow 5.
+STAD_PLATES = 0x0CF12E
+STADIUMS = ["EGG DOME",      # たまごドーム (Tokyo Dome)
+            "JINGU PARK",    # じんぐうのもり (Jingu Stadium)
+            "MARINE",        # マリン
+            "TOKOROZAWA",    # ところざわ (Seibu)
+            "HARBORSIDE",    # みなとのよこ (Yokohama, as SF3)
+            "SHACHIHOKO",    # しゃちほこ (Nagoya's golden roof fish)
+            "MT. ROKKO",     # ろっこうさん (as SF2)
+            "URA-ROKKO",     # うらろっこう: "back of Rokko"
+            "DEER COOKIE",   # しかせんべい (Nara)
+            "SHAMOJI",       # しゃもじ: rice paddle (Hiroshima)
+            "YUMMY DOME",    # うまかドーム (as SF3)
+            "NAMCO"]         # ナムコ
+
+
+def stadium_plates(out):
+    import namefont
+
+    def fn(b):
+        gfxtext.BPP = 4
+
+        def tile(s, h, c):
+            return (s // 8) * 32 + (s % 8) * 2 + h * 16 + c
+        for k, text in enumerate(STADIUMS):
+            def at(x, y):
+                return tile(3 * k + x // 16, y // 8, x % 16 // 8) * 32, x % 8, y % 8
+            for y in range(2, 14):
+                for x in range(2, 45):
+                    if gfxtext._get(b, *at(x, y)) in (1, 3, 5):
+                        gfxtext._put(b, *at(x, y), 6)
+            w = namefont.width(text)
+            assert w + 1 <= 42, (text, w)
+            x, gp = 3 + (42 - w - 1) // 2, namefont.gaps(text) + [0]
+            for c, g in zip(text, gp):
+                for yy, row in enumerate(namefont.GLYPHS[c][:6]):
+                    for dx, p in enumerate(row):
+                        if p == "#":
+                            gfxtext._put(b, *at(x + dx, 5 + yy), 1)
+                            for sx, sy in ((1, 0), (1, 1), (0, 1)):
+                                if gfxtext._get(b, *at(x + dx + sx, 5 + yy + sy)) == 6:
+                                    gfxtext._put(b, *at(x + dx + sx, 5 + yy + sy), 5)
+                x += len(namefont.GLYPHS[c][0]) + g
+    out.setdefault(STAD_PLATES, []).append(fn)
+
+
+# Stadium select description box (BG3 rows 18-25, cols 8-23, 8x16 cells): template from the header's metatile map
+# (defs $B4:8A40), overlaid by $83:E1AB with record k ($83:FB62 + $5A*k, bytes = BG3 tile $100 + byte, font LZ
+# $A5:9800): +0/+2 capacity thousands (top/bottom, cols 13-14), +4/+F row 20 cols 11-21, +1A/+2A and +3A/+4A the
+# two comment lines (16 cells). Font redrawn: char i -> top tile (i//16)*32 + i%16, bottom +16; ink 1 on 3.
+STAD_FONT, STAD_DESC, STAD_DEFS = 0x129800, 0x1FB62, 0x1A0A40
+STAD_CHARS = " 0123456789m,./:!'-?ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"
+# (capacity thousands, centre m, sides m, comment line 1, line 2)
+STAD_DESCS = [(56, 122, 100, "Looks big, but", "it's cramped!!"),        # 広そうだが、外野はせまい!!
+              (47, 120, 91, "Small park, but", "a deep outfield."),     # 小さい球場だが、外野は深い。
+              (30, 122, 99, "Kanto's biggest", "ballpark."),            # 関東では、最大の広さの球場だ。
+              (37, 120, 95, "Standard size,", "with low fences."),      # 標準的な広さで、フェンスが低い。
+              (30, 118, 94, "Standard size,", "but high fences!"),      # 広さは標準的だがフェンスは高い!
+              (35, 119, 91, "Short lines mean", "lots of homers."),     # 両翼が短くホームランもよくでる。
+              (55, 120, 96, "Deep outfield, a", "fielder's bane!"),     # 外野が深く、守備泣かせの球場だ!
+              (35, 122, 99, "Kansai's biggest", "ballpark."),           # 関西では、最大の広さの球場だ。
+              (32, 120, 92, "Kansai's tiniest", "park. Cramped!"),      # 関西最小の球場で外野もせまい。
+              (32, 115, 91, "A small park for", "lots of homers."),     # ホームランのよくでる小さな球場。
+              (48, 122, 100, "Biggest size AND", "tallest fences!!"),   # 広さもフェンスの高さも最大だ!!
+              (7, 120, 92, "A small ballpark", "floating in air.")]     # 空中にうかんでいる小さな球場。
+# template cells (row, first col, text): capacity label + ",000", the "CF ... LR ... m" frame of row 20
+STAD_TEMPLATE = [(18, 8, "CAP."), (18, 12, " "), (18, 15, ",000    "), (20, 8, "CF "), (20, 22, "m ")]
+
+
+def _stad_code(ch):
+    i = STAD_CHARS.index(ch)
+    return (i // 16) * 32 + i % 16
+
+
+def stadium_desc(out, metas):
+    meta = metas[STAD_DEFS]   # made by headers() (stadium header)
+    for row, c0, text in STAD_TEMPLATE:
+        for k, ch in enumerate(text):
+            for h in (0, 1):   # cells may sit in a shared metatile: write the def directly (same text everywhere)
+                o = meta._at(0, row + h, c0 + k)
+                w = meta.defs[o] | meta.defs[o + 1] << 8
+                meta.defs[o:o + 2] = ((w & 0xFC00) | 0x100 + _stad_code(ch) + 16 * h).to_bytes(2, "little")
+
+    def fn(b):
+        for ch in STAD_CHARS:
+            t = 0x00 + _stad_code(ch)   # block tile n = BG3 tile $100 + n
+            cell_tiles(b, t, t + 16, ch, 1, 3, bpp=2)
+    out.setdefault(STAD_FONT, []).append(fn)
+
+
+def stadium_records():
+    """Raw ROM edits: the 12 description records."""
+    raw = {}
+    for k, (cap, cf, side, l1, l2) in enumerate(STAD_DESCS):
+        cells = [f"{cap:>2}", f"{cf:>3}m LR {side:>3}", l1.ljust(16), l2.ljust(16)]
+        assert all(len(s) == n for s, n in zip(cells, (2, 11, 16, 16))), cells
+        r = bytearray()
+        for s in cells:
+            r += bytes(_stad_code(c) for c in s) + bytes(_stad_code(c) + 16 for c in s)
+        raw[STAD_DESC + 0x5A * k] = bytes(r)
+    return raw
+
+
 def edits(orig):
     out, metas = {}, {}
     headers(orig, out, metas)
     labels(orig, out, metas)
     team_plates(out)
+    stadium_plates(out)
+    stadium_desc(out, metas)
     for dsrc, meta in metas.items():
         def defs(b, meta=meta):
             b[:] = meta.defs
