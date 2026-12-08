@@ -371,12 +371,12 @@ def banners(orig):
     return {BANNER_BLOCK: [fn]}, raw
 
 
-def cells_text(base, text, ncols, fill, outline, bold=False):
-    """Draw text centred over a 2-row strip of ncols copies of the 4bpp tile `base` (32 bytes); returns the 2*ncols
+def cells_text(base, text, ncols, fill, outline, bold=False, align="center"):
+    """Draw text (centred) over a 2-row strip of ncols copies of the 4bpp tile `base` (32 bytes); returns the 2*ncols
     cell images (row-major), None for cells left as base."""
     tmp = bytearray(base * (2 * ncols))
     rect = [list(range(ncols)), list(range(ncols, 2 * ncols))]
-    draw(tmp, 0, rect, text, fill=fill, outline=outline, shadow=True, bold=bold)
+    draw(tmp, 0, rect, text, fill=fill, outline=outline, shadow=True, bold=bold, align=align)
     return [None if tmp[k * 32:k * 32 + 32] == base else bytes(tmp[k * 32:k * 32 + 32]) for k in range(2 * ncols)]
 
 
@@ -408,18 +408,22 @@ EDIT_BUTTONS = [(11, 3, "SCOUT"), (11, 19, "GROWTH"),     # 選手発掘 / 成�
 # tile rows 4p..4p+3 (128x32): エディットモード, 打順変更, 名前変更. Text glyph 6, shadow 1 on a 2/0 checker inside
 # x 9-100, y 8-23.
 PLATE_SHEET = 0x0D8000
-PLATES = ["EDIT MODE", "LINEUP", "RENAME"]
+# 128x32 title plates (OBJ sheets 16 tiles wide, plate p = tile rows 4p..4p+3): edit mode; score book (チーム別勝敗
+# 球場別勝敗 打撃データ 守備データ; 全日程終了 前回の結果 野球殿堂).
+PLATES = {PLATE_SHEET: ["EDIT MODE", "LINEUP", "RENAME"],
+          0x0CD091: ["BY TEAM", "BY STADIUM", "BATTING", "PITCHING"],
+          0x0CF532: ["SEASON OVER", "LAST LEAGUE", "HALL OF FAME"]}
 
 
 def edit_plates(orig):
-    def fn(b):
-        for p, text in enumerate(PLATES):
+    def fn(b, texts):
+        for p, text in enumerate(texts):
             rows = [[(4 * p + r) * 16 + c for c in range(16)] for r in range(4)]
             for px, py, t, x, y in _pixels(rows):
-                if 9 <= px <= 102 and 8 <= py <= 23 and _get(b, t * 32, x, y) in (6, 1):   # ド's dakuten: x 101-102
+                if 8 <= px <= 103 and 8 <= py <= 23 and _get(b, t * 32, x, y) in (6, 1):   # ド's dakuten: x 101-102
                     _put(b, t * 32, x, y, 2 if (px + py) % 2 == 0 else 0)
             draw(b, 0, rows, text, fill=6, outline=1, shadow=True, bold=False, dx=-9)
-    return {PLATE_SHEET: [fn]}
+    return {sheet: [lambda b, texts=texts: fn(b, texts)] for sheet, texts in PLATES.items()}
 
 
 # Edit screens' BG3 font (LZ $9B:9151, 2bpp, 8x16 glyphs over tiles t / t+1): roster prefixes 先 (starter) $A8,
@@ -552,11 +556,55 @@ def edit_mode(orig):
     return {EDIT_TILES: [tiles], EDIT_DEFS: [defs]}, raw
 
 
+# ---- score book: BG1 4bpp tiles LZ $99:9BAE, metatile defs LZ $9D:A25A, one index list per page every $80 from
+# $1E:BEAE (page 6, the hall of fame, has no BG1 text). Labels: 16x16 kanji over the checker tile 1, glyph 2 / shadow 3.
+BOOK_TILES, BOOK_DEFS, BOOK_IDX = 0x0C9BAE, 0x0EA25A, 0x0F3EAE
+_WL = [(r, c, n, t) for r in range(4, 26, 3) for c, n, t in ((8, 2, "W"), (13, 2, "L"), (23, 2, "W"), (28, 2, "L"))]
+BOOK_LABELS = {   # page: [(row, col, ncols, text)], left-aligned where a column of labels lines up
+    1: _WL,       # 勝 敗 by team
+    2: [(7, 5, 12, "YUMMY DOME"), (13, 5, 12, "HARBORSIDE"), (19, 5, 12, "TOTAL")]       # 球場別勝敗
+       + [(r, 19, 4, "PCT") for r in (7, 13, 19)]
+       + [(r, c, n, t) for r in (10, 16, 22) for c, n, t in ((9, 4, "GMS"), (19, 2, "W"), (25, 2, "L"))],
+    3: [(7, 2, 6, "AB"), (10, 2, 6, "HITS"), (13, 2, 6, "2B"), (16, 2, 6, "3B"), (19, 2, 6, "HR"),   # 打撃データ
+        (22, 2, 6, "AVG"), (7, 17, 8, "SO"), (10, 17, 8, "BB+HBP"), (13, 17, 8, "SB"), (16, 17, 8, "HI SCORE"),
+        (22, 17, 8, "RUNS")],
+    4: [(7, 2, 8, "INNINGS"), (10, 2, 8, "HITS"), (13, 2, 8, "2B"), (16, 2, 8, "3B"), (19, 2, 8, "HR"),  # 守備データ
+        (22, 2, 6, "ERA"), (7, 17, 8, "SO"), (10, 17, 8, "BB+HBP"), (13, 17, 8, "SB"), (16, 17, 6, "CG"),
+        (22, 17, 6, "RUNS")],
+    5: [(6, 9, 3, "G"), (6, 13, 3, "W"), (6, 17, 3, "L"), (6, 21, 4, "PCT"), (6, 26, 4, "GB")],   # 前回の結果 grid
+}
+
+
+def score_book(orig):
+    tiles_blk = decompress(orig, BOOK_TILES)[0]
+    defs = bytearray(decompress(orig, BOOK_DEFS)[0])
+    idxs = tuple(BOOK_IDX + 0x80 * p for p in range(6))
+    meta = Meta(orig, idxs, defs)
+    base = bytes(tiles_blk[32:64])
+    cells = {(p - 1, r + h, c0 + c) for p, lst in BOOK_LABELS.items() for r, c0, n, _ in lst
+             for h in (0, 1) for c in range(n)}
+    pool = {"blank": 1, "free": label_only_tiles(orig, defs, idxs, cells), "seen": {}}
+    new, raw = [], {}
+    for p, lst in BOOK_LABELS.items():
+        for r, c0, n, text in lst:
+            align = "left" if n >= 6 and c0 in (2, 17) else "center"
+            imgs = cells_text(base, text, n, 2, 3, align=align)
+            relabel(meta, new, p - 1, {(r + k // n, c0 + k % n): img for k, img in enumerate(imgs)}, pool, raw)
+
+    def tiles(b):
+        for t, img in new:
+            b[t * 32:t * 32 + 32] = img
+
+    def defs_fn(b):
+        b[:] = meta.defs
+    return {BOOK_TILES: [tiles], BOOK_DEFS: [defs_fn]}, raw
+
+
 def edits(orig):
     """({src: edit fn} for LZ blocks (several edits of one block run in order), {offset: bytes} raw ROM edits)."""
     fns, raw = {}, {}
     for part in (headers, team_plates, order_plates, stadium, pitcher_lineup, hud, banners, edit_mode, edit_plates, edit_font3,
-                 profile):
+                 profile, score_book):
         out = part(orig)
         if isinstance(out, tuple):
             out, r = out
