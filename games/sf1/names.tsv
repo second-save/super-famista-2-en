@@ -1,0 +1,505 @@
+# index	japanese	english	note
+0	しょうだ	Shoda	
+1	まえだ	Maeda	
+2	のむら	Nomura	
+3	にしだ	Nishida	
+4	やまざき	Yamazaki	
+5	こばやかわ	Kobayakawa	
+6	えとう	Eto	
+7	たつかわ	Tatsukawa	
+8	ささおか	Sasaoka	
+9	かわぐち	Kawaguchi	
+10	きたべっぷ	Kitabeppu	
+11	ながとみ	Nagatomi	
+12	おおの	Ono	
+13	にしやま	Nishiyama	
+14	は　ら	Hara	
+15	お　と	Oto	
+16	こ　う	Ko	
+17	おがた	Ogata	
+18	たつなみ	Tatsunami	
+19	たねだ	Taneda	
+20	ライアル	Ryal	
+21	おちあい	Ochiai	
+22	たいほう	Taiho	
+23	う　の	Uno	
+24	やまぐち	Yamaguchi	
+25	なかむら	Nakamura	
+26	か　く	Kaku	
+27	いまなか	Imanaka	
+28	やまもと	Yamamoto	
+29	うえはら	Uehara	
+30	もりた	Morita	
+31	ながしま	Nagashima	
+32	かわまた	Kawamata	
+33	ひこの	Hikono	
+34	みなみむれ	Minamimure	
+35	にむら	Nimura	
+36	いいだ	Iida	
+37	とましの	Tomashino	
+38	レ　イ	Ray	
+39	ひろさわ	Hirosawa	
+40	いけやま	Ikeyama	
+41	ふるた	Furuta	
+42	は　た	Hata	
+43	す　み	Sumi	
+44	にしむら	Nishimura	
+45	かわさき	Kawasaki	
+46	かとう	Kato	
+47	おばな	Obana	
+48	おかばやし	Okabayashi	
+49	すぎうら	Sugiura	
+50	はしがみ	Hashigami	
+51	あらい	Arai	
+52	やなだ	Yanada	
+53	ながしま	Nagashima	
+54	しのづか	Shinozuka	
+55	かわい	Kawai	
+56	こまだ	Komada	
+57	は　ら	Hara	
+58	ブラッドリ	Bradley	
+59	おかざき	Okazaki	
+60	よしむら	Yoshimura	
+61	むらた	Murata	
+62	くわた	Kuwata	
+63	さいとう	Saito	
+64	みやもと	Miyamoto	
+65	まきはら	Makihara	
+66	みずの	Mizuno	
+67	おがた	Ogata	
+68	こうの	Kono	
+69	なかお	Nakao	
+70	ゴンザレス	Gonzalez	
+71	にしおか	Nishioka	
+72	やしき	Yashiki	
+73	たかはし	Takahashi	
+74	たかぎ	Takagi	
+75	レイノルズ	Reynolds	
+76	みやざと	Miyazato	
+77	おさない	Osanai	
+78	しみず	Shimizu	
+79	たにしげ	Tanishige	
+80	のむら	Nomura	
+81	おかもと	Okamoto	
+82	だいもん	Daimon	
+83	えんどう	Endo	
+84	ささき	Sasaki	
+85	やまざき	Yamazaki	
+86	しらはた	Shirahata	
+87	ほりえ	Horie	
+88	おおの	Ono	
+89	あきもと	Akimoto	
+90	わ　だ	Wada	
+91	なかの	Nakano	
+92	おかだ	Okada	
+93	オマリー	O'Malley	
+94	や　ぎ	Yagi	
+95	まゆみ	Mayumi	
+96	パチョレク	Paciorek	
+97	き　ど	Kido	
+98	の　だ	Noda	
+99	いのまた	Inomata	
+100	かさい	Kasai	
+101	ゆふね	Yufune	
+102	く　ぼ	Kubo	
+103	ふるや	Furuya	
+104	みやうち	Miyauchi	
+105	かなもり	Kanamori	
+106	しまだ	Shimada	
+107	やまわき	Yamawaki	
+108	つ　じ	Tsuji	
+109	ひらの	Hirano	
+110	あきやま	Akiyama	
+111	きよはら	Kiyohara	
+112	デストラデ	Destrade	
+113	いしげ	Ishige	
+114	いとう	Ito	
+115	たなべ	Tanabe	
+116	か　く	Kaku	
+117	くどう	Kudo	
+118	とみお	Tomio	
+119	ひさのぶ	Hisanobu	
+120	かとり	Katori	
+121	も　り	Mori	
+122	すずきけん	Suzuki Ken	
+123	よしたけ	Yoshitake	
+124	とましの	Tomashino	
+125	ならはら	Narahara	
+126	おおいし	Oishi	
+127	あらい	Arai	
+128	トレーバー	Traber	
+129	ブライアン	Bryant	
+130	すずき	Suzuki	
+131	かねむら	Kanemura	
+132	よしだ	Yoshida	
+133	ふるくぼ	Furukubo	
+134	の　も	Nomo	
+135	お　の	Ono	
+136	ささき	Sasaki	
+137	たかやなぎ	Takayanagi	
+138	かとうてつ	Kato Tetsu	
+139	いしい	Ishii	
+140	なかたに	Nakatani	
+141	むらかみ	Murakami	
+142	リード	Reed	
+143	なかね	Nakane	
+144	ふくら	Fukura	
+145	おがわ	Ogawa	
+146	まつなが	Matsunaga	
+147	いしみね	Ishimine	
+148	ふじい	Fujii	
+149	もとにし	Motonishi	
+150	たかはし	Takahashi	
+151	なかじま	Nakajima	
+152	ほしの	Hoshino	
+153	はせがわ	Hasegawa	
+154	やまおき	Yamaoki	
+155	いとうあつ	Ito Atsu	
+156	さとうよし	Sato Yoshi	
+157	さとうかず	Sato Kazu	
+158	やまもり	Yamamori	
+159	くまの	Kumano	
+160	ふじた	Fujita	
+161	やまごし	Yamagoshi	
+162	しらい	Shirai	
+163	おおうち	Ouchi	
+164	おおしま	Oshima	
+165	ウインタス	Winters	
+166	たなか	Tanaka	
+167	なかじま	Nakajima	
+168	しまだ	Shimada	
+169	たむら	Tamura	
+170	しばた	Shibata	
+171	さかい	Sakai	
+172	にしざき	Nishizaki	
+173	まつうら	Matsuura	
+174	たけだ	Takeda	
+175	おがわ	Ogawa	
+176	すずき	Suzuki	
+177	いがらし	Igarashi	
+178	ベイス	Bass	check
+179	かわな	Kawana	
+180	おおの	Ono	
+181	ゆがみだに	Yugamidani	
+182	ささき	Sasaki	
+183	かどた	Kadota	
+184	ブーマー	Boomer	
+185	ふじもと	Fujimoto	
+186	みずかみ	Mizukami	
+187	よしなが	Yoshinaga	
+188	むらた	Murata	
+189	もとはら	Motohara	
+190	きむら	Kimura	
+191	よしだ	Yoshida	
+192	いけだ	Ikeda	
+193	やまもと	Yamamoto	
+194	ひろなが	Hironaga	
+195	きしかわ	Kishikawa	
+196	おがわ	Ogawa	
+197	うちだ	Uchida	
+198	にしむら	Nishimura	
+199	みなみぶち	Minamibuchi	
+200	あいこう	Aiko	
+201	デイアズ	Diaz	
+202	ほ　り	Hori	
+203	ひらい	Hirai	
+204	はつしば	Hatsushiba	
+205	あおやぎ	Aoyagi	
+206	こみやま	Komiyama	
+207	まえだ	Maeda	
+208	そのかわ	Sonokawa	
+209	そ　う	So	
+210	しらたけ	Shiratake	
+211	よこた	Yokota	
+212	たかざわ	Takazawa	
+213	さとうけん	Sato Ken	
+214	やました	Yamashita	
+215	ふるかわ	Furukawa	
+216	ロッキー	Rocky	
+217	シアトル	Seattle	
+218	ロサンゼル	Los Angeles	
+219	ニュヨーク	New York	
+220	ワシントン	Washington	
+221	サンデイゴ	San Diego	
+222	サンフラン	San Fran	
+223	ハワイ	Hawaii	
+224	シカゴ	Chicago	
+225	マイアミ	Miami	
+226	ミネソタ	Minnesota	
+227	テキサス	Texas	
+228	トロント	Toronto	
+229	ボストン	Boston	
+230	アラスカ	Alaska	
+231	ナイアガラ	Niagara	
+232	デトロイト	Detroit	
+233	グアム	Guam	
+234	ぴ　の	Pino	
+235	まっぴい	Mappy	
+236	わぎゃん	Wagyan	
+237	ぱっくまん	Pac-Man	
+238	ふあみすた	Famista	
+239	さんどら	Sandra	
+240	りっく	Rick	
+241	たろすけ	Tarosuke	
+242	あ　い	Ai	check
+243	ぶれいど	Blade	check
+244	すいいと	Sweet	check
+245	がるしあ	Garcia	check
+246	ごうりい	Gori	check
+247	れっする	Wrestle	check
+248	ぱ　こ	Pako	check
+249	わにわに	Wani Wani	
+250	じょっきい	Jockey	
+251	さあきっと	Circuit	
+252	ゆうやけ	Afterglow	
+253	せきはん	Red Rice	
+254	にんじん	Carrot	
+255	もみじ	Maple	
+256	アンタレス	Antares	
+257	ポスト	Postbox	
+258	やきがに	Baked Crab	
+259	ひのまる	Rising Sun	
+260	あかとんぼ	Dragonfly	
+261	しんごう	Red Light	
+262	すいか	Watermelon	
+263	いちご	Strawberry	
+264	あかでんわ	Red Phone	
+265	うめぼし	Umeboshi	
+266	とまと	Tomato	
+267	しょうかき	Fire Ext.	check
+268	くちべに	Lipstick	
+269	う　そ	Big Lie	
+270	お　に	Oni	
+271	かまいたち	Kamaitachi	
+272	ペガサス	Pegasus	
+273	ネッシー	Nessie	
+274	ゆきおとこ	Yeti	
+275	ほうおう	Phoenix	
+276	ひばごん	Hibagon	
+277	かっぱ	Kappa	
+278	うしおに	Ushi-Oni	
+279	つちのこ	Tsuchinoko	
+280	うみぼうず	Umibozu	
+281	りゅう	Ryu	
+282	おろち	Orochi	
+283	てんぐ	Tengu	
+284	なまはげ	Namahage	
+285	きりん	Kirin	
+286	どらごん	Dragon	
+287	さとり	Satori	
+288	アイス	Ice	
+289	ふぶき	Blizzard	
+290	かちわり	Ice Chips	
+291	れいぞうこ	Fridge	
+292	クーラー	Air Con	
+293	みぞれ	Slush	
+294	ひょうが	Glacier	
+295	こおりみず	Ice Water	
+296	きたかぜ	North Wind	
+297	かまくら	Igloo	
+298	ゆきだるま	Snowman	
+299	かきごおり	Shaved Ice	
+300	ぺんぎん	Penguin	
+301	ゆ　き	Snow	
+302	あられ	Sleet	
+303	ひょう	Hail	
+304	し　も	Frost	
+305	こがらし	Cold Wind	
+306	まさむね	Masamune	
+307	いえやす	Ieyasu	
+308	ひでよし	Hideyoshi	
+309	のぶなが	Nobunaga	
+310	よしもと	Yoshimoto	
+311	ながまさ	Nagamasa	
+312	しんげん	Shingen	
+313	らんまる	Ranmaru	
+314	きよもり	Kiyomori	
+315	よりとも	Yoritomo	
+316	よしつね	Yoshitsune	
+317	べんけい	Benkei	
+318	よしなか	Yoshinaka	
+319	けんしん	Kenshin	
+320	どうさん	Dosan	
+321	もとなり	Motonari	
+322	ゆきむら	Yukimura	
+323	みつひで	Mitsuhide	
+324	まぐろ	Tuna	
+325	いわし	Sardine	
+326	ロブスター	Lobster	
+327	くじら	Whale	
+328	さ　め	Shark	
+329	かじき	Marlin	
+330	あんこう	Anglerfish	
+331	いせえび	Langouste	
+332	あざらし	Seal	
+333	きんぎょ	Goldfish	
+334	ピラニア	Piranha	
+335	まんぼう	Sunfish	
+336	ひとで	Starfish	
+337	とらふぐ	Puffer	
+338	めだか	Medaka	
+339	くらげ	Jellyfish	
+340	みどりがめ	Terrapin	
+341	けがに	Hairy Crab	
+342	いぐあの	Iguano	
+343	あんきろ	Ankylo	
+344	ザウルス	Saurus	
+345	うるとら	Ultra	
+346	ぶらきお	Brachio	
+347	すてご	Stego	
+348	とりけら	Tricera	
+349	ぶろんと	Bronto	
+350	ちらの	Tyranno	
+351	めがろ	Megalo	
+352	デイノ	Deino	
+353	ぷてらの	Pterano	
+354	けつあるこ	Quetzalco	
+355	らんべお	Lambeo	
+356	まめんち	Mamenchi	
+357	でいぷろ	Diplo	
+358	さうろ	Sauro	
+359	ぷしたこ	Psittaco	
+360	やましろ	Yamashiro	
+361	ながと	Nagato	
+362	やまと	Yamato	
+363	むさし	Musashi	
+364	ふそう	Fuso	
+365	こんごう	Kongo	
+366	ひゅうが	Hyuga	
+367	はるな	Haruna	
+368	しなの	Shinano	
+369	あかぎ	Akagi	
+370	か　が	Kaga	
+371	ひりゅう	Hiryu	
+372	ずいかく	Zuikaku	
+373	む　つ	Mutsu	
+374	ま　や	Maya	
+375	ふるたか	Furutaka	
+376	か　こ	Kako	
+377	と　ね	Tone	
+378	ちいた	Cheetah	
+379	ごりら	Gorilla	
+380	あきたけん	Akita	
+381	ライオン	Lion	
+382	ぞ　う	Elephant	
+383	ひぐま	Grizzly	
+384	パンダ	Panda	
+385	あらいぐま	Raccoon	
+386	たぬき	Tanuki	
+387	おおかみ	Wolf	
+388	らっこ	Sea Otter	
+389	はりねずみ	Hedgehog	
+390	と　ら	Tiger	
+391	くろひょう	Panther	
+392	なまけもの	Sloth	
+393	きたきつね	Red Fox	
+394	しまりす	Chipmunk	
+395	みけねこ	Calico	
+396	じこくてん	Jikokuten	
+397	ぞうちょう	Zocho	
+398	こうもく	Komoku	
+399	たもんてん	Tamonten	
+400	ばさら	Basara	
+401	くびら	Kubira	
+402	めきら	Mekira	
+403	あんてら	Antera	
+404	えびす	Ebisu	
+405	だいこく	Daikoku	
+406	しんだら	Shindara	
+407	しあとら	Shiatora	
+408	びから	Bikara	
+409	あんにら	Anira	
+410	さんてら	Santera	
+411	いんだら	Indara	
+412	はいら	Haira	
+413	まいら	Maira	
+414	ないと	Knight	
+415	びしょっぷ	Bishop	
+416	クイーン	Queen	
+417	きんぐ	King	
+418	じゃっく	Jack	
+419	ふるはうす	Full House	
+420	るうく	Rook	
+421	すとれえと	Straight	
+422	ええす	Ace	
+423	ちえっく	Check	
+424	ぽおかあ	Poker	
+425	ふらっしゅ	Flush	
+426	じょおかあ	Joker	
+427	ハート	Heart	
+428	ひしゃかく	Hishakaku	
+429	せんにちて	Stalemate	
+430	すぺいど	Spade	
+431	ぽおん	Pawn	
+432	つばめ	Swallow	
+433	かもめ	Seagull	
+434	コンドル	Condor	
+435	ふくろう	Owl	
+436	あほうどり	Albatross	
+437	からす	Crow	
+438	カナリア	Canary	
+439	すずめ	Sparrow	
+440	いぬわし	Eagle	
+441	ターキー	Turkey	
+442	あひる	Duck	
+443	くじゃく	Peacock	
+444	はくちょう	Swan	
+445	むくどり	Starling	
+446	らいちょう	Ptarmigan	
+447	かるがも	Mallard	
+448	ひよこ	Chick	
+449	は　と	Pigeon	
+450	すいせい	Comet	
+451	すばる	Pleiades	
+452	たいよう	Sun	
+453	パルサー	Pulsar	
+454	どせい	Saturn	
+455	コロナ	Corona	
+456	もくせい	Jupiter	
+457	みかづき	Crescent	
+458	あまのがわ	Milky Way	
+459	たなばた	Tanabata	
+460	まんげつ	Full Moon	
+461	ほくと	Big Dipper	
+462	ろけっと	Rocket	
+463	あさひ	Sunrise	
+464	こくてん	Sunspot	
+465	いんせき	Meteorite	
+466	ゆうひ	Sunset	
+467	つきのいし	Moonstone	
+468	あそざん	Asozan	
+469	ろっこう	Rokko	
+470	たてやま	Tateyama	
+471	ふじさん	Fujisan	
+472	さくらじま	Sakurajima	
+473	のりくら	Norikura	
+474	おんたけ	Ontake	
+475	ようてい	Yotei	
+476	やりがたけ	Yarigatake	
+477	だいせつ	Daisetsu	
+478	がっさん	Gassan	
+479	あさまやま	Asamayama	
+480	こまがたけ	Komagatake	
+481	だいせん	Daisen	
+482	はこねやま	Hakoneyama	
+483	みはらやま	Miharayama	
+484	しんざん	Shinzan	
+485	しらねさん	Shiranesan	
+486	ういろう	Uiro	
+487	らっかせい	Peanut	
+488	きびだんご	Kibidango	
+489	いよかん	Iyokan	
+490	きりたんぽ	Kiritanpo	
+491	てんどん	Tendon	
+492	うどん	Udon	
+493	ささかま	Sasakama	
+494	かまめし	Kamameshi	
+495	いかめし	Ikameshi	
+496	ますずし	Masuzushi	
+497	やつはし	Yatsuhashi	
+498	わさびづけ	Wasabizuke	
+499	めんたいこ	Mentaiko	
+500	しゅうまい	Shumai	
+501	みそかつ	Misokatsu	
+502	うにどん	Unidon	
+503	たこやき	Takoyaki	
