@@ -117,9 +117,10 @@ def menu(orig):
     def tiles(b):
         for t in span(0x01, 0x2B) + span(0x2AB, 0x2B0):
             erase(b, 0, [[t]], glyph=(1, 2), bg=0)
-        draw(b, 0, tail, "SELECT", fill=1, outline=2, shadow=True, align="left", dx=1)   # 54 px of 56
+        # the original's glyphs: 2 = white fill, 1 = dark shadow
+        draw(b, 0, tail, "SELECT", fill=2, outline=1, shadow=True, align="left", dx=1)   # 54 px of 56
         for rect, text in words:
-            draw(b, 0, rect, text, fill=1, outline=2, shadow=True, align="right", dx=-1)  # 5 px word gap
+            draw(b, 0, rect, text, fill=2, outline=1, shadow=True, align="right", dx=-1)  # 5 px word gap
         copy_tile(b, 0x15, 0xC4)
         copy_tile(b, 0x16, 0xC4)
         copy_tile(b, 0x13, 0x1C2)
@@ -355,6 +356,9 @@ def stadium(orig):
     head = {meta.get(0, r, c) & 0x3FF for r in (2, 3) for c in range(7, 27)}
     rest = {meta.get(0, r, c) & 0x3FF for r in range(32) for c in range(32) if not (r in (2, 3) and 7 <= c <= 26)}
     pool = sorted(head - rest)
+    # row 4 holds the kanji's shadow in a few private tiles ($48, $49)
+    below = [t for t in {meta.get(0, 4, c) & 0x3FF for c in range(7, 27)}
+             if sum(meta.get(0, r, c) & 0x3FF == t for r in range(32) for c in range(32)) == 1]
     gfxtext.BPP = 8
     try:
         blk = bytearray(decompress(orig, STAD_TILES)[0])
@@ -376,7 +380,7 @@ def stadium(orig):
     def tiles(b):
         gfxtext.BPP = 8
         try:
-            for t in pool:
+            for t in pool + below:
                 erase(b, 0, [[t]], glyph=(1, 19), bg=None)
             for new, old in copies:
                 b[new * 64:new * 64 + 64] = b[old * 64:old * 64 + 64]
@@ -510,11 +514,17 @@ def draft_header(orig):
     free = [word(r, c) for r in (4, 5, 6) for c in (7, 8)] + [word(r, c) for r in (5, 6) for c in range(19, 26)]
     left = [[free.pop(0) for _ in range(6)] for _ in (5, 6)]
     right = [[word(r, c) for c in range(11, 19)] for r in (5, 6)]
-    raw = {}
-    cells = {(r, c): left[r - 5][c - 3] for r in (5, 6) for c in range(3, 9)}
+    # centred: ROUND cols 8-13, the digit sprite at x 112 (was 72: object record $00:98A2, copied by $03:8252), BEGINS.
+    # cols 16-23
+    raw = {0x0018AA: (112).to_bytes(2, "little")}
+    assert orig[0x0018A2:0x0018AE] == bytes.fromhex("17e100006eb228004800003c")
+    cells = {(r, c): 0 for r in (5, 6) for c in range(3, 26)}
+    cells.update({(r, c): left[r - 5][c - 8] for r in (5, 6) for c in range(8, 14)})
+    cells.update({(r, c): right[r - 5][c - 16] for r in (5, 6) for c in range(16, 24)})
     cells.update({(4, c): 0 for c in (7, 8)})
-    cells.update({(r, c): 0 for r in (5, 6) for c in range(19, 26)})
     for (r, c), t in cells.items():
+        if meta.get(0, r, c) & 0x3FF == t:
+            continue
         o, w = meta.own(0, r, c)
         raw[o] = w
         d = meta._at(0, r, c, editing=True)
@@ -751,7 +761,8 @@ ALLSTAR_PLATE = 0x07E711   # オールスター: one plate, same format (p = 0)
 def _plate(b, p, text, y0=10, x1=92):
     area = [[64 * p + 16 * r + c for c in range(2, 15)] for r in range(4)]
     for px, py, t, x, y in gfxtext._pixels(area):
-        if y0 <= py <= 25 and 20 <= px <= x1 and gfxtext._get(b, t * 32, x, y) in (1, 3, 5):
+        # the slanted frame is left of x 14 from row 13 down: き's stroke at x 18-19 (HERO MODE plate) goes too
+        if y0 <= py <= 25 and (20 if py < 13 else 17) <= px <= x1 and gfxtext._get(b, t * 32, x, y) in (1, 3, 5):
             gfxtext._put(b, t * 32, x, y, 4)
     rect = [[64 * p + 16 * r + c for c in range(3, 13)] for r in range(1, 4)]
     room = 80 - len(text_mask(text)[0]) - 2   # the plate's centre is 5 px right of the rect's

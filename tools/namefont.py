@@ -95,8 +95,8 @@ def render(name, x0=0):
 
 
 def lines16(name):
-    """SF2 40x16 slot: one centred line, or two (split at the last space that fits) when one is too wide."""
-    if width(name) <= SLOT or " " not in name:
+    """SF2 40x16 slot: one centred line, or two (split at the last space) when one would need squeezed gaps."""
+    if sum(len(GLYPHS[c][0]) for c in name) + len(name) - 1 <= SLOT or " " not in name:
         return [name]
     head, _, tail = name.rpartition(" ")
     return [head, tail]

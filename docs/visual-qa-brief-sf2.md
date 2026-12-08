@@ -32,6 +32,8 @@ Standing non-bugs, `ok`:
 - anything identical in the original's half;
 - team logos on flags and caps (読売, 中日, 日本ハム, the hand-drawn team marks): real logos, kept as in SF1;
 - the DRAFT menu picture's slanted 祝入団 banner (half-hidden art, checked and left);
+- the hero keyboard's 8x16 font (Spleen) has rounded corners: its L's bottom bar meets the upright diagonally;
+- names in the lineup / draft slots split over two lines when one line would be too tight;
 - player names in small Latin capitals (the game's 8-px name font) and 2-letter team codes (YS, L, F...);
 - the newspaper (news*) layout is English art redrawn in the original's style: judge legibility, not wording.
 
