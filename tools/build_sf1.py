@@ -25,6 +25,15 @@ HOOKS = [
     (0x0161A7, "a905853ebd0000", "220480214ccde1", "$02:E1A7 lineup/pitcher name loop -> site_lineup; JMP $E1CD"),
     (0x01629E, "a905853ebd0000", "220c80214cc4e2", "$02:E29E batting-order name loop -> site_order; JMP $E2C4"),
     (0x025748, "18b9000069609d", "220880214c99d7", "$04:D748 in-game panel name copy -> site_panel; JMP $D799"),
+    # inning label "NN回オモテ/ウラ" ($04:D481) -> "TOP 1" / "BOT12": letters in $C382-6, tens $C388 (blank when 0)
+    (0x025487, "8d82c3", "8d88c3", "inning tens digit -> $C388"),
+    (0x02548E, "8d84c3", "8d8ac3", "inning ones digit -> $C38A"),
+    (0x025491, "a9ca8d86c3", "a9208d8cc3", "回 -> blank at $C38C"),
+    (0x02549B, "a9988d88c3a9b68d8ac3a9a68d8cc3", "a9548d82c3a94f8d84c3a9508d86c3", "オモテ -> TOP"),
+    (0x0257BD, "a920", "a9c5", "pitcher ERA: blank before 防 -> tile $C5 (ERA left)"),
+    (0x0257C2, "a9cb", "a9c6", "pitcher ERA: 防 -> tile $C6 (ERA right)"),
+    (0x025824, "a9cc", "a9c7", "batter: 本 (home runs) -> tile $C7 (HR)"),
+    (0x0254AC, "a9968d88c3a9ba8d8ac3a9938d8cc3", "a9428d82c3a94f8d84c3a9548d86c3", "ウラ -> BOT"),
 ]
 
 
@@ -66,6 +75,13 @@ def build(identity=False):
             rom[GFX + i * 40:GFX + i * 40 + 40] = strip
             off = REC_BASE + i * REC_SIZE
             rom[off:off + 10] = bytes((i & 0xFF, 0x80 | i >> 8)) + bytes(8)
+        # strip 504: in-game panel label tiles $C5-$C9 = "ERA" (2 tiles), "HR", original ゜ and ● low planes
+        era = render("ERA", 1)[0::2][:16]
+        hr = render("HR")[0::2][:8]
+        keep = bytes.fromhex("0000000007050700") + bytes.fromhex("0070f8f8f8700000")
+        labels = era + hr + keep
+        assert len(labels) == 40
+        rom[GFX + 504 * 40:GFX + 505 * 40] = labels
         code = assemble()
         assert len(code) < 0x8000
         rom[CODE:CODE + len(code)] = code

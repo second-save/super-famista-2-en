@@ -8,6 +8,7 @@
 POOL_FIRST = $61
 SLOTS      = 20
 GFX_BANK   = $20
+LABELS     = 504              ; strip after the 504 names: in-game panel label tiles (build_sf1.py)
 ; work area $7E:7F00-$7FFF (unused by the game: docs/re/sf1.md). Low words, used with DB = $7E.
 LOCK       = $7F00            ; 1 while the main loop edits the queue
 COUNT      = $7F01            ; queued uploads
@@ -241,7 +242,21 @@ draw_name:
         adc     a:TSLOT
         adc     #$8000
         sta     a:TID
-        ; already queued (a list redrawn every frame)? just refresh its stamp
+        jsr     enqueue
+        sep     #$20
+        stz     a:LOCK
+        rep     #$30
+        ply
+        plx
+        plp
+        plb
+        rtl
+
+; ---- enqueue: queue (vram = TTILE, src = TID) unless already queued (then refresh its stamp).
+; Call with JSR, DB = $7E, LOCK = 1, A = 16. Clobbers A/X/Y.
+.a16
+.i16
+enqueue:
         ldx     #0
         ldy     a:COUNT
         tya
@@ -275,14 +290,8 @@ draw_name:
 @stamp: sep     #$20
         lda     f:FRAME
         sta     a:QUEUE+4,x
-@full:  sep     #$20
-        stz     a:LOCK
-        rep     #$30
-        ply
-        plx
-        plp
-        plb
-        rtl
+@full:  rep     #$20
+        rts
 
 ; ---- menu lists (BG3 chr $2000): X = record, Y = offset, A16 = bottom-row base; attr in $28; DB = $7E -------
 ; Returns with Y += 10 and the 5 cells' attribute bytes (both rows) set to $28, as the original loops left them.
@@ -375,6 +384,22 @@ site_panel:
         ply
         sep     #$20
         jsl     draw_name
+        ; panel label tiles $C5-$C9 (ERA left/right, HR, then the original ゜ and ● low planes): strip id LABELS
+        phb
+        pea     $7E7E
+        plb
+        plb
+        lda     #1
+        sta     a:LOCK
+        rep     #$20
+        lda     #$4000+$C5*8
+        sta     a:TTILE
+        lda     #$8000+LABELS*40
+        sta     a:TID
+        jsr     enqueue
+        sep     #$20
+        stz     a:LOCK
+        plb
         rep     #$20
         ply
         plx

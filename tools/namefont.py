@@ -72,9 +72,9 @@ def width(name):
     return sum(len(GLYPHS[c][0]) for c in name) + sum(gaps(name))
 
 
-def render(name):
+def render(name, x0=0):
     px = [[0] * SLOT for _ in range(8)]
-    x = 0
+    x = x0
     gp = gaps(name) + [0]
     for c, gap in zip(name, gp):
         g = GLYPHS[c]
