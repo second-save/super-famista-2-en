@@ -147,6 +147,7 @@ Not seen: IS CRUSHED (loss + big margin needs two forces; same selection code as
   colours, stadium header shadow leftovers, HERO MODE plate stroke, ROUND n BEGINS. centred (digit object record
   $00:98A2 x), names split over 2 lines instead of squeezed (namefont.lines16).
 - RELEASE BUILT (not published): dist/sf2/Super_Famista_2_EN_v1.0.zip, patched CRC32 FA00DE9B SHA-1 73fd5e61...
-- NEXT: the user's playtest / go -> README.md (SF2 row + media), tag sf2-v1.0, gh release. Then SF3.
+- PUBLISHED 2026-12-09: own repo second-save/super-famista-2-en (remote `sf2`, same history as origin), release
+  tag sf2-v1.0 with zip + bps. README.md links each game's release repo. NEXT: SF3.
 - Play sessions: work/sf2/m (menu/options), work/sf2/h (hero mode to question 4), work/sf2/en1 (pitcher select),
   work/sf2/sg (stadium -> pitcher select).
