@@ -18,7 +18,7 @@ def sites(rom):
     """[(file offset of LDA, source file offset, dest)] for every loader call. SF3: (offset of the bank byte - 1,
     ...): `rom[site + 1]` is always the bank byte, `rom[site + 3:site + 5]` the address only in the LDA-first form,
     so SF3 callers that repoint use `sites3`."""
-    if rom[0x7FCB:0x7FCC] == b"T":
+    if rom[0x7FCB:0x7FCC] == b"T" or rom[0x7FCA] == 0x34:
         return [(lda, src, dest) for lda, _ldy, src, dest in sites3(rom)]
     out = []
     loader = re.compile(rb"\xa9(.)\xa0(..)\xa2(..)\x22" + re.escape(ENTRY[rom[0x7FCB:0x7FCC]]), re.S)
@@ -31,8 +31,8 @@ def sites(rom):
 
 
 def sites3(rom):
-    """SF3: [(offset of LDA #$00bb, offset of LDY #addr, source, dest)] for `LDA/LDY (any order), LDX, JSL`."""
-    jsl = re.escape(b"\x22" + ENTRY[b"T"])
+    """SF3/SF4: [(offset of LDA #$00bb, offset of LDY #addr, source, dest)] for `LDA/LDY (any order), LDX, JSL`."""
+    jsl = re.escape(b"\x22" + (b"\x4f\x80\x87" if rom[0x7FCA] == 0x34 else ENTRY[b"T"]))   # SF4 ($7FCA '4'): $87:804F
     out = []
     for pat, lda_first in ((rb"\xa9(.)\x00\xa0(..)\xa2(..)" + jsl, True), (rb"\xa0(..)\xa9(.)\x00\xa2(..)" + jsl, False)):
         for m in re.finditer(pat, rom, re.S):

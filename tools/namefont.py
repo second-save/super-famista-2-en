@@ -37,6 +37,7 @@ _SRC = {
     "y": "... ... #.# #.# #.# .## ##.", "z": "... ... ### ..# #.. ###",
     "'": "# #", "-": ".. .. .. ##", "/": "..# ..# .#. .#. #.. #..", ".": ". . . . . #", " ": ". .", ",": ". . . . . # #", "!": "# # # # . #",
     "1": ".#. ##. .#. .#. .#. ###", "2": "##. ..# ..# .#. #.. ###", "3": "##. ..# .#. ..# ..# ##.",
+    "0": ".#. #.# #.# #.# #.# .#.", "4": "#.# #.# #.# ### ..# ..#",
 }
 GLYPHS = {}
 for ch, src in _SRC.items():
@@ -102,8 +103,9 @@ def lines16(name):
     return [head, tail]
 
 
-def render16(name):
-    """SF2 name image: 160 bytes = 5 top tiles then 5 bottom tiles, 2bpp colour 1, text centred in 40x16."""
+def render16(name, outline=False):
+    """SF2 name image: 160 bytes = 5 top tiles then 5 bottom tiles, 2bpp colour 1, text centred in 40x16.
+    outline: SF4 style, colour 3 on the 4 neighbours of each glyph pixel."""
     ls = lines16(name)
     tops = [4] if len(ls) == 1 else [0, 8]
     px = [[0] * SLOT for _ in range(16)]
@@ -116,12 +118,18 @@ def render16(name):
                 for c in range(8):
                     if b >> (7 - c) & 1:
                         px[top + y][t * 8 + c] = 1
+    if outline:
+        for y, x in [(y, x) for y in range(16) for x in range(SLOT) if px[y][x] == 1]:
+            for ny, nx in ((y - 1, x), (y + 1, x), (y, x - 1), (y, x + 1)):
+                if 0 <= ny < 16 and 0 <= nx < SLOT and not px[ny][nx]:
+                    px[ny][nx] = 3
     out = bytearray()
     for half in (0, 8):
         for t in range(5):
             for y in range(8):
-                lo = sum(px[half + y][t * 8 + c] << (7 - c) for c in range(8))
-                out += bytes((lo, 0))
+                row = [px[half + y][t * 8 + c] for c in range(8)]
+                out += bytes((sum((v & 1) << (7 - c) for c, v in enumerate(row)),
+                              sum((v >> 1) << (7 - c) for c, v in enumerate(row))))
     return bytes(out)
 
 

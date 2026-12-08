@@ -1,0 +1,326 @@
+# team	slot	japanese	english	note
+# Kanji teams (name images, LZ blocks loaded by $87:9312). Rows from SF2/SF3 where the glyph shape matches;
+# TODO rows are read off `tools/sf4_names.py sheet`. Rules: glossary.md "Player names".
+# Team 14 = the $7F:F000 block (not names). 13 = Dreams (joke names, translated), 12 = Namco Stars.
+0	0	緒方	Ogata	sf3
+0	1	川相	Kawai
+0	2	松井	Matsui	sf3
+0	3	落合	Ochiai
+0	4	広沢	Hirosawa
+0	5	ハウエル	Howell
+0	6	元木	Motoki	sf3
+0	7	村田真	Murata Shin
+0	8	吉村	Yoshimura	sf3
+0	9	岸川	Kishikawa
+0	10	屋鋪	Yashiki
+0	11	岡崎	Okazaki
+0	12	原	Hara
+0	13	大久保	Okubo
+0	14	桑田	Kuwata	sf3
+0	15	斎藤	Saito	sf3
+0	16	槙原	Makihara	sf3
+0	17	川口	Kawaguchi	sf3
+0	18	ジョーンズ	Jones
+0	19	阿波野	Awano
+0	20	橋本	Hashimoto
+0	21	石毛	Ishige	sf3
+0	22	長嶋	Nagashima	sf3
+1	0	飯田	Iida	sf3
+1	1	荒井	Arai	sf3
+1	2	古田	Furuta	sf3
+1	3	オマリー	O'Malley
+1	4	池山	Ikeyama
+1	5	秦	Hata	sf3
+1	6	土橋	Dobashi	sf3
+1	7	桜井	Sakurai
+1	8	真中	Manaka
+1	9	金森	Kanamori	sf3
+1	10	城	Jo	sf3
+1	11	笘篠	Tomashino	sf3
+1	12	大野	Ono	sf3
+1	13	青柳	Aoyagi	sf3
+1	14	岡林	Okabayashi
+1	15	伊東	Ito
+1	16	石井	Ishii	sf3
+1	17	西村	Nishimura	sf3
+1	18	山部	Yamabe
+1	19	川崎	Kawasaki
+1	20	山田	Yamada
+1	21	高津	Takatsu
+1	22	野村	Nomura
+2	0	波留	Hatoru
+2	1	石井	Ishii	sf3
+2	2	ローズ	Rhodes
+2	3	ブラッグス	Braggs
+2	4	駒田	Komada	sf3
+2	5	畠山	Hatakeyama
+2	6	佐伯	Saeki	sf3
+2	7	谷繁	Tanishige	sf3
+2	8	横谷	Yokoya	sf3
+2	9	鈴木	Suzuki
+2	10	宮里	Miyazato	sf3
+2	11	高橋	Takahashi	sf3
+2	12	進藤	Shindo	sf3
+2	13	秋元	Akimoto	sf3
+2	14	斎藤隆	Saito Taka
+2	15	田辺	Tanabe	sf3
+2	16	有働	Udo	sf3
+2	17	加藤	Kato
+2	18	野村	Nomura	sf3
+2	19	島田	Shimada
+2	20	佐々木	Sasaki
+2	21	盛田	Morita
+2	22	近藤	Kondo
+3	0	立浪	Tatsunami	sf3
+3	1	種田	Taneda	sf3
+3	2	大豊	Taiho	sf3
+3	3	パウエル	Powell
+3	4	ホール	Hall
+3	5	金村	Kanemura	sf3
+3	6	彦野	Hikono	sf3
+3	7	中村	Nakamura	sf3
+3	8	川又	Kawamata	sf3
+3	9	清水	Shimizu	sf3
+3	10	山崎	Yamazaki
+3	11	仁村	Nimura	sf3
+3	12	前原	Maehara	sf3
+3	13	矢野	Yano
+3	14	山本昌	Yamamoto Masa
+3	15	今中	Imanaka	sf3
+3	16	郭	Kaku	sf3
+3	17	佐藤	Sato
+3	18	鶴田	Tsuruta	sf3
+3	19	野中	Nonaka
+3	20	鹿島	Kashima	sf3
+3	21	小島	Kojima
+3	22	高木	Takagi	sf3
+4	0	亀山	Kameyama
+4	1	久慈	Kuji	sf3
+4	2	和田	Wada	sf3
+4	3	石嶺	Ishimine	sf3
+4	4	新庄	Shinjo	sf3
+4	5	八木	Yagi	sf3
+4	6	鮎川	Ayukawa	sf3
+4	7	山田	Yamada
+4	8	長島	Nagashima
+4	9	桧山	Hiyama
+4	10	南牟礼	Namure
+4	11	真弓	Mayumi	sf3
+4	12	米崎	Yonezaki
+4	13	関川	Sekikawa	sf3
+4	14	藪	Yabu
+4	15	山崎	Yamazaki
+4	16	仲田	Nakada	sf3
+4	17	湯舟	Yufune	sf3
+4	18	山沖	Yamaoki
+4	19	郭李	Kuo Lee
+4	20	田村	Tamura	sf3
+4	21	古溝	Furumizo
+4	22	中村	Nakamura
+5	0	野村	Nomura	sf3
+5	1	正田	Shoda	sf3
+5	2	前田智	Maeda Tomo
+5	3	江藤	Eto	sf3
+5	4	メディーナ	Medina
+5	5	音	Oto
+5	6	金本	Kanemoto	sf3
+5	7	西山	Nishiyama
+5	8	仁平	Nihei
+5	9	河田	Kawata
+5	10	西田	Nishida	sf3
+5	11	町田	Machida	sf3
+5	12	小早川毅	Kobayakawa
+5	13	瀬戸	Seto
+5	14	紀藤	Kito
+5	15	近藤	Kondo
+5	16	鈴木哲	Suzuki Tetsu
+5	17	片瀬	Katase
+5	18	秋村	Akimura
+5	19	佐々岡	Sasaoka
+5	20	望月	Mochizuki	sf3
+5	21	大野	Ono	sf3
+5	22	三村	Mimura
+6	0	辻	Tsuji	sf3
+6	1	吉竹	Yoshitake
+6	2	佐々木	Sasaki
+6	3	清原	Kiyohara	sf3
+6	4	デストラーデ	Destrade
+6	5	鈴木	Suzuki
+6	6	安部	Abe	sf3
+6	7	伊東	Ito
+6	8	田辺	Tanabe	sf3
+6	9	羽生田	Hanyuda
+6	10	大塚	Otsuka
+6	11	笘篠	Tomashino	sf3
+6	12	奈良原	Narahara
+6	13	植田	Ueda
+6	14	新谷	Shintani
+6	15	渡辺久	Watanabe Hisa
+6	16	郭	Kaku	sf3
+6	17	小野	Ono
+6	18	杉山	Sugiyama
+6	19	潮崎	Shiozaki	sf3
+6	20	鹿取	Katori	sf3
+6	21	石井丈	Ishii Take
+6	22	東尾	Higashio
+7	0	広瀬	Hirose	sf3
+7	1	白井一	Shirai Kazu
+7	2	田中	Tanaka
+7	3	ウインタース	Winters
+7	4	シュー	Shu	check
+7	5	片岡	Kataoka	sf3
+7	6	中島	Nakajima	sf3
+7	7	田村	Tamura	sf3
+7	8	鈴木	Suzuki	sf3
+7	9	五十嵐	Igarashi
+7	10	川名	Kawana
+7	11	小川	Ogawa	sf3
+7	12	森	Mori
+7	13	山下	Yamashita
+7	14	西崎	Nishizaki	sf3
+7	15	河野	Kono	sf3
+7	16	グロス	Gross
+7	17	武田	Takeda	sf3
+7	18	芝草	Shibakusa
+7	19	酒井	Sakai
+7	20	白井康	Shirai Yasu
+7	21	金石	Kaneishi	sf3
+7	22	上田	Ueda
+8	0	堀	Hori	sf3
+8	1	五十嵐	Igarashi
+8	2	平井	Hirai	sf3
+8	3	ミューレン	Mullen	check
+8	4	初芝	Hatsushiba	sf3
+8	5	愛甲	Aiko	sf3
+8	6	南渕	Minamibuchi	sf3
+8	7	定詰	Sadazume
+8	8	平野	Hirano	sf3
+8	9	西村	Nishimura	sf3
+8	10	山下	Yamashita
+8	11	島田	Shimada	sf3
+8	12	樋口	Higuchi
+8	13	福澤	Fukuzawa
+8	14	伊良部	Irabu	sf3
+8	15	園川	Sonokawa	sf3
+8	16	前田	Maeda	sf3
+8	17	小宮山	Komiyama
+8	18	榎	Enoki
+8	19	内藤	Naito
+8	20	河本	Kawamoto	sf3
+8	21	成本	Narimoto
+8	22	バレンタイン	Valentine
+9	0	大島	Oshima	sf3
+9	1	水口	Mizuguchi
+9	2	ブライアント	Bryant
+9	3	石井	Ishii	sf3
+9	4	鈴木	Suzuki	sf3
+9	5	スチーブンス	Stevens
+9	6	中村紀	Nakamura Nori
+9	7	光山	Mitsuyama
+9	8	中根	Nakane	sf3
+9	9	内匠	Takumi	sf3
+9	10	藤立	Fujitate	sf3
+9	11	吉田剛	Yoshida Tsuyoshi
+9	12	大石	Oishi
+9	13	古久保	Furukubo
+9	14	山崎	Yamazaki
+9	15	高村	Takamura
+9	16	野茂	Nomo	sf3
+9	17	吉井	Yoshii
+9	18	小池	Koike
+9	19	入来	Iriki
+9	20	佐野	Sano
+9	21	赤堀	Akahori	sf3
+9	22	鈴木	Suzuki	sf3
+10	0	イチロー	Ichiro
+10	1	福良	Fukura	sf3
+10	2	藤井	Fujii	sf3
+10	3	高橋智	Takahashi Tomo
+10	4	キャブレラ	Cabrera
+10	5	小川	Ogawa	sf3
+10	6	田口	Taguchi	sf3
+10	7	高田	Takada	sf3
+10	8	勝呂	Suguro	sf3
+10	9	柴原	Shibahara	sf3
+10	10	平塚	Hiratsuka
+10	11	本西	Motonishi	sf3
+10	12	岡田	Okada
+10	13	中島	Nakajima	sf3
+10	14	長谷川	Hasegawa
+10	15	星野	Hoshino	sf3
+10	16	佐藤	Sato
+10	17	野田	Noda	sf3
+10	18	高橋功	Takahashi Isao
+10	19	野村	Nomura
+10	20	伊藤隆	Ito Taka
+10	21	渡辺	Watanabe
+10	22	仰木	Ogi
+11	0	松永	Matsunaga	sf3
+11	1	カズ山本	Kazu Yamamoto
+11	2	石毛	Ishige	sf3
+11	3	秋山	Akiyama
+11	4	ライマー	Reimer
+11	5	藤本	Fujimoto	sf3
+11	6	吉永	Yoshinaga	sf3
+11	7	小久保	Kokubo
+11	8	浜名	Hamana	sf3
+11	9	山崎	Yamazaki
+11	10	山口裕	Yamaguchi Hiro
+11	11	若井	Wakai	sf3
+11	12	森脇	Moriwaki	sf3
+11	13	安田	Yasuda
+11	14	工藤	Kudo	sf3
+11	15	若田部	Wakatabe
+11	16	吉田豊	Yoshida Yutaka
+11	17	渡辺秀	Watanabe Hide
+11	18	内山	Uchiyama
+11	19	木村	Kimura
+11	20	下柳	Shimoyanagi
+11	21	シグペン	Thigpen
+11	22	王	Oh
+12	0	ピノ	Pino
+12	1	タクト	Takt
+12	2	プライム	Prime
+12	3	パック	Pac
+12	4	ゾルギア	Zolgear
+12	5	ミリティア	Militia
+12	6	ジオソード	Geosword
+12	7	アワーズ	Ours	check
+12	8	ワルキューレ	Valkyrie
+12	9	カイ	Ki
+12	10	マコ	Mako
+12	11	ワンダーモモ	Wonder Momo
+12	12	わや姫	Waya-hime
+12	13	アチャ	Acha
+12	14	リッジ	Ridge
+12	15	ソルバルウ	Solvalou
+12	16	スレッド	Thread
+12	17	白怒火	Hakudoka	check
+12	18	ドラグーン	Dragoon
+12	19	カリン	Karin
+12	20	ガンバレット	Gunbullet
+12	21	エースD	Ace D
+12	22	中村	Nakamura
+13	0	金メダル	Gold Medal
+13	1	もてもて	Popular
+13	2	長寿	Long Life
+13	3	天下一	Top Dog
+13	4	アルバトロス	Albatross
+13	5	宝くじ	Lottery
+13	6	ノーベル賞	Nobel Prize
+13	7	まんぷく	Full Belly
+13	8	万馬券	Longshot
+13	9	四割	.400
+13	10	ボロもうけ	Windfall
+13	11	アイドル	Idol
+13	12	ハワイ	Hawaii
+13	13	百万本	Million
+13	14	チャンプ	Champ
+13	15	マイホーム	Dream Home
+13	16	玉の輿	Marry Rich
+13	17	お金持ち	Rich
+13	18	合格	Passed
+13	19	社長	Boss
+13	20	王様	King
+13	21	ハーレム	Harem
+13	22	ヒーロー	Hero
