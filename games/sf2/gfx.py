@@ -614,6 +614,7 @@ PROFILE_LABELS = [
     ([_row(0x109, 6), _row(0x10F, 6)], "Throws"),   # 利き腕
     ([_row(0x115, 6), _row(0x11B, 6)], "Bats"),     # 打席
     ([_row(0x121, 6), _row(0x127, 6)], "Color"),    # 好きな色
+    ([_row(0x12E, 2), _row(0x130, 2)], "Q"),        # 問 before the question number (quiz screen)
 ]
 
 
@@ -621,7 +622,56 @@ def profile_labels(b):
     for rows, text in PROFILE_LABELS:
         erase(b, 0, rows, glyph=(7, 8), bg=4)
         if text:
-            draw(b, 0, rows, text, fill=7, outline=8, shadow=True, bold=False)
+            draw(b, 0, rows, text, fill=7, outline=8, shadow=True, bold=False,
+                 align="right" if text == "Q" else "center")
+
+
+# ---- hero stats sheet ("Is this hero OK?"): BG1 tiles LZ SHEET_TILES (231, tile n at n*32; the game DMAs 512
+# tiles from the buffer, so new tiles go from 231 on), metatile defs LZ SHEET_DEFS, one index list per hero type.
+# Labels share tiles (ス, まがり, 打, い), so every label cell gets a private metatile (Meta.own) and fresh tiles.
+SHEET_TILES, SHEET_DEFS = 0x0B5497, 0x0F743D
+SHEET_IDX = (0x0F89AE, 0x0F8A2E)   # pitcher, batter
+SHEET_LABELS = [   # (screens, row (2 tall), first col, last col, text)
+    ((0,), 7, 3, 8, "ERA"), ((0,), 9, 3, 8, "Speed"), ((0,), 11, 3, 8, "Stamina"),
+    ((0,), 7, 16, 21, "R curve"), ((0,), 9, 16, 21, "L curve"), ((0,), 11, 16, 21, "Fork"),   # 右/左まがり, フォーク
+    ((1,), 7, 3, 8, "AVG"), ((1,), 9, 3, 8, "HR"), ((1,), 11, 3, 8, "RBI"),
+    ((1,), 7, 16, 21, "Speed"), ((1,), 9, 16, 21, "Arm"), ((1,), 11, 16, 21, "Fielding"),    # 足/肩/守備
+    ((0, 1), 13, 3, 8, "Throws"), ((0, 1), 15, 3, 8, "Bats"), ((0, 1), 17, 3, 8, "Color"),
+    ((0, 1), 13, 16, 21, "Fame"),                                                          # 人気
+    ((0, 1), 17, 18, 19, "/"), ((0, 1), 17, 22, 28, "Birthday"),                           # 月, 日 + 生まれ
+    ((0, 1), 24, 18, 21, "Yes"), ((0, 1), 24, 23, 25, "No"),                               # はい いいえ
+]
+
+
+def hero_sheet(orig):
+    meta = Meta(orig, SHEET_IDX, bytearray(decompress(orig, SHEET_DEFS)[0]))
+    raw, rects, nxt = {}, [], 231
+    for screens, r, c0, c1, text in SHEET_LABELS:
+        n = c1 - c0 + 1
+        rows = [list(range(nxt, nxt + n)), list(range(nxt + n, nxt + 2 * n))]
+        nxt += 2 * n
+        rects.append((rows, text))
+        for s in screens:
+            for h in (0, 1):
+                for i in range(n):
+                    o, w = meta.own(s, r + h, c0 + i)
+                    raw[o] = w
+                    d = meta._at(s, r + h, c0 + i, editing=True)
+                    old = meta.defs[d] | meta.defs[d + 1] << 8
+                    meta.defs[d:d + 2] = ((old & 0x3C00) | rows[h][i]).to_bytes(2, "little")   # no flips
+    assert nxt <= 512, nxt
+
+    def tiles(b):
+        assert len(b) == 231 * 32
+        b += bytes(b[0x0B * 32:0x0C * 32]) * (nxt - 231)   # tile $0B = plain panel (colour 4)
+        for rows, text in rects:
+            draw(b, 0, rows, text, fill=7, outline=8, shadow=True, bold=False, gap=0,
+                 align="center" if text in ("/", "Yes", "No") else "left",
+                 dx=3 if text == "Birthday" else 0)   # clear of the day digits
+
+    def defs(b):
+        b[:] = meta.defs
+    return {SHEET_TILES: tiles, SHEET_DEFS: defs}, raw
 
 
 # ---- title logo: BG1 4bpp tiles LZ LOGO_TILES (256), metatile defs LZ LOGO_DEFS (31: 0 blank, 1-30), one index
@@ -675,7 +725,7 @@ def edits(orig):
     """-> ({LZ source: block edit}, {file offset: raw bytes})"""
     lz, raw = {}, {}
     import paper
-    for screen in (title_logo, type_cards, menu, options, team_select, stadium, pitcher_select, game_panels, paper.edits):
+    for screen in (title_logo, type_cards, hero_sheet, menu, options, team_select, stadium, pitcher_select, game_panels, paper.edits):
         out = screen(orig)
         lz_edits, raw_edits = out if isinstance(out, tuple) else (out, {})
         for src, fn in lz_edits.items():
