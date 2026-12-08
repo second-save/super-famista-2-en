@@ -416,10 +416,65 @@ def mode_plates(b):
         draw(b, 0, rect, text, fill=1, outline=3, shadow=True, dy=1, dx=min(5, room - room // 2))
 
 
+# ---- in-game panels: BG3 2bpp font LZ $14:F69B (code = tile, n*16; glyph colour 1 = plane 0), text written by
+# bank $01 code into a buffer. Same engine as SF1 (tools/build_sf1.py edit_font / HOOKS), offsets differ.
+GAME_FONT = 0x0A769B
+ERA_R = 0x03        # blank spare tile: second half of "ERA" (tiles $E0+ get logo graphics in VRAM)
+# (file offset, original bytes, new bytes, why)
+GAME_CODE = [
+    # inning label "NN回オモテ/ウラ" ($01:BE3E) -> "TOP 1" / "BOT12": letters $D382-6, tens $D388 (0 = blank), ones $D38A
+    (0x00BE54, "8d82d3", "8d88d3", "inning tens digit -> $D388"),
+    (0x00BE5B, "8d84d3", "8d8ad3", "inning ones digit -> $D38A"),
+    (0x00BE5E, "a9ca8d86d3", "a9208d8cd3", "回 -> blank at $D38C"),
+    (0x00BE68, "a9988d88d3a9b68d8ad3a9a68d8cd3", "a9548d82d3a94f8d84d3a9508d86d3", "オモテ -> TOP"),
+    (0x00BE79, "a9968d88d3a9ba8d8ad3a9938d8cd3", "a9428d82d3a94f8d84d3a9548d86d3", "ウラ -> BOT"),
+    # pitcher panel ($01:C15A): 防 $D144, ERA digits $D146-$D14C, blank $D14E -> ERA in $D144/$D146, digits one right
+    (0x00C174, "9d46d1", "9d48d1", "ERA ones -> $D148"),
+    (0x00C179, "9d48d1", "9d4ad1", "ERA point -> $D14A"),
+    (0x00C181, "9d4ad1", "9d4cd1", "ERA tenths -> $D14C"),
+    (0x00C186, "9d4cd1", "9d4ed1", "ERA hundredths -> $D14E"),
+    (0x00C189, "a9209d4ed1", f"a9{ERA_R:02x}9d46d1", "blank at $D14E -> ERA right half at $D146"),
+]
+
+
+def game_font(b):
+    from namefont import render
+
+    def text_tiles(first, s, x0=0):
+        img = render(s, x0)
+        for k, t in enumerate(first):
+            b[t * 16:t * 16 + 16] = img[k * 16:k * 16 + 16]
+    text_tiles([0xCC], "HR")                 # 本 (home runs)
+    text_tiles([0x19, 0x1A], "RBI", 1)       # 打点
+    text_tiles([0xCB, ERA_R], "ERA", 1)      # 防
+    for t, ch in ((0x5D, "L"), (0x5E, "R"), (0x5F, "S")):   # 左 右 両: throws/bats
+        b[t * 16:t * 16 + 16] = b[ord(ch) * 16:ord(ch) * 16 + 16]
+
+
+# Pitcher list hand marks: 2bpp sheet LZ $1C:8000 (BG3, tile n at n*16): 左 = $B2/$B3, 右 = $B4/$B5 (top/bottom).
+LIST_SHEET = 0x0E0000
+
+
+def hand_marks(b):
+    import text
+    for t, ch in ((0xB2, "L"), (0xB4, "R")):
+        rows = [r | r >> 1 for r in text.glyph(ch)]   # bold, like the kanji strokes
+        b[t * 16:t * 16 + 32] = bytes(v for r in rows for v in (r, 0))
+
+
+def game_panels(orig):
+    raw = {}
+    for off, old, new, why in GAME_CODE:
+        old, new = bytes.fromhex(old), bytes.fromhex(new)
+        assert orig[off:off + len(old)] == old, f"{off:#x} ({why}): original bytes differ"
+        raw[off] = new
+    return {GAME_FONT: game_font, LIST_SHEET: hand_marks}, raw
+
+
 def edits(orig):
     """-> ({LZ source: block edit}, {file offset: raw bytes})"""
     lz, raw = {}, {}
-    for screen in (menu, options, team_select, stadium, pitcher_select):
+    for screen in (menu, options, team_select, stadium, pitcher_select, game_panels):
         out = screen(orig)
         lz_edits, raw_edits = out if isinstance(out, tuple) else (out, {})
         for src, fn in lz_edits.items():
