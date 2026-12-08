@@ -94,8 +94,13 @@ Not seen: IS CRUSHED (loss + big margin needs two forces; same selection code as
   ´/¨ (letter + key = marked letter, text.MARKED, glyphs at codes $BE-$144 in both font blocks). The password
   needs 162 symbols = 94 ASCII + 68 marked letters; tests/test_sf2_namegrid.py checks the round trip. Verified:
   hero "Ḱ" -> password EEMRhGG -> Load hero 1 restores it (same stats). Team name images: table $00:E8D5.
-- Still Japanese in hero mode: header plate きみがヒーロー!, type cards めざせ!エース!/4番!!, profile labels
-  (誕生日 利き腕 打席 好きな色, 月 日, 左/右, colour names), 問1-5, the 1P tag is fine.
+- DONE 2026-12-09 hero mode graphics: type cards (gfx.type_cards, Meta.own = private metatile copy), profile
+  labels Born/Throws/Bats/Color + MM/DD + quiz "Q" (gfx.profile_labels, chained after namegrid on block
+  0x0C5A1C), profile values as words in the hero font (asm prof1/prof2, data text.PROF_DATA $23:F000, hooks
+  $02:DC57/$02:DCE0) with a wider cursor on value rows ($03:ED2D -> prof_cursor, metasprite $00:FD00), stats
+  sheet pitcher + batter (gfx.hero_sheet: fresh tiles 231+, the game DMAs 512), replace list positions/SP/RP
+  (BG3 block 0x0770DD), signing banner "Welcome aboard!". The BG3 block loads at type select: test from a
+  state before it (work/sf2/p1/0005.mss).
 - THEN graphics text, as SF1: title logo, menu header + 6 panel labels (公式戦 きみがヒーロー! オールスター
   ドラフト パスワード), OPTIONS labels/values (block 0x0DF17D), team/stadium/pitcher select headers, 先/後,
   stadium names, hero type cards (めざせ!エース!/4番!!), basic-data kanji (誕生日 利き腕 打席 好きな色),
@@ -117,8 +122,9 @@ Not seen: IS CRUSHED (loss + big margin needs two forces; same selection code as
   NAMSPO. Data in bank $3F (build asserts LZ relocation stays below). Checked in the emulator on one result
   (SO CLOSE!/shout 3/comic 1); the other variants only in previews (scratchpad sprprev.py, comprev.py).
   Page shots: `work/sf2/eend` route (scratchpad papershot.sh: toend.route + dpforce) then scroll 200 frames.
-- NEXT: title logo "Super Famista 2", hero-mode graphics (see the list above), all-star, draft, password,
-  standings/results screens, team select bottom icons; then QA and release (sf2-v1.0, publish only on the
-  user's go).
+- DONE title logo (tools/make_logo_sf2.py -> games/sf2/logo.bin, tiling shared in tools/logo.py), umpire calls
+  PLAY BALL / CHANGE / GAME SET (tools/calls.py, shared with SF1).
+- NEXT: all-star, draft, password, standings/results screens, team select bottom icons, menu/mode picture
+  banners (DRAFT panel kanji, 1P vs 2P 楽勝/不敗); then QA and release (sf2-v1.0, publish only on the user's go).
 - Play sessions: work/sf2/m (menu/options), work/sf2/h (hero mode to question 4), work/sf2/en1 (pitcher select),
   work/sf2/sg (stadium -> pitcher select).
