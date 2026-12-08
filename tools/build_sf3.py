@@ -14,6 +14,8 @@ from namefont import render16, fits16
 import sf3_names
 sys.path.insert(0, str(ROOT / "games/sf3"))
 import editfont
+import gfx
+from lzcat import sites3
 
 ORIG = ROOT / "rom/Super Famista 3 (Japan).sfc"
 OUT = ROOT / "build/sf3_en.sfc"
@@ -49,6 +51,29 @@ def team_blocks(rom, orig, cursor):
     return cursor
 
 
+def relocate(rom, orig, src, fn, cursor, descs=()):
+    """Edit LZ block src with fn, write it at cursor and repoint every `$01:804F` immediate loader (lzcat.sites3) and
+    every `$03:A7ED` descriptor in descs (file offsets; +3 address, +5 bank)."""
+    data = bytearray(decompress(orig, src)[0])
+    fn(data)
+    packed = compress(bytes(data))
+    assert decompress(packed)[0] == bytes(data)
+    at, cursor = put(rom, cursor, packed)
+    loaders = [(lda, ldy) for lda, ldy, s, _ in sites3(orig) if s == src]
+    assert loaders or descs, f"no loader for {src:#x}"
+    for lda, ldy in loaders:
+        rom[lda + 1] = 0x80 | at >> 15
+        rom[ldy + 1:ldy + 3] = (0x8000 | at & 0x7FFF).to_bytes(2, "little")
+    for d in descs:
+        assert lorom_off(orig[d + 3] | orig[d + 4] << 8 | orig[d + 5] << 16) == src, f"descriptor {d:#x} is not {src:#x}"
+        pointer(rom, d + 3, at)
+    return cursor
+
+
+def lorom_off(addr):
+    return (addr >> 16 & 0x7F) << 15 | addr & 0x7FFF
+
+
 def edit_font(rom, orig):
     """Edit teams and scouting pool: English font over the kana codes, records re-coded (games/sf3/editfont.py).
     The block is loaded from a dozen places (tables and immediates), so it stays where it is: it must not grow."""
@@ -74,6 +99,8 @@ def build(identity=False):
         rom[0x7FD7] = 0x0B  # 2 MB
         cursor = team_blocks(rom, orig, FREE)
         edit_font(rom, orig)
+        for src, fn in gfx.edits(orig).items():
+            cursor = relocate(rom, orig, src, fn, cursor, gfx.DESCRIPTORS.get(src, ()))
     OUT.parent.mkdir(exist_ok=True)
     OUT.write_bytes(rom)
     return OUT

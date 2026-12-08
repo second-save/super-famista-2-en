@@ -10,11 +10,16 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 from famlz import decompress  # noqa: E402
 
-ENTRY = {b" ": b"\xa3\xc5\x04", b"2": b"\x7c\x8e\x04"}  # title byte $7FCB (" " SF1, "2" SF2) -> JSL target
+ENTRY = {b" ": b"\xa3\xc5\x04", b"2": b"\x7c\x8e\x04", b"T": b"\x4f\x80\x81"}  # title byte $7FCB -> JSL target
+# SF3 (title "SUPER FAMISTA 3") loads with 16-bit A: LDA #$00bb, LDY #addr in either order, then LDX #dest.
 
 
 def sites(rom):
-    """[(file offset of LDA, source file offset, dest)] for every loader call."""
+    """[(file offset of LDA, source file offset, dest)] for every loader call. SF3: (offset of the bank byte - 1,
+    ...): `rom[site + 1]` is always the bank byte, `rom[site + 3:site + 5]` the address only in the LDA-first form,
+    so SF3 callers that repoint use `sites3`."""
+    if rom[0x7FCB:0x7FCC] == b"T":
+        return [(lda, src, dest) for lda, _ldy, src, dest in sites3(rom)]
     out = []
     loader = re.compile(rb"\xa9(.)\xa0(..)\xa2(..)\x22" + re.escape(ENTRY[rom[0x7FCB:0x7FCC]]), re.S)
     for m in loader.finditer(rom):
@@ -23,6 +28,21 @@ def sites(rom):
             continue
         out.append((m.start(), (bank & 0x7F) << 15 | (addr & 0x7FFF), dest))
     return out
+
+
+def sites3(rom):
+    """SF3: [(offset of LDA #$00bb, offset of LDY #addr, source, dest)] for `LDA/LDY (any order), LDX, JSL`."""
+    jsl = re.escape(b"\x22" + ENTRY[b"T"])
+    out = []
+    for pat, lda_first in ((rb"\xa9(.)\x00\xa0(..)\xa2(..)" + jsl, True), (rb"\xa0(..)\xa9(.)\x00\xa2(..)" + jsl, False)):
+        for m in re.finditer(pat, rom, re.S):
+            bank, addr = (m[1][0], m[2]) if lda_first else (m[2][0], m[1])
+            addr = int.from_bytes(addr, "little")
+            if addr < 0x8000:
+                continue
+            lda, ldy = (m.start(), m.start() + 3) if lda_first else (m.start() + 3, m.start())
+            out.append((lda, ldy, (bank & 0x7F) << 15 | (addr & 0x7FFF), int.from_bytes(m[3], "little")))
+    return sorted(out)
 
 
 if __name__ == "__main__":

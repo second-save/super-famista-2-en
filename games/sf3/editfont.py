@@ -1,12 +1,12 @@
 """SF3 edit-team names in English: an 8x16 font over the kana codes $00-$9E of the edit font block (LZ $99:E90F,
 docs/re/sf3.md), and the 5-code names of games/sf3/edit_names.tsv. The rename grid shows codes $00-$9E in order,
 5 per row (45 left, 35 right), so CHARS is laid out in rows of 5."""
-import sys
 from pathlib import Path
 
+from sf2mod import load
+
 HERE = Path(__file__).parent
-sys.path.insert(0, str(HERE.parents[1] / "games/sf2"))
-from text import _bdf  # noqa: E402  (Spleen 8x16, shared with SF2)
+_bdf = load("text")._bdf   # Spleen 8x16, shared with SF2
 
 FONT_BLOCK = 0x0CE90F
 SPACE = 0xA0
