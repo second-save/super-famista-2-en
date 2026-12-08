@@ -33,7 +33,7 @@ case $scene in
   best3)       r="$M;$R;$A;$A" ;;
   tryname)     r="$T" ;;
   tryprofile)  r="$T;6 start;300 -" ;;
-  tryrun)      r="$T;6 start;300 -;$A;$A;$A;$A;$A;$A;$A;$A;$A;$A;$A;$A" ;;
+  tryrun)      r="$T;6 start;300 -;$A;$A;$A;$A;$A;$A;$A;$A;$A;$A;$A;$A;$A;$A" ;;
   trythrow)    r="$T;6 start;300 -;$A;$A;$A;$A;$A;$A;$A;$A;$A;$A;$A;$A;1800 -;$A" ;;
   rookies)     r="$M;$A;$D;$A" ;;
   league)      r="$M;$D;$A" ;;

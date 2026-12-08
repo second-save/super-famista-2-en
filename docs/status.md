@@ -210,5 +210,8 @@ Not seen: IS CRUSHED (loss + big margin needs two forces; same selection code as
   most ($85: 246, $84: 129) belong to Tryout / league / all-star screens not yet logged.
 - Plan for strings that must grow: move them to bank $BF (free 32 KB) via a wrapper in bank $87 per engine
   (`STA $88; STX $8C; PHY; LDX #$00BF; STX $8A; JMP body` with body $BACB / $BAF5 / $BA75), patch LDA + JSL.
+- String logging so far (STR=1 runs in work/sf4/scenes/*): tryout event table logs only 4 strings (its bubbles are
+  `$87:BA6A` word strings); leaguestand 1, allstar 0. The 246 bank-$85 / 129 bank-$84 BAC0 sites are still unplaced:
+  next, list callers per routine (static) and reach their screens (league menus, records, rookie list, tryout results).
 - NEXT: text engine strings (`$87:BAC0` 393 sites + BAEA + BA6A word strings): per-screen BG3 font sheets, decode by
   glyph, English font in each sheet, re-encode; then graphics text (menu labels, headers), Tryout mode, league.
