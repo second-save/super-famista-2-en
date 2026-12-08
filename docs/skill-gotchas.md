@@ -1,0 +1,1 @@
+- scripts/hooks/pre-commit: calls bare `python` and pytest, both missing on this Mac; use python3 + tools/check.py
