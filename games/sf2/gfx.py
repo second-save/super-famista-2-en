@@ -487,13 +487,30 @@ def scoreboard(b):
                     gfxtext._put(b, *at(left + x, 8 + y), 1)
 
 
+# Umpire banners (tools/umpire.py): BG3 block LZ $19:F629 at BG3 tile $100, tables $01:BC1B (1-5) / $01:C3D5 (1-3).
+# Slots = the tiles the Japanese banners use, minus the outfield grass tiles バッターアウト borrows.
+BANNER_TILES = 0x0CF629
+BANNERS = ((0x00BC1B, 1, "BALL"), (0x00BC1B, 2, "STRIKE"), (0x00BC1B, 3, "STRIKEOUT"), (0x00BC1B, 4, "BALL FOUR"),
+           (0x00BC1B, 5, "HIT BY PITCH"), (0x00C3D5, 1, "OUT"), (0x00C3D5, 2, "SAFE"), (0x00C3D5, 3, "FOUL"))
+GRASS = {0x8B, 0x8C, 0x94, 0x95}
+
+
+def banner_slots(orig):
+    used = {(orig[off + 72 * k + 2 * i] | orig[off + 72 * k + 2 * i + 1] << 8) & 0x3FF
+            for off, k, _ in BANNERS for i in range(36)}
+    return sorted(t - 0x100 for t in used if 0x100 <= t < 0x200 and t - 0x100 not in GRASS)
+
+
 def game_panels(orig):
-    raw = {}
+    import umpire
+    slots = banner_slots(orig)
+    raw = dict(umpire.tables(orig, BANNERS, slots))
     for off, old, new, why in GAME_CODE:
         old, new = bytes.fromhex(old), bytes.fromhex(new)
         assert orig[off:off + len(old)] == old, f"{off:#x} ({why}): original bytes differ"
         raw[off] = new
-    return {GAME_FONT: game_font, LIST_SHEET: hand_marks, SB_SHEET: scoreboard}, raw
+    return {GAME_FONT: game_font, LIST_SHEET: hand_marks, SB_SHEET: scoreboard,
+            BANNER_TILES: umpire.tile_edit(BANNERS, slots)}, raw
 
 
 def edits(orig):
