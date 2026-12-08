@@ -127,10 +127,38 @@ def menu(orig):
             erase(b, 0, bar, glyph=LABEL_GLYPH, bg=2, ymin=3, ymax=18)
         for bar, text, rect, dx in labels:
             draw(b, 0, rect, text, fill=1, outline=4, dx=dx, dy=1)
+        for cells, word, left in SIGNS:
+            sign(b, cells, word, left)
 
     def defs(b):
         b[:] = meta.defs
     return {MENU_TILES: tiles, MENU_DEFS: defs}
+
+
+# 1P vs 2P picture: two cheer signs 楽勝 / 不敗, 16x40 each (2 x 5 tiles of MENU_TILES), ink 4 on white 6 in rows
+# 1-32, x 0-12 (left sign) / 3-15 (right; the frame is on the other side). English: two stacked capitals.
+SIGNS = [([[0x2BA, 0x2BB], [0x2CA, 0x2CB], [0x2DE, 0x2DF], [0x2F2, 0x2F3], [0x307, 0x308]], "GO", 0),
+         ([[0x2BF, 0x2C0], [0x2D2, 0x2D3], [0x2E5, 0x2E6], [0x2F9, 0x2FA], [0x310, 0x311]], "#1", 3)]
+
+
+def sign(b, cells, word, left):
+    import gfxtext
+
+    def at(x, y):
+        return cells[y // 8][x // 8] * 32, x % 8, y % 8
+    for y in range(1, 33):
+        for x in range(left, left + 13):
+            if gfxtext._get(b, *at(x, y)) == 4:
+                gfxtext._put(b, *at(x, y), 6)
+    y0 = 1 + (32 - (10 * len(word) + 3 * (len(word) - 1))) // 2
+    for ch in word:
+        g = gfxtext.bdf()[ch][2:12]                                   # not bold: a bold G reads as 6
+        x0 = left + (13 - len(g[0])) // 2
+        for dy, row in enumerate(g):
+            for dx, c in enumerate(row):
+                if c == "#":
+                    gfxtext._put(b, *at(x0 + dx, y0 + dy), 4)
+        y0 += 13
 
 
 # ---- OPTIONS: labels on BG1 (tiles LZ 0x0DF17D, map = metatiles idx $1F:F59B, raw defs $1E:E0F5; glyph 7 with a
