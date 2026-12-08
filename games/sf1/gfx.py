@@ -48,6 +48,30 @@ def menu_tiles(b):
         erase(b, 0, [[t]], glyph=LABEL_GLYPH, bg=2, ymax=1)
     for rows, text in ((LEAGUE, "League"), (EXHIB, "Exhibition"), (ALLSTAR, "All-Star"), (DRAFT, "Draft")):
         draw(b, 0, rows, text, fill=1, outline=4, bold=False)  # bold "Exhibition" is 79 px > 72
+    _small_text(b, SIGN, "SIGNED", ink=1, paper=5, x0=0, w=48, top=4, ymin=1, ymax=13)
+
+
+# 入団決定 sign in the Draft picture: map cols 20-25, rows 17-18 (white 5, ink 1)
+SIGN = [_span(0x0E7B, 0x0E80), _span(0x0E8D, 0x0E92)]
+
+
+def _small_text(b, rows, text, ink, paper, x0, w, top, ymin, ymax):
+    """Erase ink in rect rows ymin..ymax-1 (to paper), then the name font's capitals centred in x0..x0+w."""
+    import namefont
+    pix = list(gfxtext._pixels(rows))
+    for px, py, t, x, y in pix:
+        if ymin <= py < ymax and gfxtext._get(b, t * 32, x, y) == ink:
+            gfxtext._put(b, t * 32, x, y, paper)
+    where = {(px, py): (t * 32, x, y) for px, py, t, x, y in pix}
+    width = sum(len(namefont.GLYPHS[c][0]) for c in text) + len(text) - 1
+    x = x0 + (w - width) // 2
+    for c in text:
+        g = namefont.GLYPHS[c]
+        for yy, row in enumerate(g[:6]):
+            for dx, p in enumerate(row):
+                if p == "#":
+                    gfxtext._put(b, *where[x + dx, top + yy], ink)
+        x += len(g[0]) + 1
 
 
 def _menu_cell(row, col):
@@ -539,9 +563,86 @@ def logo_index(rom):
     return [(LOGO_INDEX, b"".join((32 + pos).to_bytes(2, "little") for pos in range(32)))]
 
 
+# ---- League team select パスワード button (sprites, block PW_SPR: 16x16 sprites, tile n at n*32, 64x32 px).
+PW_SPR = 0x0950FA
+PW_ROWS = [_span(0x80, 0x87), _span(0x90, 0x97), _span(0x88, 0x8F), _span(0x98, 0x9F)]
+
+
+def password_button(b):
+    import namefont
+    pix = list(gfxtext._pixels(PW_ROWS))
+    for px, py, t, x, y in pix:
+        if 2 <= px < 62 and 2 <= py < 30 and gfxtext._get(b, t * 32, x, y) in (7, 9, 10, 11, 12, 14):
+            gfxtext._put(b, t * 32, x, y, 1)
+    # name-font capitals, emboldened and doubled in height (Spleen fills the whole 60 px)
+    ink, x = set(), 0
+    for c in "PASSWORD":
+        g = namefont.GLYPHS[c]
+        for y, row in enumerate(g[:6]):
+            for dx, p in enumerate(row):
+                if p == "#":
+                    ink |= {(x + dx + a, y * 2 + e) for a in (0, 1) for e in (0, 1)}
+        x += len(g[0]) + 2
+    w = max(px for px, _ in ink) + 1
+    ink = {(px + (64 - w) // 2, py + 10) for px, py in ink}
+    where = {(px, py): (t * 32, x, y) for px, py, t, x, y in pix}
+    for py in range(2, 30):  # the old text's outline cut into both borders (x 1 and 62)
+        gfxtext._put(b, *where[1, py], 13)
+        gfxtext._put(b, *where[62, py], 14)
+    for px, py in ink:
+        gfxtext._put(b, *where[px + 1, py + 1], 7)
+    for px, py in ink:
+        gfxtext._put(b, *where[px, py], 10)
+
+
+# ---- stadium select header 球場を選んで下さい (mode 4 BG1 8bpp, block STADIUM: tile n at n*64; map rows 2-3,
+# cols 7-27) over the FAMISTA pattern: nearest-pixel erase of 126 (text) / 120 (shadow).
+STADIUM = 0x0C9EA4
+STADIUM_HDR = [_span(0x020, 0x033), _span(0x038, 0x04B)]  # cols 7-26
+
+
+def stadium_header(b):
+    gfxtext.BPP = 8
+    try:
+        erase(b, 0, STADIUM_HDR, glyph=(126, 120), bg=None)
+        erase(b, 0, [[0x034]], glyph=(126, 120), bg=None)  # col 27, row 2
+        draw(b, 0, STADIUM_HDR, "Choose a stadium", fill=126, outline=120, bold=False, shadow=True)
+    finally:
+        gfxtext.BPP = 4
+
+
+# stadium names in the sprite box (block STADIUM_BOX, 16x16 sprites from a 16-tile-wide sheet: 64x80 px)
+STADIUM_BOX = 0x08B54E
+STADIUM_BOX_ROWS = [_span(t, t + 7) for t in (0x00, 0x10, 0x08, 0x18, 0x20, 0x30, 0x28, 0x38, 0x40, 0x50)]
+STADIUM_NAMES = [("DOME", 9, 15), ("MARINE", 10, 32), ("ROKKO", 11, 47)]  # text, colour, top row
+
+
+def stadium_names(b):
+    import namefont
+    pix = list(gfxtext._pixels(STADIUM_BOX_ROWS))
+    where = {(px, py): (t * 32, x, y) for px, py, t, x, y in pix}
+    for px, py, t, x, y in pix:
+        if 20 <= px < 58 and 12 <= py < 60 and gfxtext._get(b, t * 32, x, y) in (5, 9, 10, 11):
+            gfxtext._put(b, t * 32, x, y, 15)
+    for text, colour, top in STADIUM_NAMES:
+        ink, x = set(), 0
+        for c in text:
+            g = namefont.GLYPHS[c]
+            for yy in range(9):  # 6 rows stretched to 9
+                row = g[yy * 6 // 9]
+                ink |= {(x + dx, yy) for dx, p in enumerate(row) if p == "#"}
+            x += len(g[0]) + 1
+        x0 = 22 + (36 - x + 1) // 2
+        for px, py in ink:
+            gfxtext._put(b, *where[x0 + px + 1, top + py + 1], 5)
+        for px, py in ink:
+            gfxtext._put(b, *where[x0 + px, top + py], colour)
+
+
 EDITS = [(MENU_TILES, menu_tiles), (MENU_MAP, menu_map), (TEAM_TILES, team_tiles), (OVALS, ovals),
          (ALLSTAR_OVAL, allstar_oval), (LINEUP_TILES, lineup_tiles), (LINEUP_MAP, lineup_map),
          (DRAFT_SPR, draft_sprites), (HALL_TILES, hall_tiles), (HALL_META, hall_meta),
          (BANNER_TILES, banner_tiles), (CALLS, calls), (SCORE_PANEL, score_panel), (BENCH_TILES, bench_tiles),
-         (LOGO_TILES, logo_tiles), (LOGO_META, logo_meta)]
+         (LOGO_TILES, logo_tiles), (LOGO_META, logo_meta), (PW_SPR, password_button),
+         (STADIUM, stadium_header), (STADIUM_BOX, stadium_names)]
 ROM_EDITS = [banner_tables, bench_meta, logo_index]
