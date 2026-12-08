@@ -83,6 +83,19 @@ Not seen: IS CRUSHED (loss + big margin needs two forces; same selection code as
 - Recon (2026-12-08): docs/re/sf2.md. LZ same as SF1 (`$04:8E7C`). Roster 500 x 32 at 0x27E40
   (`tools/sf2_roster.py`). Names are 40x16 bitmaps per record filled by one routine (`$02:ED7C`): kanji images
   for real players, 8x16 kana font for joke teams.
-- Plan: names.tsv (486 names; kanji readings from the images + the stored reading tail), records tagged with
-  an English image id, one hook in `$02:ED7C` copies a pre-rendered image from expanded ROM. Then the graphics
-  text survey (menus, title, banners), as in SF1.
+- DONE names: games/sf2/names.tsv (486, kanji read off the images: the stored reading tails are stale), records
+  tagged (byte2 = k, byte3 = $E0|bank), hook `$02:ED86` -> games/sf2/asm/names.s copies a 40x16 image
+  (`namefont.render16`, two lines when too wide). `python3 -X utf8 tools/build_sf2.py` -> build/sf2_en.sfc.
+  Verified: pitcher select + in-game panel English. `check` rows in names.tsv = unsure readings.
+- DONE font text (hero mode きみがヒーロー!): games/sf2/text.py: Spleen ASCII over font codes $00-$BC
+  (block `$1D:CB79`, relocated), charmap byte = ASCII, games/sf2/strings.tsv (20) + questions.tsv (100, wrapped
+  22/23/23, answers 18; tests/test_sf2_text.py checks fits). Seen in game: headers, questions 1 and 3.
+- DONE name entry: games/sf2/namegrid.py (A-Z/digits page, a-z page via "ab"/"AB", END, DEL, SP; ゛/゜ blanked
+  and their table half zeroed). Names are font codes = ASCII glyphs, shown spaced like the kana were.
+- Still Japanese in hero mode: header plate きみがヒーロー!, type cards めざせ!エース!/4番!!, profile labels
+  (誕生日 利き腕 打席 好きな色, 月 日, 左/右, colour names), 問1-5, the 1P tag is fine.
+- THEN graphics text, as SF1: title logo, menu header + 6 panel labels (公式戦 きみがヒーロー! オールスター
+  ドラフト パスワード), OPTIONS labels/values (block 0x0DF17D), team/stadium/pitcher select headers, 先/後,
+  stadium names, hero type cards (めざせ!エース!/4番!!), basic-data kanji (誕生日 利き腕 打席 好きな色),
+  in-game 本/打点/防, banners (ストライク アウト チェンジ ...), then all-star, draft, password, results.
+- Play sessions: work/sf2/m (menu/options), work/sf2/h (hero mode to question 4), work/sf2/en1 (pitcher select).

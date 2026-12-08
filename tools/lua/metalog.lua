@@ -3,7 +3,9 @@
 --   emu.py ROM --script tools/lua/metalog.lua ...   -> log.txt lines "meta f<frame> idx=BB:AAAA defs=BB:AAAA add=XXXX x=XXXX"
 local mem = emu.memType.snesMemory
 local function rd(a) return emu.read(a, mem) end
-L.on_exec(0x04F38C, 0x04F38C, function()
+-- SF2: --var META_ENTRY=0x049764
+local at = META_ENTRY or 0x04F38C
+L.on_exec(at, at, function()
   local s = emu.getState()
   local d = s["cpu.d"]
   local function w(o) return rd(d + o) | rd(d + o + 1) << 8 end

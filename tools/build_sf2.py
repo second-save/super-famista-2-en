@@ -14,6 +14,7 @@ from namefont import render16, fits16
 from lzpatch import relocate, edit_block
 sys.path.insert(0, str(ROOT / "games/sf2"))
 import text
+import namegrid
 
 ORIG = ROOT / "rom/Super Famista 2 (Japan).sfc"
 OUT = ROOT / "build/sf2_en.sfc"
@@ -67,9 +68,14 @@ def build(identity=False):
             rom[at:at + 160] = render16(name)
             rom[off + 2:off + 12] = bytes((k, 0xE0 | bank)) + bytes(8)
         orig = bytes(rom[:0x100000])
-        relocate(rom, orig, text.FONT_BLOCK, edit_block(orig, text.FONT_BLOCK, text.font), FREE)
+        cursor = relocate(rom, orig, text.FONT_BLOCK, edit_block(orig, text.FONT_BLOCK, text.font), FREE)
         for off, new in text.edits(orig):
             rom[off:off + len(new)] = new
+        tiles, defs, table = namegrid.plan(orig)
+        cursor = relocate(rom, orig, namegrid.TILES, edit_block(orig, namegrid.TILES, namegrid.tile_edit(tiles)), cursor)
+        for off, entry in defs.items():
+            rom[off:off + 2] = entry.to_bytes(2, "little")
+        rom[namegrid.TABLE:namegrid.TABLE + len(table)] = table
         code = assemble()
         assert len(code) < 0x8000
         rom[CODE:CODE + len(code)] = code
