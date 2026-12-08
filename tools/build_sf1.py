@@ -22,6 +22,7 @@ GFX, CODE = 0x100000, 0x108000
 # (file offset, original bytes, new bytes, why)
 HOOKS = [
     (0x0005C5, "c2207afa", "22008021", "NMI tail: REP #$20/PLY/PLX -> nmi_hook (uploads queued name strips last)"),
+    (0x023EAE, "22a3c504", "5c108021", "font loader: JSL decompress -> JML fontfix (keeps live name strips)"),
     (0x0178E1, "a91d", "a92f", "draft list: 投 between throws and bats hands -> '/' (R/L)"),
     (0x017904, "a9f7", "a920", "draft list: 打 after the bats hand -> blank"),
     (0x017D02, "a905853eb76018", "220c80214c26fd", "$02:FD02 ROM-roster name loop -> site_rom; JMP $FD26"),

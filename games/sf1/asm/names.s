@@ -8,6 +8,7 @@
 POOL_FIRST = $61
 SLOTS      = 20
 GFX_BANK   = $20
+STRIPS     = GFX_BANK * $10000 + $8000   ; name strip 0, 40 bytes each
 ; work area $7E:7F00-$7FFF (unused by the game: docs/re/sf1.md). Low words, used with DB = $7E.
 LOCK       = $7F00            ; 1 while the main loop edits the queue
 COUNT      = $7F01            ; queued uploads
@@ -20,11 +21,12 @@ TSCR       = $7F0C            ; scratch: list base address
 TATTR      = $7F0E            ; list attribute byte for the current list draw
 QUEUE      = $7F10            ; 24 x (vram word addr, src addr, frame stamp) = 6 bytes each, to $7F9F
 QMAX       = 24
-QSTALE     = 4                ; drop entries queued more than this many frames ago (screen may have changed)
+QSTALE     = 8               ; drop entries queued more than this many frames ago (screen may have changed)
 KEYS       = $7FA0            ; 20 x 16-bit: bottom-row buffer address that owns the slot
 AGES       = $7FC8            ; 20 x 16-bit: last use
 CLOCK      = $7FF0
 TRET       = $7FF2            ; NMI tail: saved return address (3 bytes)
+IDS        = $7E00            ; 20 x 16-bit: name id each slot shows (for fontfix)
 FRAME      = $010C            ; the game's NMI counter (8-bit, bank 0)
 L7E        = $7E0000          ; add to a low word for a long address (NMI runs with DB = 0)
 
@@ -33,6 +35,7 @@ L7E        = $7E0000          ; add to a low word for a long address (NMI runs w
         jml     site_generic    ; $21:8004 (every 5-cell list loop; build/sites.inc)
         jml     site_panel      ; $21:8008
         jml     site_rom        ; $21:800C
+        jml     fontfix         ; $21:8010
 
 ; ---- NMI tail ($00:85C5, replaces REP #$20 / PLY / PLX): upload up to 6 queued strips after the game's own
 ; DMAs (main code pre-sets $2116 for those, and $2116 can't be read back, so going first would misdirect them).
@@ -67,7 +70,7 @@ nmi_hook:
         lda     $4304
         pha
         sep     #$20
-        ldx     #12             ; per-NMI budget: 12 x 40 bytes
+        ldx     #6              ; per-NMI budget: 6 x 40 bytes (12 overran vblank on the draft list)
 @next:  lda     f:L7E+COUNT
         beq     @done
         dec     a
@@ -201,6 +204,8 @@ draw_common:
         inc     a
         sta     a:CLOCK
         sta     a:AGES,x
+        lda     a:TID
+        sta     a:IDS,x
         txa                     ; slot*2 -> first tile = POOL_FIRST + slot*5
         lsr     a
         sta     a:TSLOT
@@ -457,6 +462,69 @@ site_rom:
         adc     #10
         tax
         sep     #$20
+        rtl
+
+; ---- $04:BEAE: the BG3 font loader's `JSL decompress / RTL`. Its callers DMA the buffer (DB:$C000) straight to
+; VRAM, over pool tiles whose strips were already uploaded (draft round 2 showed kana): write every slot's strip
+; into the buffer first. In: M = 8, X = 16, DB = buffer bank.
+.a8
+.i16
+fontfix:
+        jsl     $04C5A3
+        php
+        rep     #$30
+        phx
+        phy
+        ldx     #0              ; slot*2
+@slot:  lda     f:L7E+KEYS,x
+        beq     @next
+        phx
+        txa
+        lsr     a
+        sta     f:L7E+TSCR      ; slot
+        asl     a
+        asl     a
+        clc
+        adc     f:L7E+TSCR      ; slot*5
+        adc     #POOL_FIRST
+        asl     a
+        asl     a
+        asl     a
+        asl     a
+        tay                     ; buffer offset of the slot's first tile
+        lda     f:L7E+IDS,x
+        and     #$01FF
+        asl     a
+        asl     a
+        asl     a
+        sta     f:L7E+TSCR      ; id*8
+        asl     a
+        asl     a
+        clc
+        adc     f:L7E+TSCR      ; id*40
+        tax
+        sep     #$20
+        lda     #40
+        pha
+@byte:  lda     f:STRIPS,x
+        sta     a:$C000,y       ; low bitplane, as the NMI upload writes it
+        inx
+        iny
+        iny
+        lda     1,s
+        dec     a
+        sta     1,s
+        bne     @byte
+        pla
+        rep     #$20
+        plx
+@next:  inx
+        inx
+        cpx     #SLOTS*2
+        bne     @slot
+        ply
+        plx
+        plp
         rtl
 
 sites:
