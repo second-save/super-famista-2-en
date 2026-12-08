@@ -41,10 +41,16 @@ Working on **Super Famista 1** until its patch is playtestable (user: one game a
   route to frame N + more input), routes in work/play/d9/route.txt (draft -> game).
 - Map tricks: many screens build BG maps from 4x4 metatiles ($04:F38C: index list [$38], defs [$3C], +$36).
 
+- Done 2026-12-08 (later still): title logo, SIGNED sign, PASSWORD button, stadium select, OPTIONS (metatiles
+  $17:F123), All-Star mode (names via the three `$60`-counter loops, headers, 9 position plates with full-width
+  DMA frames at $00:D8F4.., roster tags P..RF re-mapped in metatiles $18:EF8E, BENCH ARMS / BENCH BATS plates,
+  "Choose a team"), at-bat result badges (block 0x0BF403), 票 blanked. Name engine WRAM moved to $7E:3800
+  (docs/re/sf1.md "WRAM for our code"). Tools: `tools/render_bg.py` (draw one BG layer from a ppudump),
+  `tools/find_frames.py` (shots with a colour in a rect), `tools/lua/execlog.lua`, `tools/lua/metalog.lua`.
+- Checked and left: scoreboard clock art (tiny, same in the original), password entry (digits only).
+
 ## Next (SF1)
-1. Graphics text left: lottery 当 marker, menu picture sign 入団決定, title logo (0x0F3DFD / 0x0F29CA),
-   OPTIONS screen, results / all-star screens, panel-block rows 12-15 green プレイボール/ゲームセット/チェンジ
-   (0x08AE43, unseen so far: find where it shows), team logos with kanji (keep: logos).
-2. Unvisited: all-star mode, WATCH, 2P, options, end-of-game results; site 0x148b9 ($C250) and the bank-5
-   variant at 0x2C223 (unknown screens).
+1. End-of-game results (WATCH session work/play/w1, 3-inning option did not stick), lottery 当 marker,
+   1P vs 2P, team logos with kanji (keep: logos).
+2. Unvisited sites: 0x148b9 ($C250) and the bank-5 variant at 0x2C223.
 3. Debug tool, full QA tour, BPS release.
