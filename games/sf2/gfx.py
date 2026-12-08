@@ -462,13 +462,38 @@ def hand_marks(b):
         b[t * 16:t * 16 + 32] = bytes(v for r in rows for v in (r, 0))
 
 
+# Scoreboard stat header: sprite sheet LZ $0F:E3F5 (4bpp, 16-wide), the box = 32x32 sprites at tiles SB_SPR (left to
+# right). Labels 打 安 打率 本 振 盗 併 失 on px rows 8-15, colour 1 on 6; (x0, x1) = each kanji's extent.
+SB_SHEET = 0x07E3F5
+SB_SPR = [0x00, 0x04, 0x08, 0x0C, 0x40, 0x44, 0x48, 0x4C]
+SB_LABELS = [((72, 80), "AB"), ((89, 96), "H"), ((112, 127), "AVG"), ((136, 142), "HR"), ((152, 160), "SO"),
+             ((168, 176), "SB"), ((184, 192), "DP"), ((200, 208), "E")]
+
+
+def scoreboard(b):
+    import gfxtext
+    from namefont import render, width
+
+    def at(x, y):
+        return (SB_SPR[x // 32] + (x % 32) // 8 + (y // 8) * 16) * 32, x % 8, y % 8
+    for y in range(8, 16):
+        for x in range(66, 214):
+            gfxtext._put(b, *at(x, y), 6)
+    for (x0, x1), s in SB_LABELS:
+        img, left = render(s), (x0 + x1 + 1 - width(s)) // 2
+        for y in range(8):
+            for x in range(width(s)):
+                if img[(x // 8) * 16 + y * 2] >> (7 - x % 8) & 1:
+                    gfxtext._put(b, *at(left + x, 8 + y), 1)
+
+
 def game_panels(orig):
     raw = {}
     for off, old, new, why in GAME_CODE:
         old, new = bytes.fromhex(old), bytes.fromhex(new)
         assert orig[off:off + len(old)] == old, f"{off:#x} ({why}): original bytes differ"
         raw[off] = new
-    return {GAME_FONT: game_font, LIST_SHEET: hand_marks}, raw
+    return {GAME_FONT: game_font, LIST_SHEET: hand_marks, SB_SHEET: scoreboard}, raw
 
 
 def edits(orig):
