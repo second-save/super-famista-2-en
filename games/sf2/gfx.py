@@ -671,7 +671,7 @@ def hero_sheet(orig):
 
     def defs(b):
         b[:] = meta.defs
-    return {SHEET_TILES: tiles, SHEET_DEFS: defs, ROLE_BLOCK: roles}, raw
+    return {SHEET_TILES: tiles, SHEET_DEFS: defs, ROLE_BLOCK: roles, WELCOME_TILES: welcome}, raw
 
 
 # ---- hero replace list: BG3 2bpp block ROLE_BLOCK (tile n at n*16; the profile values' block too). 16x16 position
@@ -696,6 +696,17 @@ def roles(b):
                 bit = 0x80 >> (x % 8)
                 b[o] = b[o] | bit if on else b[o] & ~bit
                 b[o + 1] &= ~bit
+
+
+# ---- hero signing picture: banner 入団おめでとう = BG1 tiles $0A-$17 over $19-$26 of LZ WELCOME_TILES (tile n at
+# n*32), ink 4 on 7.
+WELCOME_TILES = 0x0C372E
+
+
+def welcome(b):
+    rows = [list(range(0x0A, 0x18)), list(range(0x19, 0x27))]
+    erase(b, 0, rows, glyph=(4,), bg=7)
+    draw(b, 0, rows, "Welcome aboard!", fill=4, outline=7, bold=False)
 
 
 # ---- title logo: BG1 4bpp tiles LZ LOGO_TILES (256), metatile defs LZ LOGO_DEFS (31: 0 blank, 1-30), one index
