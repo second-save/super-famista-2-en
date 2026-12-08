@@ -671,7 +671,31 @@ def hero_sheet(orig):
 
     def defs(b):
         b[:] = meta.defs
-    return {SHEET_TILES: tiles, SHEET_DEFS: defs}, raw
+    return {SHEET_TILES: tiles, SHEET_DEFS: defs, ROLE_BLOCK: roles}, raw
+
+
+# ---- hero replace list: BG3 2bpp block ROLE_BLOCK (tile n at n*16; the profile values' block too). 16x16 position
+# glyphs (tiles t, t+1 over t+2, t+3) 控 投 捕 一 二 三 遊 左 中 右 at $60 + 4k ($88 = DH, already Latin); 32x16
+# roles 先発 / リリーフ (tiles t..t+3 over t+4..t+7) at $8C / $94. Ink 1 on 0.
+ROLE_BLOCK = 0x0770DD
+ROLE_GLYPHS = [(0x60 + 4 * k, 2, s) for k, s in enumerate(["BN", "P", "C", "1B", "2B", "3B", "SS", "LF", "CF", "RF"])]
+ROLE_GLYPHS += [(0x8C, 4, "SP"), (0x94, 4, "RP")]
+
+
+def roles(b):
+    for t0, w, text in ROLE_GLYPHS:
+        from text import glyph   # Spleen 8x16, as the hero font (text_mask's R reads as A at this size)
+        m = ["".join(f"{glyph(c)[y]:08b}" for c in text).replace("0", ".").replace("1", "#") for y in range(16)]
+        mw, mh = len(m[0]), len(m)
+        assert mw <= w * 8, text
+        x0, y0 = (w * 8 - mw) // 2, 0
+        for y in range(16):
+            for x in range(w * 8):
+                on = 0 <= y - y0 < mh and 0 <= x - x0 < mw and m[y - y0][x - x0] == "#"
+                o = (t0 + (y // 8) * w + x // 8) * 16 + (y % 8) * 2
+                bit = 0x80 >> (x % 8)
+                b[o] = b[o] | bit if on else b[o] & ~bit
+                b[o + 1] &= ~bit
 
 
 # ---- title logo: BG1 4bpp tiles LZ LOGO_TILES (256), metatile defs LZ LOGO_DEFS (31: 0 blank, 1-30), one index
