@@ -16,8 +16,8 @@ The patches hold no game data: you need your own copy of each Japanese cartridge
 
 | Game | Status |
 |---|---|
-| Super Famista (1992) | **v1.0** ([Releases](../../releases)) |
-| Super Famista 2 (1993) | next |
+| Super Famista (1992) | **v1.0** ([second-save/super-famista-en](https://github.com/second-save/super-famista-en/releases)) |
+| Super Famista 2 (1993) | **v1.0** ([second-save/super-famista-2-en](https://github.com/second-save/super-famista-2-en/releases)) |
 | Super Famista 3 (1994) | not started |
 | Super Famista 4 (1995) | not started |
 | Super Famista 5 (1996) | not started |
@@ -39,8 +39,8 @@ not played with a second controller.
 
 ## Patching
 
-Download `Super_Famista_EN_v1.0.zip` from [Releases](../../releases) and apply the BPS patch with Flips,
-beat or [RomPatcher.js](https://www.marcrobledo.com/RomPatcher.js/) to:
+Download `Super_Famista_EN_v1.0.zip` from [super-famista-en releases](https://github.com/second-save/super-famista-en/releases)
+and apply the BPS patch with Flips, beat or [RomPatcher.js](https://www.marcrobledo.com/RomPatcher.js/) to:
 
 | File | Size | CRC32 | SHA-1 |
 |---|---|---|---|
@@ -49,6 +49,38 @@ beat or [RomPatcher.js](https://www.marcrobledo.com/RomPatcher.js/) to:
 Patched ROM (2 MB): CRC32 `45639C89`, SHA-1 `b4a35dfb67aefc0ceade746bc465c81bc7198ef3`.
 
 Tested in Mesen 2. Start from a cold boot: savestates made with the Japanese ROM keep its old graphics.
+
+## Super Famista 2
+
+| | |
+|---|---|
+| ![Title](docs/media/sf2/title.png) | ![Menu](docs/media/sf2/menu.png) |
+| ![Hero type](docs/media/sf2/herotype.png) | ![Hero quiz](docs/media/sf2/heroquiz.png) |
+| ![Hero stats](docs/media/sf2/herostats.png) | ![Batting order](docs/media/sf2/lineup.png) |
+| ![All-Star fan vote](docs/media/sf2/allstarvote.png) | ![Draft](docs/media/sf2/draft.png) |
+| ![Draft lottery](docs/media/sf2/lottery.png) | ![Post-game newspaper](docs/media/sf2/news.png) |
+
+| Part | Status |
+|---|---|
+| Player names (all) | English, full Hepburn surnames, variable-width font |
+| Title logo, menus, modes, options, team and stadium select, pitcher select, batting order, password screen | English (graphics redrawn) |
+| Hero mode: type cards, name entry (Latin keyboard), profile, personality quiz (100 questions), stats sheet | English |
+| All-Star and Draft modes | English |
+| In-game panels, umpire calls, substitutions, scoreboards (every stadium) | English |
+| Post-game newspaper (headlines, comics, captions, quotes, box score) | English |
+| Team logos | Original (the real teams' logos) |
+
+Known issues: 1P vs 2P uses the same screens as 1P vs COM but was not played with a second controller. The DRAFT
+picture on the menu keeps its small slanted banner. Hero passwords from the Japanese game don't carry over.
+
+Download `Super_Famista_2_EN_v1.0.zip` from
+[super-famista-2-en releases](https://github.com/second-save/super-famista-2-en/releases) and apply it to:
+
+| File | Size | CRC32 | SHA-1 |
+|---|---|---|---|
+| Super Famista 2 (Japan).sfc (no header) | 1,048,576 | C4DFD188 | 2b87bcb40002e49d53c2b3b351776cc6673a1e14 |
+
+Patched ROM (2 MB): CRC32 `FA00DE9B`, SHA-1 `73fd5e614db84ddd6d0feec290494995cbd1a12b`.
 
 ## Building
 
@@ -60,12 +92,14 @@ python3 -X utf8 tools/build_sf1.py          # build/sf1_en.sfc
 python3 -X utf8 tools/check.py              # tests
 python3 -X utf8 tools/release.py sf1 1.0    # dist/sf1/Super_Famista_EN_v1.0.{bps,zip}
 tools/debug/sf1_scene.sh all work/scenes    # cold boot to every scene in Mesen (tools/mesen)
+python3 -X utf8 tools/build_sf2.py          # build/sf2_en.sfc (release: tools/release.py sf2 1.0)
+tools/debug/sf2_scene.sh all work/scenes2   # SF2 scenes
 ```
 
 ## Credits
 
 Translation and hacking by [second-save](https://github.com/second-save), made with the help of an AI
-assistant (Claude) and checked in the emulator screen by screen. Super Famista © 1986 1992 Namco.
+assistant (Claude) and checked in the emulator screen by screen. Super Famista © 1986 1992 Namco, Super Famista 2 © 1986 1993 Namco.
 
 This is an unofficial fan work. No ROMs are included; please don't share patched ROMs.
 
