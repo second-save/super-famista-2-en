@@ -33,7 +33,7 @@ HOOKS = [
     (0x02549B, "a9988d88c3a9b68d8ac3a9a68d8cc3", "a9548d82c3a94f8d84c3a9508d86c3", "オモテ -> TOP"),
     (0x0257BD, "a920", "a9c5", "pitcher ERA: blank before 防 -> tile $C5 (ERA left)"),
     (0x0257C2, "a9cb", "a9c6", "pitcher ERA: 防 -> tile $C6 (ERA right)"),
-    (0x025824, "a9cc", "a9c7", "batter: 本 (home runs) -> tile $C7 (HR)"),
+    (0x023EA6, "a917a022e8", "a922a00080", "BG3 font loader: LZ source $17:E822 -> edited copy at $22:8000"),
     (0x0254AC, "a9968d88c3a9ba8d8ac3a9938d8cc3", "a9428d82c3a94f8d84c3a9548d86c3", "ウラ -> BOT"),
 ]
 
@@ -54,6 +54,32 @@ TABLES = [
     (0x265AE, 48, cells("", "CANCEL", "PINCH", "HITTER", "PINCH", "RUNNER"),
      "$04:E5AE substitution menu, batting: CANCEL / だいだ / だいそう"),
 ]
+
+
+FONT_OLD, FONT_NEW = 0x0BE822, 0x110000  # BG3 font LZ block ($17:E822) -> bank $22
+
+
+def edit_font(rom):
+    """BG3 font (tile n at n*16, 2bpp): kanji labels -> English, recompressed for bank $22."""
+    from famlz import compress, decompress
+    f = bytearray(decompress(rom, FONT_OLD)[0])
+
+    def tile(n, data16):
+        f[n * 16:n * 16 + 16] = data16
+
+    def text_tile(n, s, x0=0):
+        lo = render(s, x0)[0:16:2] if len(s) else bytes(8)  # first tile's 8 rows, bitplane 0
+        tile(n, bytes(b for r in lo for b in (r, 0)))
+
+    for n, ch in ((0xD5, "L"), (0xD6, "R"), (0xD7, "S")):  # 左 右 両: bats/throws
+        tile(n, f[ord(ch) * 16:ord(ch) * 16 + 16])
+    text_tile(0xCC, "HR")                                  # 本 (home runs)
+    era = render("ERA", 1)                                 # 防 before the ERA -> 2 tiles $C5/$C6
+    tile(0xC5, bytes(b for r in era[0:16:2] for b in (r, 0)))
+    tile(0xC6, bytes(b for r in era[16:32:2] for b in (r, 0)))
+    out = compress(bytes(f))
+    assert decompress(out)[0] == bytes(f)
+    return out
 
 
 def lo_rom(off):
@@ -94,13 +120,8 @@ def build(identity=False):
             rom[GFX + i * 40:GFX + i * 40 + 40] = strip
             off = REC_BASE + i * REC_SIZE
             rom[off:off + 10] = bytes((i & 0xFF, 0x80 | i >> 8)) + bytes(8)
-        # strip 504: in-game panel label tiles $C5-$C9 = "ERA" (2 tiles), "HR", original ゜ and ● low planes
-        era = render("ERA", 1)[0::2][:16]
-        hr = render("HR")[0::2][:8]
-        keep = bytes.fromhex("0000000007050700") + bytes.fromhex("0070f8f8f8700000")
-        labels = era + hr + keep
-        assert len(labels) == 40
-        rom[GFX + 504 * 40:GFX + 505 * 40] = labels
+        font = edit_font(rom)
+        rom[FONT_NEW:FONT_NEW + len(font)] = font
         code = assemble()
         assert len(code) < 0x8000
         rom[CODE:CODE + len(code)] = code

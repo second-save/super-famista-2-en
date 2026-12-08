@@ -8,7 +8,6 @@
 POOL_FIRST = $61
 SLOTS      = 20
 GFX_BANK   = $20
-LABELS     = 504              ; strip after the 504 names: in-game panel label tiles (build_sf1.py)
 ; work area $7E:7F00-$7FFF (unused by the game: docs/re/sf1.md). Low words, used with DB = $7E.
 LOCK       = $7F00            ; 1 while the main loop edits the queue
 COUNT      = $7F01            ; queued uploads
@@ -423,22 +422,6 @@ site_panel:
         ply
         sep     #$20
         jsl     draw_name
-        ; panel label tiles $C5-$C9 (ERA left/right, HR, then the original ゜ and ● low planes): strip id LABELS
-        phb
-        pea     $7E7E
-        plb
-        plb
-        lda     #1
-        sta     a:LOCK
-        rep     #$20
-        lda     #$4000+$C5*8
-        sta     a:TTILE
-        lda     #$8000+LABELS*40
-        sta     a:TID
-        jsr     enqueue
-        sep     #$20
-        stz     a:LOCK
-        plb
         rep     #$20
         ply
         plx

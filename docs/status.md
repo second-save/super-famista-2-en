@@ -14,13 +14,16 @@ Working on **Super Famista 1** until its patch is playtestable (user: one game a
   Gotchas found: main code pre-sets $2116 and channel 0 for the NMI DMA (upload last, save $4300-$4307);
   `abs,y` with Y >= $C000 and base $FFxx carries into bank $7F.
 
+- Done since: inning label "TOP 1"/"BOT 1" (code immediates), panel "ERA"/"HR", substitution menu tables
+  ($04:E57E/$E5AE: PINCH HITTER etc., `TABLES` in build_sf1.py), bench-list hook ($04:E7E5).
+- BG3 font = LZ block 0x0BE822 (tile n at n*16), loaded once by 0x23EA6; build edits it (`edit_font`:
+  $D5-$D7 左右両 -> L R S, $CC 本 -> HR, $C5/$C6 -> ERA), recompresses to $22:8000 and repoints the loader.
+
 ## Next (SF1)
-1. In-game labels on pool tiles must move to ASCII: inning "NN回オモテ/ウラ" built in code at $04:D491
-   (patch immediates/STA operands -> "TOP 1"/"BOT 1"; ASCII tiles $20-$5F in-game, uppercase only).
-   "ホ" (HR) in the batter line and other table-driven labels: find their writers (watch the $7E:C000 buffer).
-   `tools/codetext.py` lists code-built labels (only a few in SF1).
-2. Remaining name readers: substitution menu, draft, all-star, end-of-game results, WATCH/2P. Unhooked readers
-   show a stray red tile ($E0) above a 1-glyph name: easy to spot.
+1. Remaining name readers: draft, all-star, end-of-game results, WATCH/2P, fielding-side relief/defense lists
+   (`a9 05 85 3e bd 00 00` is the usual loop head: grep for it). Unhooked readers show a stray red tile ($E0)
+   above a 1-glyph name. Bench header 代打 etc. are graphics.
+2. Other kana still in the font range on some screens: watch for table-driven text like the substitution menu.
 3. Graphics text survey + redraws via `tools/famlz.py` (title logo, main/mode menus, OPTIONS, banners
    ストライク/ボール/プレイボール, team-select, result screens). Settle mode names in glossary.md.
 4. Debug tool, full QA tour, BPS release.
