@@ -96,13 +96,16 @@ def build(identity=False):
             rom[off + 2:off + 12] = bytes((k, 0xE0 | bank)) + bytes(8)
         orig = bytes(rom[:0x100000])
         cursor = relocate(rom, orig, text.FONT_BLOCK, edit_block(orig, text.FONT_BLOCK, text.font), FREE)
+        cursor = relocate(rom, orig, text.FONT_BLOCK2,
+                          edit_block(orig, text.FONT_BLOCK2, lambda b: text.font(b, 0x100)), cursor)
         for off, new in text.edits(orig):
             rom[off:off + len(new)] = new
-        tiles, defs, table = namegrid.plan(orig)
+        tiles, defs, tables = namegrid.plan(orig)
         cursor = relocate(rom, orig, namegrid.TILES, edit_block(orig, namegrid.TILES, namegrid.tile_edit(tiles)), cursor)
         for off, entry in defs.items():
             rom[off:off + 2] = entry.to_bytes(2, "little")
-        rom[namegrid.TABLE:namegrid.TABLE + len(table)] = table
+        for off, data in tables.items():
+            rom[off:off + len(data)] = data
         cursor = team_blocks(rom, ORIG.read_bytes(), en, cursor)  # orig above already has the tagged records
         code = assemble()
         assert len(code) < 0x8000

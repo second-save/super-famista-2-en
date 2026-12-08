@@ -44,4 +44,7 @@ LoROM, 1 MB, no header. Not a byte copy of SF1's code: same ideas, different add
   3 x 18 chars, then 37 score bytes. Picked by `$02:D863`: record = question no. ($54) * 20 + random 0-19.
   Drawn by `$02:DB67` (question, map $D1CC) and `$02:DBB8` (answers, map $D396).
 - Hero name: 5 char bytes at +$50 of the hero struct, drawn by `$02:E4E0`. Name-entry grid = BG1 picture (4bpp
-  tiles $12-$81) + a position -> char table (not found yet).
+  tiles $12-$81) + tables by grid index (games/sf2/namegrid.py docstring): $04:F87C code typed (゛ = index|$80,
+  ゜ = index|$100, handlers $02:C977 / $02:C947), $04:EE18 name byte, $04:EF98 password value, $04:F118 value ->
+  code. Hero password: +$55..+$5B, 7 values 0-161 (bit fields + 4-bit checksum over the name bytes), encoded at
+  `$02:E3D9`, decoded at `$02:FCE2`; the load screen types 5 name chars then 7 password chars.

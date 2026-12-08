@@ -90,8 +90,10 @@ Not seen: IS CRUSHED (loss + big margin needs two forces; same selection code as
 - DONE font text (hero mode きみがヒーロー!): games/sf2/text.py: Spleen ASCII over font codes $00-$BC
   (block `$1D:CB79`, relocated), charmap byte = ASCII, games/sf2/strings.tsv (20) + questions.tsv (100, wrapped
   22/23/23, answers 18; tests/test_sf2_text.py checks fits). Seen in game: headers, questions 1 and 3.
-- DONE name entry: games/sf2/namegrid.py (A-Z/digits page, a-z page via "ab"/"AB", END, DEL, SP; ゛/゜ blanked
-  and their table half zeroed). Names are font codes = ASCII glyphs, shown spaced like the kana were.
+- DONE name entry + hero password: games/sf2/namegrid.py. Two pages hold all 94 printable ASCII; ゛/゜ keys are
+  ´/¨ (letter + key = marked letter, text.MARKED, glyphs at codes $BE-$144 in both font blocks). The password
+  needs 162 symbols = 94 ASCII + 68 marked letters; tests/test_sf2_namegrid.py checks the round trip. Verified:
+  hero "Ḱ" -> password EEMRhGG -> Load hero 1 restores it (same stats). Team name images: table $00:E8D5.
 - Still Japanese in hero mode: header plate きみがヒーロー!, type cards めざせ!エース!/4番!!, profile labels
   (誕生日 利き腕 打席 好きな色, 月 日, 左/右, colour names), 問1-5, the 1P tag is fine.
 - THEN graphics text, as SF1: title logo, menu header + 6 panel labels (公式戦 きみがヒーロー! オールスター
