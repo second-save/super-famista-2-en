@@ -42,6 +42,16 @@ class Meta:
         return [[self.get(s, r, c) for c in range(c0, c1 + 1)] for r in range(r0, r1 + 1)]
 
 
+def retitle(meta, s, row, clear, rect, pool):
+    """A 2-row header: cells of cols clear=(a, b) on rows row/row+1 -> blank, then rect=(c0, c1) gets tiles
+    from pool (row-major). Returns the rect's entries for draw()."""
+    tiles = list(pool)
+    for h in (0, 1):
+        for c in range(clear[0], clear[1] + 1):
+            meta.set(s, row + h, c, tiles.pop(0) if rect[0] <= c <= rect[1] else 0)
+    return meta.rect(s, row, rect[0], row + 1, rect[1])
+
+
 def copy_tile(b, dst, src):
     b[dst * 32:dst * 32 + 32] = b[src * 32:src * 32 + 32]
 
@@ -188,10 +198,98 @@ def options(orig):
     return {OPT_TILES: tiles, OPT_SPR: sprites}, {OPT_DEFS: bytes(meta.defs)}
 
 
+# ---- team select: BG1 tiles LZ $13:C564, map = metatiles idx $1F:EC9B, defs LZ $1E:D62B. Header チームを選んで
+# 下さい。 = rows 1-2, cols 6-26 (tiles $04-$15, $1B-$2E; glyph 1, shadow 15 on 0), between the 1P and COM tags.
+TEAM_TILES, TEAM_DEFS, TEAM_IDX = 0x09C564, 0x0F562B, 0x0FEC9B
+
+
+def team_select(orig):
+    meta = Meta(orig, (TEAM_IDX,), bytearray(decompress(orig, TEAM_DEFS)[0]))
+    pool = span(0x04, 0x15) + span(0x1B, 0x2E)
+    rect = retitle(meta, 0, 1, (6, 26), (10, 22), pool)
+
+    def tiles(b):
+        for t in pool:
+            erase(b, 0, [[t]], glyph=(1, 15), bg=0)
+        draw(b, 0, rect, "TEAM SELECT", fill=1, outline=15, shadow=True)
+
+    def defs(b):
+        b[:] = meta.defs
+    return {TEAM_TILES: tiles, TEAM_DEFS: defs, TEAM_SPR: plates, TEAM_CAPTIONS: captions}
+
+
+# 先 / 後 plates (bat first / second): 32x16 sprites in LZ $0E:BBCB (tile t at t*32; glyph 11 shaded 12 and
+# stripes 10 on 9, border rows/cols kept).
+TEAM_SPR = 0x073BCB
+PLATES = [([0x24, 0x26], "AWAY"), ([0x28, 0x2A], "HOME")]
+
+
+# Team captions beside the chosen team: BG3 2bpp block LZ $1A:8CC0, caption k = tiles 12k.. (6 top, 6 bottom),
+# 48x16, fill 3 outlined 1 on 0. Name font capitals, doubled in height, or two plain lines.
+TEAM_CAPTIONS = 0x0D0CC0
+CAPTIONS = ["ALL/PACIFIC", "ALL/CENTRAL", "DRAGONS", "CARP", "SWALLOWS", "BUFFALOES", "GIANTS", "BAYSTARS",
+            "MARINES", "BLUE WAVE", "LIONS", "FIGHTERS", "TIGERS", "HAWKS", "NAMCO/STARS",
+            "RUNNERS",   # アッシーズ: the speed team (足)
+            "SLUGGERS",  # カットバス: the hitting team (かっとばす)
+            "MISFITS"]   # ヤクタターズ: uneven abilities (役立たず)
+
+
+def caption_px(text, w=48, h=16):
+    import namefont
+    px = [[0] * w for _ in range(h)]
+
+    def line(s, top, scale):
+        width = sum(len(namefont.GLYPHS[c][0]) for c in s) + len(s) - 1
+        assert width + 2 <= w, (text, s, width)
+        x = (w - width) // 2
+        for c in s:
+            g = namefont.GLYPHS[c]
+            for y, row in enumerate(g[:6]):
+                for dx, p in enumerate(row):
+                    if p == "#":
+                        for k in range(scale):
+                            px[top + y * scale + k][x + dx] = 3
+            x += len(g[0]) + 1
+    if "/" in text:
+        a, b = text.split("/")
+        line(a, 1, 1)
+        line(b, 9, 1)
+    else:
+        line(text, 2, 2)
+    for y in range(h):
+        for x in range(w):
+            if px[y][x] == 0 and any(0 <= y + j < h and 0 <= x + i < w and px[y + j][x + i] == 3
+                                     for j in (-1, 0, 1) for i in (-1, 0, 1)):
+                px[y][x] = 1
+    return px
+
+
+def captions(b):
+    for k, text in enumerate(CAPTIONS):
+        px = caption_px(text)
+        for h in (0, 1):
+            for c in range(6):
+                o = (12 * k + h * 6 + c) * 16
+                for y in range(8):
+                    row = px[h * 8 + y][c * 8:c * 8 + 8]
+                    b[o + 2 * y] = sum((v & 1) << (7 - x) for x, v in enumerate(row))
+                    b[o + 2 * y + 1] = sum((v >> 1) << (7 - x) for x, v in enumerate(row))
+
+
+def plates(b):
+    import gfxtext
+    for spr, text in PLATES:
+        rows = sprite_rows(spr)
+        for px, py, t, x, y in gfxtext._pixels(rows):
+            if 2 <= px <= 29 and 2 <= py <= 13 and gfxtext._get(b, t * 32, x, y) in (10, 11, 12):
+                gfxtext._put(b, t * 32, x, y, 9)
+        small_text(b, 0, rows, text, ink=12, top=5)
+
+
 def edits(orig):
     """-> ({LZ source: block edit}, {file offset: raw bytes})"""
     lz, raw = {}, {}
-    for screen in (menu, options):
+    for screen in (menu, options, team_select):
         out = screen(orig)
         lz_edits, raw_edits = out if isinstance(out, tuple) else (out, {})
         for src, fn in lz_edits.items():
