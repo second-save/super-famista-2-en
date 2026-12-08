@@ -359,6 +359,41 @@ def stadium(orig):
         {STAD_DEFS: bytes(meta.defs)}
 
 
+# ---- all-star team select: mode 4, BG1 8bpp tiles LZ AS_TILES (tile n at n*64), metatile defs LZ AS_DEFS, index
+# lists AS_IDX (left / right 32x32 maps). Header チームを選んで下さい。 = screen 0 rows 4-5, cols 6-25 (glyph 113,
+# shadow 114 over the namco pattern).
+AS_TILES, AS_DEFS, AS_IDX = 0x0AC165, 0x0DDFE0, (0x0FE138, 0x0FE1B8)
+
+
+def allstar_header(orig):
+    meta = Meta(orig, AS_IDX, bytearray(decompress(orig, AS_DEFS)[0]))
+    r0, r1, c0, c1 = 4, 5, 6, 26   # 。 in col 26
+    head = {meta.get(0, r, c) & 0x3FF for r in (r0, r1) for c in range(c0, c1 + 1)}
+    rest = {meta.get(s, r, c) & 0x3FF for s in (0, 1) for r in range(32) for c in range(32)
+            if not (s == 0 and r0 <= r <= r1 and c0 <= c <= c1)}
+    pool = sorted(head - rest)
+    raw = dict(meta.own(0, r, c) for r in (r0, r1) for c in range(c0, c1 + 1))
+    n = len(decompress(orig, AS_TILES)[0]) // 64
+    rect, copies = own_rect(meta, 0, r0, r1, c0, c1, pool, range(n, 512))   # the game DMAs 512 tiles
+
+    def tiles(b):
+        if copies:
+            b += bytes(64 * (max(new for new, _ in copies) + 1 - n))
+        gfxtext.BPP = 8
+        try:
+            for new, old in copies:
+                b[new * 64:new * 64 + 64] = b[old * 64:old * 64 + 64]
+            for t in pool + [new for new, _ in copies]:
+                erase(b, 0, [[t]], glyph=(113, 114), bg=None)
+            draw(b, 0, rect, "TEAM SELECT", fill=113, outline=114, shadow=True)
+        finally:
+            gfxtext.BPP = 4
+
+    def defs(b):
+        b[:] = meta.defs
+    return {AS_TILES: tiles, AS_DEFS: defs}, raw
+
+
 # Stadium info panels: OBJ tiles $000-$0FF = LZ $0E:C680, $100-$1FF = LZ $0E:D015. Panel k = 7x6 16x16 sprites,
 # sheet sprite 42k + j (8 sprites per sheet row). The name: pixel rows 10-22, one colour on 13, no outline.
 STAD_SPR = (0x074680, 0x075015)
@@ -407,7 +442,8 @@ def pitcher_select(orig):
 
     def defs(b):
         b[:] = meta.defs
-    return {PITCH_TILES: tiles, PITCH_DEFS: defs, PLATE_SPR: mode_plates}
+    return {PITCH_TILES: tiles, PITCH_DEFS: defs, PLATE_SPR: mode_plates,
+            ALLSTAR_PLATE: lambda b: _plate(b, 0, "ALL-STAR", y0=9, x1=85)}   # kana from px row 9; frame x 86+
 
 
 # ---- mode plates (top of several screens): LZ $0E:9A41, four 4-tile-row plates (tile 64p + 16r + c, 16 wide);
@@ -416,16 +452,22 @@ PLATE_SPR = 0x071A41
 MODE_PLATES = {0: "LEAGUE", 1: "HERO MODE", 3: "DRAFT"}   # 2 = OPTIONS, already English
 
 
+ALLSTAR_PLATE = 0x07E711   # オールスター: one plate, same format (p = 0)
+
+
+def _plate(b, p, text, y0=10, x1=92):
+    area = [[64 * p + 16 * r + c for c in range(2, 15)] for r in range(4)]
+    for px, py, t, x, y in gfxtext._pixels(area):
+        if y0 <= py <= 25 and 20 <= px <= x1 and gfxtext._get(b, t * 32, x, y) in (1, 3, 5):
+            gfxtext._put(b, t * 32, x, y, 4)
+    rect = [[64 * p + 16 * r + c for c in range(3, 13)] for r in range(1, 4)]
+    room = 80 - len(text_mask(text)[0]) - 2   # the plate's centre is 5 px right of the rect's
+    draw(b, 0, rect, text, fill=1, outline=3, shadow=True, dy=1, dx=min(5, room - room // 2))
+
+
 def mode_plates(b):
-    import gfxtext
     for p, text in MODE_PLATES.items():
-        area = [[64 * p + 16 * r + c for c in range(2, 15)] for r in range(4)]
-        for px, py, t, x, y in gfxtext._pixels(area):
-            if 10 <= py <= 25 and 20 <= px <= 92 and gfxtext._get(b, t * 32, x, y) in (1, 3, 5):
-                gfxtext._put(b, t * 32, x, y, 4)
-        rect = [[64 * p + 16 * r + c for c in range(3, 13)] for r in range(1, 4)]
-        room = 80 - len(text_mask(text)[0]) - 2   # the plate's centre is 5 px right of the rect's
-        draw(b, 0, rect, text, fill=1, outline=3, shadow=True, dy=1, dx=min(5, room - room // 2))
+        _plate(b, p, text)
 
 
 # ---- in-game panels: BG3 2bpp font LZ $14:F69B (code = tile, n*16; glyph colour 1 = plane 0), text written by
@@ -760,7 +802,7 @@ def edits(orig):
     """-> ({LZ source: block edit}, {file offset: raw bytes})"""
     lz, raw = {}, {}
     import paper
-    for screen in (title_logo, type_cards, hero_sheet, menu, options, team_select, stadium, pitcher_select, game_panels, paper.edits):
+    for screen in (title_logo, type_cards, hero_sheet, allstar_header, menu, options, team_select, stadium, pitcher_select, game_panels, paper.edits):
         out = screen(orig)
         lz_edits, raw_edits = out if isinstance(out, tuple) else (out, {})
         for src, fn in lz_edits.items():
