@@ -462,8 +462,86 @@ def bench_meta(rom):
     return out
 
 
+# ---- title logo (BG1 4bpp tiles LOGO_TILES, 231 tiles; map from metatiles LOGO_META through the index list
+# LOGO_INDEX, rows 0-3 of 8 = cells rows 0-15). games/sf1/logo.bin comes from tools/make_logo_sf1.py. The
+# English logo goes in metatiles 32-63 (block extended), one per position; the ball and (R) keep their tiles.
+LOGO_TILES, LOGO_META, LOGO_INDEX = 0x0F29CA, 0x0F6D08, 0xF7BA6
+LOGO_KEEP = [(4, 15), (4, 16), (4, 17), (5, 15), (5, 16), (5, 17)]
+LOGO_REG = (12, 27)  # (R) in the original
+
+
+def _logo():
+    from pathlib import Path
+    import struct
+    d = (Path(__file__).parent / "logo.bin").read_bytes()
+    px, pal, reg = d[:256 * 128], d[256 * 128:256 * 128 + 512], tuple(d[-2:])
+    rom = ORIG_ROM()
+    from famlz import decompress
+    meta = struct.unpack("<512H", decompress(rom, LOGO_META)[0][:1024])
+    index = struct.unpack("<64H", rom[LOGO_INDEX:LOGO_INDEX + 128])
+
+    def orig_word(r, c):
+        return meta[index[(r // 4) * 8 + c // 4] * 16 + (r % 4) * 4 + c % 4]
+
+    keep = {cell: orig_word(*cell) for cell in LOGO_KEEP}
+    keep[reg] = orig_word(*LOGO_REG)
+    kept_tiles = {w & 0x3FF for w in keep.values()}
+    free = [t for t in range(1, 0xE7) if t not in kept_tiles]
+    tiles, index_of, words = [], {}, {}
+    for r in range(16):
+        for c in range(32):
+            if (r, c) in keep:
+                words[r, c] = keep[r, c]
+                continue
+            p = pal[r * 32 + c]
+            if not p:
+                words[r, c] = 0
+                continue
+            data = bytearray(32)
+            for y in range(8):
+                for x in range(8):
+                    v = px[(r * 8 + y) * 256 + c * 8 + x]
+                    for plane in range(4):
+                        if v >> plane & 1:
+                            data[(plane // 2) * 16 + y * 2 + (plane & 1)] |= 0x80 >> x
+            data = bytes(data)
+            if data not in index_of:
+                index_of[data] = free[len(tiles)]
+                tiles.append(data)
+            words[r, c] = p << 10 | index_of[data]
+    assert len(tiles) <= len(free), f"logo needs {len(tiles)} tiles, {len(free)} free"
+    return tiles, index_of, words
+
+
+def logo_tiles(b):
+    tiles, index_of, words = _logo()
+    for data, t in index_of.items():
+        b[t * 32:t * 32 + 32] = data
+    t = words[4, 15] & 0x3FF  # the ball's left tile still holds the tip of スーパー's dash (colours 1-2, x < 3)
+    for y in range(8):
+        for x in range(3):
+            if gfxtext._get(b, t * 32, x, y) in (1, 2):
+                gfxtext._put(b, t * 32, x, y, 0)
+
+
+def logo_meta(b):
+    _, _, words = _logo()
+    assert len(b) == 32 * 32
+    b.extend(bytes(32 * 32))
+    for pos in range(32):
+        mr, mc = divmod(pos, 8)
+        for i in range(16):
+            w = words[mr * 4 + i // 4, mc * 4 + i % 4]
+            b[(32 + pos) * 32 + i * 2:(32 + pos) * 32 + i * 2 + 2] = w.to_bytes(2, "little")
+
+
+def logo_index(rom):
+    return [(LOGO_INDEX, b"".join((32 + pos).to_bytes(2, "little") for pos in range(32)))]
+
+
 EDITS = [(MENU_TILES, menu_tiles), (MENU_MAP, menu_map), (TEAM_TILES, team_tiles), (OVALS, ovals),
          (ALLSTAR_OVAL, allstar_oval), (LINEUP_TILES, lineup_tiles), (LINEUP_MAP, lineup_map),
          (DRAFT_SPR, draft_sprites), (HALL_TILES, hall_tiles), (HALL_META, hall_meta),
-         (BANNER_TILES, banner_tiles), (CALLS, calls), (SCORE_PANEL, score_panel), (BENCH_TILES, bench_tiles)]
-ROM_EDITS = [banner_tables, bench_meta]
+         (BANNER_TILES, banner_tiles), (CALLS, calls), (SCORE_PANEL, score_panel), (BENCH_TILES, bench_tiles),
+         (LOGO_TILES, logo_tiles), (LOGO_META, logo_meta)]
+ROM_EDITS = [banner_tables, bench_meta, logo_index]
