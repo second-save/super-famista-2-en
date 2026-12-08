@@ -419,7 +419,7 @@ def mode_plates(b):
 # ---- in-game panels: BG3 2bpp font LZ $14:F69B (code = tile, n*16; glyph colour 1 = plane 0), text written by
 # bank $01 code into a buffer. Same engine as SF1 (tools/build_sf1.py edit_font / HOOKS), offsets differ.
 GAME_FONT = 0x0A769B
-ERA_R = 0x03        # blank spare tile: second half of "ERA" (tiles $E0+ get logo graphics in VRAM)
+ERA_R = 0xCA        # 回: free once the inning label is TOP/BOT (its only LDA #$CA). Blank tiles all fill maps.
 # (file offset, original bytes, new bytes, why)
 GAME_CODE = [
     # inning label "NN回オモテ/ウラ" ($01:BE3E) -> "TOP 1" / "BOT12": letters $D382-6, tens $D388 (0 = blank), ones $D38A
