@@ -17,6 +17,21 @@ LoROM, 1 MB, no header. sha1 in `rom.sha1`. Assemblers on this Mac: ca65/ld65 an
   mark+$60 to $BFC0,y (row above). Attribute byte from $28. BG3 (layer 2), chr base word $2000, map word $5800.
 - BG3 font = VRAM tiles $60-$FF on these screens: kana, katakana, ゛゜, 回 防 本 km/h 両 左 右, digits, "namco".
 
+## Name readers (WRAM rosters)
+- In a game, the two teams' records are copied to WRAM `$7E:A100+` (team 1) and `$7E:B100+` (team 2), 32 bytes
+  each, same layout as ROM (e.g. `$7E:A500` = ささおか). Roster region `$7E:A000-$BFFF`.
+- Code that reads name bytes (watch.lua read log over boot -> lineup -> ~2 min of a COM game, work/nread):
+  `$02:E1AE` (lineup/pitcher list, the `$02:E175` routine), `$02:DC94`, `$02:E2A5`, `$04:D74C-$D794`
+  (unrolled 10-byte copy: in-game batter/pitcher panel). Not yet logged: substitution menu, draft, all-star,
+  results, 2P mode. Re-run the read watch over those screens before hooking.
+
+## Name engine (decided 2026-12-08)
+- English names need up to 11 letters (Minamibuchi, Los Angeles) in a 5-cell (40 px) slot.
+- Bigram tiles ruled out: the 504 names need 384 distinct 2-letter tiles, more than the free BG3 tile room.
+- Plan: per-slot VWF. Store English names (index = player id) in expanded ROM; hook each name reader above to
+  render the name with a ~4 px proportional font into 5 tiles reserved for that screen slot, DMA them through the
+  game's NMI queue, and write those tile numbers into the tilemap (blank on the mark row).
+
 ## Graphics compression
 - Tiles and tilemaps are LZ-compressed; decompressor `$04:C5A3` (JSL; A = source bank, Y = source address,
   X = dest address in bank DB). Format and a matching compressor: `tools/famlz.py` (selftest passes).
