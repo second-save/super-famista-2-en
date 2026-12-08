@@ -50,7 +50,21 @@ Working on **Super Famista 1** until its patch is playtestable (user: one game a
 - Checked and left: scoreboard clock art (tiny, same in the original), password entry (digits only).
 
 ## Next (SF1)
-1. End-of-game results (WATCH session work/play/w1, 3-inning option did not stick), lottery 当 marker,
-   1P vs 2P, team logos with kanji (keep: logos).
+1. **Post-game newspaper** (next big piece; WATCH session work/play/w1 states 0039/0040, `tools/render_m7.py`
+   renders the whole page from a ppudump). It is a Mode 7 page (128x128 map, 8bpp, 234 of 256 tiles used, kana
+   glyphs are Mode 7 tiles). Japanese on it:
+   - masthead なむこっとすぽーつ;
+   - headline banner Dチーム快勝!!! (find all result variants);
+   - W/L/HR rows 勝/敗/本 with vertical names;
+   - photo caption 「よろこびの せんしゅたち」 and manager quote かんとく「まあ ざっと こんなもんだな」 (find the
+     strings and their variants);
+   - team totals header 打 安 打率 本 振 四 盗 併 失, "Cチーム", stadium どーむ, game time 22分;
+   - box scores: positions 遊/右/中…, 打安本四失 / 回安本振点, names.
+   Names show only the id byte, so these are more unhooked name loops. First get an original-ROM newspaper
+   (work/npo run did not reach it within route+30000 frames) to see the original name layout, then decide the
+   approach: replace kana glyph tiles with a Latin font and re-encode strings; name width is the hard part.
+   Also: before that, the 野球ニュース ("Baseball News") logo on the screen before the newspaper.
+2. Lottery 当 marker, 1P vs 2P, team logos with kanji (keep: logos). Re-check the field view from a cold boot
+   (a mixed old-state/new-ROM session showed garbage; cold-boot runs after the WRAM move were clean).
 2. Unvisited sites: 0x148b9 ($C250) and the bank-5 variant at 0x2C223.
 3. Debug tool, full QA tour, BPS release.
