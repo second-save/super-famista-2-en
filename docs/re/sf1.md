@@ -32,6 +32,15 @@ LoROM, 1 MB, no header. sha1 in `rom.sha1`. Assemblers on this Mac: ca65/ld65 an
   render the name with a ~4 px proportional font into 5 tiles reserved for that screen slot, DMA them through the
   game's NMI queue, and write those tile numbers into the tilemap (blank on the mark row).
 
+## WRAM for our code
+- Reset (`$00:8000`) zeroes `$7F:0000-$FFFF` and `$7E:0000-$1FFF`, `$7E:2800-$FFFF` (from the cleared bank $7F).
+- Name engine work area: `$7E:3800-$3AFF`. Picked from 426 WRAM snapshots of the original (menus, draft, all-star,
+  a 30000-frame COM game): always zero in `$7E:2E00-$3FFF` and `$7E:EF20-$FFFF`.
+- Not `$7E:7D00-$7FFF` (the first choice): the field view keeps its 128-entry-wide BG2 map at `$7E:xx00` rows up to
+  at least `$8400`, so engine variables there showed up as black/white blocks on the field (found 2026-12-08 with
+  `tools/render_bg.py` on a ppudump: the BG2 map held queue words $4308 / $C606).
+- The field view streams BG2 columns from that map through `$7E:2940-$29FF`.
+
 ## Graphics compression
 - Tiles and tilemaps are LZ-compressed; decompressor `$04:C5A3` (JSL; A = source bank, Y = source address,
   X = dest address in bank DB). Format and a matching compressor: `tools/famlz.py` (selftest passes).

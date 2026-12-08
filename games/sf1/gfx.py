@@ -837,6 +837,44 @@ def allstar_select(b):
         gfxtext.BPP = 4
 
 
+# At-bat result badges (BG3 2bpp block BADGES, glyph k = tiles 4k..4k+3: TL TR BL BR). A badge is a left glyph
+# (direction, or the first half of a fixed pair) + a right glyph (result); text 1 / shadow 2 on fill 3.
+# 三振 strikeout = "S" | "O" across the join; 四球 / 死球 put BB / HBP in the left half (球 left blank);
+# 走本 = inside-the-park home run (IP HR).
+BADGES = 0x0BF403
+BADGE_TEXT = ["LF", "RF", "CF", "IF", ">S", ">BB", ">HBP", "IP",  # 左 右 中 内 三 四 死 走 (left)
+              "HR", "1B", "2B", "3B", "E", "<O", "DP", "FLY", "GO", ""]  # 本 安 2 3 失 振 併 飛 ゴ 球 (right)
+
+
+def badges(b):
+    for k, text in enumerate(BADGE_TEXT):
+        left = k < 8
+        x0, x1 = (2, 16) if left else (0, 14)
+        cells = {}
+        for X in range(16):
+            for Y in range(16):
+                t = 4 * k + (X >= 8) + 2 * (Y >= 8)
+                cells[X, Y] = (t * 16, X % 8, Y % 8)
+        gfxtext.BPP = 2
+        try:
+            for X in range(x0, x1):
+                for Y in range(1, 15):
+                    if gfxtext._get(b, *cells[X, Y]) in (1, 2):
+                        gfxtext._put(b, *cells[X, Y], 3)
+            align, text = (text[0], text[1:]) if text and text[0] in "<>" else ("", text)
+            if not text:
+                continue
+            ink = _big_ink(text, bold=False)
+            w = max(px for px, _ in ink) + 1
+            assert w <= x1 - x0 - 1, f"badge {text}: {w} px"
+            x = {">": x1 - 1 - w, "<": x0 + 1}.get(align, x0 + (x1 - x0 - 1 - w) // 2)
+            for colour, d in ((2, 1), (1, 0)):
+                for px, py in ink:
+                    gfxtext._put(b, *cells[x + px + d, 2 + py + d], colour)
+        finally:
+            gfxtext.BPP = 4
+
+
 def plate_dma(rom):
     out = []
     for first in PLATE_DMA:
@@ -855,5 +893,5 @@ EDITS = [(MENU_TILES, menu_tiles), (MENU_MAP, menu_map), (TEAM_TILES, team_tiles
          (STADIUM, stadium_header), (STADIUM_BOX, stadium_names), (OPT_TILES, opt_tiles), (OPT_SPR, opt_sprites),
          (PLATE_A, lambda b: plates(b, 0)), (PLATE_B, lambda b: plates(b, 1)),
          (ALLSTAR_HDR, allstar_headers), (ROSTER_TILES, roster_tags),
-         (ALLSTAR_SEL, allstar_select)]
+         (ALLSTAR_SEL, allstar_select), (BADGES, badges)]
 ROM_EDITS = [banner_tables, bench_meta, logo_index, opt_meta, plate_dma, roster_meta]
