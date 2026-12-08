@@ -178,6 +178,21 @@ PL_TILES, PL_DEFS, PL_IDX = 0x09F5C0, 0x0F56A1, (0x0FB070, 0x0FB0F0)
 # 下 $E6 (underhand, after 右).
 HAND_SHEET = 0x0E4634
 HANDS = {0xE0: "R", 0xE2: "L", 0xE4: "S", 0xE6: "U"}
+# Substitution menu items in the same sheet: 64x16 images, tiles g..g+7 over g+8..g+15, colour 1 on 0.
+SUB_ITEMS = {0x90: "PINCH HIT", 0xA0: "PINCH RUN", 0xB0: "RELIEF", 0xC0: "FIELD CHANGE", 0xD0: "END"}
+
+
+def _item_px(text):
+    return _word16(text, 64)
+
+
+def _put64x16(b, g, px):
+    for h in (0, 1):
+        for c in range(8):
+            t = g + 8 * h + c
+            for y in range(8):
+                b[t * 16 + 2 * y] = sum(v << (7 - x) for x, v in enumerate(px[8 * h + y][8 * c:8 * c + 8]))
+                b[t * 16 + 2 * y + 1] = 0
 
 
 def pitcher_lineup(orig):
@@ -199,6 +214,8 @@ def pitcher_lineup(orig):
         for t, ch in HANDS.items():
             rows = [r | r >> 1 for r in glyph(ch)]   # bold, like the kanji strokes
             b[t * 16:t * 16 + 32] = bytes(v for r in rows for v in (r, 0))
+        for g, text in SUB_ITEMS.items():
+            _put64x16(b, g, _item_px(text))
     return {PL_TILES: [tiles], PL_DEFS: [defs], HAND_SHEET: [hands]}
 
 
@@ -218,13 +235,13 @@ GAME_CODE = [
                     (0x020B55, 6), (0x020B5D, 8), (0x020B65, 2), (0x020B6D, 4), (0x020B73, 6), (0x020B7B, 8))]
 
 
-def _word16(text):
-    """16x16 pixels: namefont capitals doubled in height, centred."""
+def _word16(text, width=16):
+    """width x 16 pixels: namefont capitals doubled in height, centred."""
     import namefont
     w = sum(len(namefont.GLYPHS[c][0]) for c in text) + len(text) - 1
-    assert w <= 16, text
-    px = [[0] * 16 for _ in range(16)]
-    x = (16 - w + 1) // 2
+    assert w <= width, text
+    px = [[0] * width for _ in range(16)]
+    x = (width - w + 1) // 2
     for c in text:
         g = namefont.GLYPHS[c]
         for y, row in enumerate(g[:6]):

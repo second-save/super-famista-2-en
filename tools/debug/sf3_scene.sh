@@ -32,6 +32,9 @@ case $scene in
   lineup)      r="$VC;$A;$A;$A" ;;
   scoreboard)  r="$VC;$A;$A;$A;$A" ;;
   game)        r="$VC;$A;$A;$A;$A;700 -" ;;
+  sub)         r="$VC;$A;$A;$A;$A;760 -;6 start;200 -" ;;          # batting side: 代打 代走 終了
+  subph)       r="$VC;$A;$A;$A;$A;760 -;6 start;200 -;$A" ;;
+  subpr)       r="$VC;$A;$A;$A;$A;760 -;6 start;200 -;$D;$A" ;;
   pause)       r="$VC;$A;$A;$A;$A;700 -;6 start;200 -" ;;
   pause1)      r="$VC;$A;$A;$A;$A;700 -;6 start;200 -;$A" ;;
   pause2)      r="$VC;$A;$A;$A;$A;700 -;6 start;200 -;$D;$A" ;;
