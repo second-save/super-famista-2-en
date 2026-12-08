@@ -174,5 +174,13 @@ Not seen: IS CRUSHED (loss + big margin needs two forces; same selection code as
   9 letters), score book (6 index lists from $1E:BEAE over defs 0x0EA25A; title plates in OBJ sheets 0x0CD091 /
   0x0CF532). Pattern for metatile screens: `relabel` + `label_only_tiles` over every index list sharing the defs;
   `tools/metafind.py` finds an index list from a ppudump.
-- NEXT: options, league (intro menu, standings, owners), title logo (decisions: redraw as Latin "Super Famista 3"),
-  post-game screens, vs 2P check, fielding-side relief list ERA, remaining banners check; then QA tour + release.
+- DONE options, league intro / setup / standings / head to head / team stats (gfx.py).
+- DONE post-game newspaper (games/sf3/paper.py; docs/re/sf3.md "Post-game newspaper"): names (2 more 3-byte team
+  tables repointed), BG1 page labels, BG3 captions / 120 quotes (mark rows used as lines) / stadium names in place,
+  headline sprites (team glyphs -> initials, 7 phrases). State: work/sf3/b1g/end.mss = GAME SET, then
+  `60 -;6 start;330 -` opens the paper (left page; `left` scrolls to the masthead page).
+- OPEN: newspaper comic 野球くん2: 18 random 4-panel comics on BG3 (2bpp tiles LZ per comic, table $03:CC2E; raw
+  metatile defs $03:CCE2 / index $03:CD18 tables, 7x24 cells at map 0,0; tiles shared within a comic), ~60 kana
+  bits (SFX + lines). Hand work like SF2's COMICS; left Japanese for now.
+- NEXT: title logo (decisions: redraw as Latin "Super Famista 3"), league logo ナムコットリーグ, vs 2P check,
+  fielding-side relief list ERA, remaining banners check; then QA tour + release.
