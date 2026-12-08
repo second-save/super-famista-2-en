@@ -526,6 +526,7 @@ BENCH_HEADS = [(10, ["FIELDER", "CHANGE"]), (18, ["PINCH", "HITTER"]), (24, ["RE
 
 def game_panels(orig):
     import bench
+    import calls
     import umpire
     slots = banner_slots(orig)
     raw = dict(umpire.tables(orig, BANNERS, slots))
@@ -539,7 +540,11 @@ def game_panels(orig):
         raw[off] = new
     return {GAME_FONT: game_font, LIST_SHEET: hand_marks(0xB2), BENCH_SHEET: hand_marks(0x00), SB_SHEET: scoreboard,
             BANNER_TILES: umpire.tile_edit(BANNERS, slots),
-            BENCH_TILES: bench.tile_edit(orig, BENCH_META, BENCH_HEADS, BENCH_N, fill=6, shadow=4)}, raw
+            BENCH_TILES: bench.tile_edit(orig, BENCH_META, BENCH_HEADS, BENCH_N, fill=6, shadow=4),
+            CALLS: calls.edit([120, 88, 104])}, raw
+
+
+CALLS = 0x0760E1   # プレイボール / チェンジ / ゲームセット strips (tools/calls.py, same format as SF1)
 
 
 # ---- title logo: BG1 4bpp tiles LZ LOGO_TILES (256), metatile defs LZ LOGO_DEFS (31: 0 blank, 1-30), one index
