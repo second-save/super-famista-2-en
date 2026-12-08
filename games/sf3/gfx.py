@@ -12,7 +12,7 @@ from famlz import decompress
 from gfxtext import _get, _pixels, _put, draw, erase
 from sf2mod import load
 
-Meta, span = load("gfx").Meta, load("gfx").span   # SF2's metatile map editor: same 4x4 format
+Meta, span, own_rect = load("gfx").Meta, load("gfx").span, load("gfx").own_rect   # SF2's metatile map editor
 
 
 def lorom(addr):
@@ -141,11 +141,43 @@ def order_plates(orig):
 DESCRIPTORS.update(SPR_DESC)
 
 
+# ---- stadium select: mode 2, BG1 4bpp tiles LZ $90:8000 (desc $01:D8FD, tile n at n*32), raw defs $1D:B846, index
+# $1F:C8E0 (7 rows). Header 球場を選んで下さい rows 1-2 (tiles $01-$23; glyph 7, shadow b on 0). Name boxes rows 4-5,
+# cols 3-14 / 17-28 (glyph 7, shadow f on b); the left one repeats tile $2F (v-flipped), so it gets spare $23.
+STAD_TILES, STAD_DEFS, STAD_IDX = 0x080000, 0x0EB846, 0x0FC8E0
+DESCRIPTORS[STAD_TILES] = [0x0D8FD]
+STADIUMS = ["YUMMY DOME",   # うまかドーム: うまか = "tasty" in Hakata dialect (Fukuoka Dome)
+            "HARBORSIDE"]   # みなとのよこ: "next to the harbour" (Yokohama Stadium)
+
+
+def stadium(orig):
+    n = max(orig[STAD_IDX + 2 * k] | orig[STAD_IDX + 2 * k + 1] << 8 for k in range(56)) + 1
+    meta = Meta(orig, (STAD_IDX,), bytearray(orig[STAD_DEFS:STAD_DEFS + n * 32]))
+    head = header(meta, 1, 8, 24, span(0x01, 0x23))
+    names = [own_rect(meta, 0, 4, 5, 3, 14, span(0x27, 0x32) + span(0x3F, 0x49), [0x23]),
+             own_rect(meta, 0, 4, 5, 17, 28, span(0x33, 0x3E) + span(0x4A, 0x55), [])]
+
+    def tiles(b):
+        for t in span(0x01, 0x23):
+            erase(b, 0, [[t]], glyph=(7, 0xB), bg=0)
+        draw(b, 0, head, "STADIUM SELECT", fill=7, outline=0xB, shadow=True, bold=False)   # bold won't fit 17 cols
+        for (rect, copies), text in zip(names, STADIUMS):
+            for new, old in copies:
+                b[new * 32:new * 32 + 32] = b[old * 32:old * 32 + 32]
+            erase(b, 0, rect, glyph=(7, 0xF), bg=0xB)
+            draw(b, 0, rect, text, fill=7, outline=0xF, shadow=True, bold=False)
+    return {STAD_TILES: [tiles]}, {STAD_DEFS: bytes(meta.defs)}
+
+
 def edits(orig):
-    """{src: edit fn} (several edits of one block run in order)."""
-    fns = {}
-    for part in (headers, team_plates, order_plates):
-        for src, lst in part(orig).items():
+    """({src: edit fn} for LZ blocks (several edits of one block run in order), {offset: bytes} raw ROM edits)."""
+    fns, raw = {}, {}
+    for part in (headers, team_plates, order_plates, stadium):
+        out = part(orig)
+        if isinstance(out, tuple):
+            out, r = out
+            raw.update(r)
+        for src, lst in out.items():
             fns.setdefault(src, []).extend(lst)
 
     def chain(lst):
@@ -153,4 +185,4 @@ def edits(orig):
             for f in lst:
                 f(b)
         return run
-    return {src: chain(lst) for src, lst in fns.items()}
+    return {src: chain(lst) for src, lst in fns.items()}, raw

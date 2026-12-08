@@ -99,8 +99,12 @@ def build(identity=False):
         rom[0x7FD7] = 0x0B  # 2 MB
         cursor = team_blocks(rom, orig, FREE)
         edit_font(rom, orig)
-        for src, fn in gfx.edits(orig).items():
+        lz, raw = gfx.edits(orig)
+        for src, fn in lz.items():
             cursor = relocate(rom, orig, src, fn, cursor, gfx.DESCRIPTORS.get(src, ()))
+        for off, data in raw.items():
+            assert len(data) == len(orig[off:off + len(data)])   # in place: metatile edits must not grow raw defs
+            rom[off:off + len(data)] = data
     OUT.parent.mkdir(exist_ok=True)
     OUT.write_bytes(rom)
     return OUT

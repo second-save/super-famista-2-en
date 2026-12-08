@@ -26,6 +26,8 @@ case $scene in
   teamselect)  r="$M;6 a;200 -" ;;
   order)       r="$VC" ;;
   stadium)     r="$VC;$A" ;;
+  stadium2)    r="$VC;$A;6 right;60 -" ;;
+  stadium3)    r="$VC;$A;6 right;60 -;6 right;60 -" ;;
   pitcher)     r="$VC;$A;$A" ;;
   lineup)      r="$VC;$A;$A;$A" ;;
   scoreboard)  r="$VC;$A;$A;$A;$A" ;;
