@@ -735,11 +735,16 @@ def league_setup(orig):
     return {LS_TILES: [tiles], LS_DEFS: [defs_fn]}, raw
 
 
+DESCRIPTORS[0x0B907D] = [0x1B028]   # newspaper page tiles / defs (games/sf3/paper.py)
+DESCRIPTORS[0x0EEF82] = [0x1B06C]
+
+
 def edits(orig):
     """({src: edit fn} for LZ blocks (several edits of one block run in order), {offset: bytes} raw ROM edits)."""
+    from paper import paper
     fns, raw = {}, {}
     for part in (headers, team_plates, order_plates, stadium, pitcher_lineup, hud, banners, edit_mode, edit_plates, edit_font3,
-                 profile, score_book, options, league_intro, league_setup):
+                 profile, score_book, options, league_intro, league_setup, paper):
         out = part(orig)
         if isinstance(out, tuple):
             out, r = out
