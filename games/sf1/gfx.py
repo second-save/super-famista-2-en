@@ -378,8 +378,8 @@ LOGO_REG = (12, 27)  # (R) in the original
 def _logo():
     from pathlib import Path
     import struct
-    d = (Path(__file__).parent / "logo.bin").read_bytes()
-    px, pal, reg = d[:256 * 128], d[256 * 128:256 * 128 + 512], tuple(d[-2:])
+    import logo
+    px, pal, reg = logo.load(Path(__file__).parent / "logo.bin")
     rom = ORIG_ROM()
     from famlz import decompress
     meta = struct.unpack("<512H", decompress(rom, LOGO_META)[0][:1024])
@@ -392,30 +392,7 @@ def _logo():
     keep[reg] = orig_word(*LOGO_REG)
     kept_tiles = {w & 0x3FF for w in keep.values()}
     free = [t for t in range(1, 0xE7) if t not in kept_tiles]
-    tiles, index_of, words = [], {}, {}
-    for r in range(16):
-        for c in range(32):
-            if (r, c) in keep:
-                words[r, c] = keep[r, c]
-                continue
-            p = pal[r * 32 + c]
-            if not p:
-                words[r, c] = 0
-                continue
-            data = bytearray(32)
-            for y in range(8):
-                for x in range(8):
-                    v = px[(r * 8 + y) * 256 + c * 8 + x]
-                    for plane in range(4):
-                        if v >> plane & 1:
-                            data[(plane // 2) * 16 + y * 2 + (plane & 1)] |= 0x80 >> x
-            data = bytes(data)
-            if data not in index_of:
-                index_of[data] = free[len(tiles)]
-                tiles.append(data)
-            words[r, c] = p << 10 | index_of[data]
-    assert len(tiles) <= len(free), f"logo needs {len(tiles)} tiles, {len(free)} free"
-    return tiles, index_of, words
+    return logo.tile(px, pal, keep, free)
 
 
 def logo_tiles(b):

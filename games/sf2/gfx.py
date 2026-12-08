@@ -542,11 +542,59 @@ def game_panels(orig):
             BENCH_TILES: bench.tile_edit(orig, BENCH_META, BENCH_HEADS, BENCH_N, fill=6, shadow=4)}, raw
 
 
+# ---- title logo: BG1 4bpp tiles LZ LOGO_TILES (256), metatile defs LZ LOGO_DEFS (31: 0 blank, 1-30), one index
+# list LOGO_INDEX (positions 2-31 -> 1-30; rows 0-15 of the map, +$2000 at expansion). games/sf2/logo.bin from
+# tools/make_logo_sf2.py; position k -> metatile k+1 (defs extended to 33). The ball keeps its tiles; (R) is drawn in logo.bin.
+LOGO_TILES, LOGO_DEFS, LOGO_INDEX = 0x0B96AF, 0x0F97E3, 0x0FED9B
+LOGO_BALL = [(2, 12), (2, 13), (2, 14), (3, 12), (3, 13), (3, 14)]
+BALL_C, BALL_R2 = (109, 22), 12 ** 2   # ball centre (logo px) and radius^2: pixels outside are old strokes
+
+
+def title_logo(orig):
+    import struct
+    from pathlib import Path
+    import gfxtext
+    import logo
+    px, pal, _ = logo.load(Path(__file__).parent / "logo.bin")
+    defs = struct.unpack("<496H", decompress(orig, LOGO_DEFS)[0])
+    index = struct.unpack("<64H", orig[LOGO_INDEX:LOGO_INDEX + 128])
+    assert not any(w & 0x3FF for w in defs[:16])   # metatile 0 = blank (tile 0)
+
+    def word(r, c):
+        return defs[index[(r // 4) * 8 + c // 4] * 16 + (r % 4) * 4 + c % 4]
+
+    keep = {cell: word(*cell) for cell in LOGO_BALL}   # (R) is part of logo.bin
+    kept = {w & 0x3FF for w in keep.values()}
+    tiles, index_of, words = logo.tile(px, pal, keep, [t for t in range(1, 256) if t not in kept])
+
+    def tile_edit(b):
+        for data, t in index_of.items():
+            b[t * 32:t * 32 + 32] = data
+        for r, c in LOGO_BALL:   # the ball's cells also hold bits of スーパー: keep the disc only
+            w = keep[r, c]
+            t, hf, vf = w & 0x3FF, w >> 14 & 1, w >> 15 & 1
+            for y in range(8):
+                for x in range(8):
+                    X, Y = c * 8 + (7 - x if hf else x), r * 8 + (7 - y if vf else y)
+                    if (X - BALL_C[0]) ** 2 + (Y - BALL_C[1]) ** 2 > BALL_R2:
+                        gfxtext._put(b, t * 32, x, y, 0)
+
+    def defs_edit(b):
+        assert len(b) == 31 * 32
+        b.extend(bytes(2 * 32))
+        for pos in range(32):
+            for i in range(16):
+                w = words[(pos // 8) * 4 + i // 4, (pos % 8) * 4 + i % 4]
+                b[(pos + 1) * 32 + i * 2:(pos + 1) * 32 + i * 2 + 2] = w.to_bytes(2, "little")
+    return {LOGO_TILES: tile_edit, LOGO_DEFS: defs_edit}, \
+        {LOGO_INDEX: b"".join((pos + 1).to_bytes(2, "little") for pos in range(32))}
+
+
 def edits(orig):
     """-> ({LZ source: block edit}, {file offset: raw bytes})"""
     lz, raw = {}, {}
     import paper
-    for screen in (menu, options, team_select, stadium, pitcher_select, game_panels, paper.edits):
+    for screen in (title_logo, menu, options, team_select, stadium, pitcher_select, game_panels, paper.edits):
         out = screen(orig)
         lz_edits, raw_edits = out if isinstance(out, tuple) else (out, {})
         for src, fn in lz_edits.items():
