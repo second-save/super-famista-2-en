@@ -469,6 +469,41 @@ def vote_screen(orig):
     return {VOTE_TILES: tiles, VOTE_PLATES: plates}, {VOTE_DEFS: bytes(meta.defs)}
 
 
+# ---- draft round header: BG1 tiles LZ DRAFT_TILES (tile n at n*32), metatile defs LZ DRAFT_DEFS, index DRAFT_IDX.
+# 第 = cols 7-8 rows 4-6, the round number a sprite at cols 9-10, 巡を開始します。 = cols 11-25 rows 5-6; ink 1 shadow 7
+# on 0. English "ROUND <n> BEGINS.": ROUND in cols 3-8 and BEGINS. in cols 11-18, both rows 5-6, the tiles taken
+# from the Japanese (第 and cols 19-25 become free).
+DRAFT_TILES, DRAFT_DEFS, DRAFT_IDX = 0x0BC344, 0x0F8CAE, 0x0FEC1B
+
+
+def draft_header(orig):
+    meta = Meta(orig, (DRAFT_IDX,), bytearray(decompress(orig, DRAFT_DEFS)[0]))
+    word = lambda r, c: meta.get(0, r, c) & 0x3FF
+    free = [word(r, c) for r in (4, 5, 6) for c in (7, 8)] + [word(r, c) for r in (5, 6) for c in range(19, 26)]
+    left = [[free.pop(0) for _ in range(6)] for _ in (5, 6)]
+    right = [[word(r, c) for c in range(11, 19)] for r in (5, 6)]
+    raw = {}
+    cells = {(r, c): left[r - 5][c - 3] for r in (5, 6) for c in range(3, 9)}
+    cells.update({(4, c): 0 for c in (7, 8)})
+    cells.update({(r, c): 0 for r in (5, 6) for c in range(19, 26)})
+    for (r, c), t in cells.items():
+        o, w = meta.own(0, r, c)
+        raw[o] = w
+        d = meta._at(0, r, c, editing=True)
+        meta.defs[d:d + 2] = ((meta.get(0, r, c) & 0x3C00) | t).to_bytes(2, "little")
+
+    def tiles(b):
+        for rows in (left, right):
+            for t in sum(rows, []):
+                b[t * 32:t * 32 + 32] = bytes(32)
+        draw(b, 0, left, "ROUND", fill=1, outline=7, shadow=True, align="right")
+        draw(b, 0, right, "BEGINS.", fill=1, outline=7, shadow=True, align="left")
+
+    def defs(b):
+        b[:] = meta.defs
+    return {DRAFT_TILES: tiles, DRAFT_DEFS: defs}, raw
+
+
 # Stadium info panels: OBJ tiles $000-$0FF = LZ $0E:C680, $100-$1FF = LZ $0E:D015. Panel k = 7x6 16x16 sprites,
 # sheet sprite 42k + j (8 sprites per sheet row). The name: pixel rows 10-22, one colour on 13, no outline.
 STAD_SPR = (0x074680, 0x075015)
@@ -881,7 +916,7 @@ def edits(orig):
     """-> ({LZ source: block edit}, {file offset: raw bytes})"""
     lz, raw = {}, {}
     import paper
-    for screen in (title_logo, type_cards, hero_sheet, allstar_header, vote_screen, menu, options, team_select, stadium, pitcher_select, game_panels, paper.edits):
+    for screen in (title_logo, type_cards, hero_sheet, allstar_header, vote_screen, draft_header, menu, options, team_select, stadium, pitcher_select, game_panels, paper.edits):
         out = screen(orig)
         lz_edits, raw_edits = out if isinstance(out, tuple) else (out, {})
         for src, fn in lz_edits.items():
