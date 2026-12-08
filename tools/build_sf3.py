@@ -48,6 +48,9 @@ def team_blocks(rom, orig, cursor):
         assert decompress(packed)[0] == bytes(data)
         at, cursor = put(rom, cursor, packed)
         pointer(rom, sf3_names.TEAM_TABLE + 4 * t, at)
+        for table in (0x01B411, 0x03291C):   # 3-byte copies ($03:B411, $06:A91C): post-game newspaper loads
+            assert orig[table + 3 * t:table + 3 * t + 3] == orig[sf3_names.TEAM_TABLE + 4 * t:][:3]
+            pointer(rom, table + 3 * t, at)
     return cursor
 
 
