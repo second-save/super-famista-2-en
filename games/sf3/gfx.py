@@ -412,7 +412,8 @@ PLATE_SHEET = 0x0D8000
 # 球場別勝敗 打撃データ 守備データ; 全日程終了 前回の結果 野球殿堂).
 PLATES = {PLATE_SHEET: ["EDIT MODE", "LINEUP", "RENAME"],
           0x0CD091: ["BY TEAM", "BY STADIUM", "BATTING", "PITCHING"],
-          0x0CF532: ["SEASON OVER", "LAST LEAGUE", "HALL OF FAME"]}
+          0x0CF532: ["SEASON OVER", "LAST LEAGUE", "HALL OF FAME"],
+          0x0D2F28: ["STANDINGS", "HEAD TO HEAD", "TEAM STATS", "PLAYOFF"]}   # リーグ戦順位 対戦成績 チーム成績 プレイオフ
 
 
 def edit_plates(orig):
@@ -654,11 +655,87 @@ def options(orig):
     return {OPT_TILES: [tiles], OPT_SHEET: [sheet]}, {OPT_DEFS: bytes(meta.defs)}
 
 
+# ---- league intro (ナムコットリーグ): BG2 4bpp tiles LZ $92:8000, defs LZ $9E:909A, index $1F:C1E0; menu text colour F
+# on C (no shadow). 続ける（130 試合 0試合消化） / 始めからやる; the digits and 試合消化 are BG3 (edit font codes $C0-$CA).
+LG_TILES, LG_DEFS, LG_IDX = 0x090000, 0x0F109A, 0x0FC1E0
+LG_LABELS = [(21, 4, 7, "RESUME"), (21, 16, 3, "GMS"), (24, 4, 12, "NEW LEAGUE")]
+LG_PLAYED = {0xC0 + 2 * k: ch for k, ch in enumerate(" DONE ")}   # after the games-played digits: "0 DONE"
+
+
+def league_intro(orig):
+    import editfont
+    tiles_blk = decompress(orig, LG_TILES)[0]
+    defs = bytearray(decompress(orig, LG_DEFS)[0])
+    meta = Meta(orig, (LG_IDX,), defs)
+    base = bytes(tiles_blk[0:32])
+    cells = {(0, r + h, c0 + c) for r, c0, n, _ in LG_LABELS for h in (0, 1) for c in range(n)}
+    pool = {"blank": 0, "free": label_only_tiles(orig, defs, (LG_IDX,), cells), "seen": {}}
+    new, raw = [], {}
+    for r, c0, n, text in LG_LABELS:
+        imgs = cells_text(base, text, n, 0xF, 0xC, align="left")
+        relabel(meta, new, 0, {(r + k // n, c0 + k % n): img for k, img in enumerate(imgs)}, pool, raw)
+
+    def tiles(b):
+        for t, img in new:
+            b[t * 32:t * 32 + 32] = img
+
+    def defs_fn(b):
+        b[:] = meta.defs
+
+    def font(b):
+        for t, ch in LG_PLAYED.items():
+            b[t * 16:t * 16 + 32] = editfont.glyph_tiles(ch, shadow=0)   # plain, like the digits
+    return {LG_TILES: [tiles], LG_DEFS: [defs_fn], EDIT_FONT: [font]}, raw
+
+
+# ---- league setup / standings: one 64-wide BG1 map, tiles LZ $9A:E57E, defs LZ $9D:C2D2, index lists $1E:E349 (left:
+# setup boxes 6チーム 26回戦(130試合) 9イニング DH制 + table プレイヤー イニシャル) and $1E:E3C9 (right: standings
+# 試 勝 敗 勝率 差). Digits are BG3. DH value: length-prefixed edit-font strings なし / あり at $04:D1AD and $04:D426.
+LS_TILES, LS_DEFS, LS_IDX = 0x0D657E, 0x0EC2D2, (0x0F6349, 0x0F63C9)
+LS_LABELS = [(0, 10, 6, 5, "TEAMS"), (0, 14, 6, 6, "RNDS"), (0, 16, 7, 5, "GMS)"), (0, 20, 6, 5, "INN"),
+             (0, 24, 3, 6, "DH"), (0, 6, 19, 5, "CTRL"), (0, 6, 25, 5, "NAME"), (1, 6, 22, 4, "PCT"),
+             # one-cell letters (71 free tiles only): 試 勝 敗 差 -> G W L GB
+             (1, 6, 11, 1, "G"), (1, 6, 15, 1, "W"), (1, 6, 19, 1, "L"), (1, 6, 28, 1, "G"), (1, 6, 29, 1, "B")]
+LS_DH = [(0x0251AD, "NO", "ON"), (0x025426, "NO", "ON")]   # なし あり (each "02 c c")
+
+
+def league_setup(orig):
+    import editfont
+    tiles_blk = decompress(orig, LS_TILES)[0]
+    defs = bytearray(decompress(orig, LS_DEFS)[0])
+    meta = Meta(orig, LS_IDX, defs)
+    base = bytes(tiles_blk[32:64])
+    blank = [(r, c) for r in (6, 7) for c in (12, 16, 20)]   # right halves of 試 勝 敗
+    cells = {(s, r + h, c0 + c) for s, r, c0, n, _ in LS_LABELS for h in (0, 1) for c in range(n)}
+    cells |= {(1, r, c) for r, c in blank}
+    pool = {"blank": 1, "free": label_only_tiles(orig, defs, LS_IDX, cells), "seen": {}}
+    new, raw = [], {}
+    relabel(meta, new, 1, {rc: None for rc in blank}, pool, raw)
+    for c in (*range(19, 24), *range(25, 30)):   # grid line over プレイヤー / イニシャル carried their dakuten
+        o, b = meta.own(0, 5, c)
+        raw[o] = b
+        meta.set(0, 5, c, 8)
+    for s, r, c0, n, text in LS_LABELS:
+        imgs = cells_text(base, text, n, 2, 3)
+        relabel(meta, new, s, {(r + k // n, c0 + k % n): img for k, img in enumerate(imgs)}, pool, raw)
+    for off, no, yes in LS_DH:
+        assert orig[off:off + 6] == bytes.fromhex("022816020052"), hex(off)
+        raw[off] = bytes([2]) + editfont.encode(no)[:2] + bytes([2]) + editfont.encode(yes)[:2]
+
+    def tiles(b):
+        for t, img in new:
+            b[t * 32:t * 32 + 32] = img
+
+    def defs_fn(b):
+        b[:] = meta.defs
+    return {LS_TILES: [tiles], LS_DEFS: [defs_fn]}, raw
+
+
 def edits(orig):
     """({src: edit fn} for LZ blocks (several edits of one block run in order), {offset: bytes} raw ROM edits)."""
     fns, raw = {}, {}
     for part in (headers, team_plates, order_plates, stadium, pitcher_lineup, hud, banners, edit_mode, edit_plates, edit_font3,
-                 profile, score_book, options):
+                 profile, score_book, options, league_intro, league_setup):
         out = part(orig)
         if isinstance(out, tuple):
             out, r = out
