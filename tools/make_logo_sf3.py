@@ -37,6 +37,7 @@ def main():
     pal[reg[0]][reg[1]] = 2
     OUT.write_bytes(bytes(v for row in px for v in row) + bytes(p for row in pal for p in row) + bytes(reg))
     print(OUT, "cells", sum(1 for row in pal for p in row if p), "(R) at", reg)
+    league()
     if len(sys.argv) > 1:
         cols = {1: [(0, 0, 0), (48, 24, 136), (24, 48, 144), (24, 64, 168), (32, 80, 192), (48, 96, 208),
                     (64, 112, 224), (216, 40, 0), (224, 80, 0), (232, 120, 0), (232, 152, 0), (224, 176, 0),
@@ -51,6 +52,26 @@ def main():
                 if px[y][x] and p:
                     im.putpixel((x, y), cols[p][px[y][x]])
         im.resize((W * 3, H * 3), Image.NEAREST).save(sys.argv[1])
+
+
+def league():
+    """games/sf3/league_logo.bin: NAMCOT LEAGUE for the league intro (palette 6: 1-5 yellow -> red, black 13 outline,
+    white 14 rim; 0 = sky), 256x48, centred on rows 1-4 (games/sf3/gfx.py league_logo)."""
+    h = 18   # 3 tile rows with the rims: the screen has ~140 spare tiles for the logo and its labels
+    ink = mask("NAMCOT LEAGUE", 40, h)
+    w = max(x for x, _ in ink) + 1
+    x0, y0 = (256 - w) // 2, 8 + (24 - h) // 2
+    grad = [1, 2, 3, 4, 5, 5, 4, 3, 2, 1]
+    img = {(x + x0, y + y0): grad[min(len(grad) - 1, x * len(grad) // w)] for x, y in ink}
+    for ring, colour in ((1, 13), (2, 14)):
+        for x, y in list(img):
+            for a in range(-ring, ring + 1):
+                for b in range(-ring, ring + 1):
+                    img.setdefault((x + a, y + b), colour)
+    assert all(8 <= x < 248 and 0 <= y < 48 for x, y in img), "league logo too big"
+    out = OUT.with_name("league_logo.bin")
+    out.write_bytes(bytes(img.get((x, y), 0) for y in range(48) for x in range(256)))
+    print(out, "width", w)
 
 
 if __name__ == "__main__":

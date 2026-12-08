@@ -662,6 +662,27 @@ LG_LABELS = [(21, 4, 7, "RESUME"), (21, 16, 3, "GMS"), (24, 4, 12, "NEW LEAGUE")
 LG_PLAYED = {0xC0 + 2 * k: ch for k, ch in enumerate(" DONE ")}   # after the games-played digits: "0 DONE"
 
 
+# League logo ナムコットリーグ: BG1 rows 1-4 x cols 2-29, palette 6 (1-5 yellow -> red, 13 black outline, 14 white rim
+# on sky 12) -> NAMCOT LEAGUE, games/sf3/league_logo.bin (256x48 colour indices, 0 = sky) from tools/make_logo_sf3.py.
+LG_LOGO_ROWS, LG_LOGO_COLS = range(0, 6), range(1, 31)
+
+
+def league_logo(blank):
+    from pathlib import Path
+    px = (Path(__file__).parent / "league_logo.bin").read_bytes()
+    assert len(px) == 256 * 48
+    assert not any(px[y * 256 + x] for y in range(48) for x in range(256) if x // 8 not in LG_LOGO_COLS)
+    out = {}
+    for r in LG_LOGO_ROWS:
+        for c in LG_LOGO_COLS:
+            cell = bytearray(32)
+            for y in range(8):
+                for x in range(8):
+                    _put(cell, 0, x, y, px[(r * 8 + y) * 256 + c * 8 + x] or 12)
+            out[r, c] = None if bytes(cell) == blank else bytes(cell)
+    return out
+
+
 def league_intro(orig):
     import editfont
     tiles_blk = decompress(orig, LG_TILES)[0]
@@ -669,8 +690,10 @@ def league_intro(orig):
     meta = Meta(orig, (LG_IDX,), defs)
     base = bytes(tiles_blk[0:32])
     cells = {(0, r + h, c0 + c) for r, c0, n, _ in LG_LABELS for h in (0, 1) for c in range(n)}
+    cells |= {(0, r, c) for r in LG_LOGO_ROWS for c in LG_LOGO_COLS}
     pool = {"blank": 0, "free": label_only_tiles(orig, defs, (LG_IDX,), cells), "seen": {}}
     new, raw = [], {}
+    relabel(meta, new, 0, league_logo(base), pool, raw)
     for r, c0, n, text in LG_LABELS:
         imgs = cells_text(base, text, n, 0xF, 0xC, align="left")
         relabel(meta, new, 0, {(r + k // n, c0 + k % n): img for k, img in enumerate(imgs)}, pool, raw)
