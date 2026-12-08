@@ -9,8 +9,12 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
+sys.path.insert(0, str(ROOT / "games/sf1"))
 from check_rom import check
+from famlz import compress, decompress
+from lzcat import sites as lz_sites
 from namefont import render, width, SLOT
+import gfx
 
 ORIG = ROOT / "rom/Super Famista (Japan).sfc"
 OUT = ROOT / "build/sf1_en.sfc"
@@ -36,7 +40,6 @@ HOOKS = [
     (0x02549B, "a9988d88c3a9b68d8ac3a9a68d8cc3", "a9548d82c3a94f8d84c3a9508d86c3", "オモテ -> TOP"),
     (0x0257BD, "a920", "a9c5", "pitcher ERA: blank before 防 -> tile $C5 (ERA left)"),
     (0x0257C2, "a9cb", "a9c6", "pitcher ERA: 防 -> tile $C6 (ERA right)"),
-    (0x023EA6, "a917a022e8", "a922a00080", "BG3 font loader: LZ source $17:E822 -> edited copy at $22:8000"),
     (0x0254AC, "a9968d88c3a9ba8d8ac3a9938d8cc3", "a9428d82c3a94f8d84c3a9548d86c3", "ウラ -> BOT"),
 ]
 
@@ -68,7 +71,30 @@ TABLES = [
 ]
 
 
-FONT_OLD, FONT_NEW = 0x0BE822, 0x110000  # BG3 font LZ block ($17:E822) -> bank $22
+FONT_OLD = 0x0BE822  # BG3 font LZ block ($17:E822)
+FREE = 0x110000      # edited LZ blocks go here (bank $22 on), never across a bank boundary
+
+
+def relocate(rom, orig, src, packed, cursor):
+    """Write a recompressed block at cursor and repoint every `LDA #bank / LDY #addr` loader of src."""
+    if (cursor & 0x7FFF) + len(packed) > 0x8000:
+        cursor = (cursor | 0x7FFF) + 1
+    assert cursor + len(packed) <= len(rom), "out of expanded ROM"
+    rom[cursor:cursor + len(packed)] = packed
+    loaders = [site for site, s, _ in lz_sites(orig) if s == src]
+    assert loaders, f"no loader for {src:#x}"
+    for site in loaders:
+        rom[site + 1] = cursor >> 15
+        rom[site + 3:site + 5] = (0x8000 | cursor & 0x7FFF).to_bytes(2, "little")
+    return cursor + len(packed)
+
+
+def edit_block(orig, src, fn):
+    data = bytearray(decompress(orig, src)[0])
+    fn(data)
+    out = compress(bytes(data))
+    assert decompress(out)[0] == bytes(data)
+    return out
 
 
 def edit_font(rom):
@@ -168,8 +194,10 @@ def build(identity=False):
             rom[GFX + i * 40:GFX + i * 40 + 40] = strip
             off = REC_BASE + i * REC_SIZE
             rom[off:off + 10] = bytes((i & 0xFF, 0x80 | i >> 8)) + bytes(8)
-        font = edit_font(rom)
-        rom[FONT_NEW:FONT_NEW + len(font)] = font
+        orig = bytes(rom[:len(ORIG.read_bytes())])
+        cursor = relocate(rom, orig, FONT_OLD, edit_font(rom), FREE)
+        for src, fn in gfx.EDITS:
+            cursor = relocate(rom, orig, src, edit_block(orig, src, fn), cursor)
         loops = name_loops(rom)
         write_sites(loops)
         code = assemble()
