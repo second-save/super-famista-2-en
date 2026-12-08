@@ -124,7 +124,19 @@ Not seen: IS CRUSHED (loss + big margin needs two forces; same selection code as
   Page shots: `work/sf2/eend` route (scratchpad papershot.sh: toend.route + dpforce) then scroll 200 frames.
 - DONE title logo (tools/make_logo_sf2.py -> games/sf2/logo.bin, tiling shared in tools/logo.py), umpire calls
   PLAY BALL / CHANGE / GAME SET (tools/calls.py, shared with SF1).
-- NEXT: all-star, draft, password, standings/results screens, team select bottom icons, menu/mode picture
-  banners (DRAFT panel kanji, 1P vs 2P 楽勝/不敗); then QA and release (sf2-v1.0, publish only on the user's go).
+- DONE 2026-12-09 all-star: TEAM SELECT + ALL-STAR plate (8bpp, appended tiles), fan vote / manager picks /
+  RESULTS headers (two idx lists: $1F:BF58 and $1F:BFD8 redraw the map), LEFT, position plates, 票 blanked.
+- DONE 2026-12-09 draft: candidate names in 4 views (asm draft_view macro + draft_name4: list $02:BC0A, pick
+  $02:BF05, lottery panel $02:BD4B, signed result $02:C0D7) queue the 160-byte name image on the NMI DMA queue
+  ($0E00, 10-byte entries, end $0120) into BG3 tiles $346 + 10*slot (font codes $146-$1BB, free); chr base per
+  screen ($2000 list/result, $3000 lottery). LIST_SHEET codes: positions "[P2]" "[1B]", L/R, 投 -> '/', 打 blank,
+  評価 -> Rank. Captions (sprite sheet 0x070E2F), ROUND n BEGINS., Choose an envelope. (raw defs $1E:C52A), WIN
+  card (0x07ADC9), You signed this player. Gotcha: ca65 turns `lda $0002,x` into dp,x = bank 0 ($4000+ = I/O):
+  write `a:$0002,x`.
+- DONE 2026-12-09 scoreboard inning numbers 1-10: mode-7 chr per stadium (record $00:E572 -> +$4C pointer),
+  stadium 0 tiles in place, Rokkosan remapped (mode-7 metatile expander $04:97B7, raw defs), America already
+  had digits. Tests must start before stadium select (the record is copied to $7E:2D00 there).
+- NEXT: password screen, standings/results screens, team select bottom icons, menu/mode picture banners
+  (DRAFT panel kanji, 1P vs 2P 楽勝/不敗); then QA and release (sf2-v1.0, publish only on the user's go).
 - Play sessions: work/sf2/m (menu/options), work/sf2/h (hero mode to question 4), work/sf2/en1 (pitcher select),
   work/sf2/sg (stadium -> pitcher select).
