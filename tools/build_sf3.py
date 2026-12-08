@@ -12,6 +12,8 @@ from check_rom import check
 from famlz import compress, decompress
 from namefont import render16, fits16
 import sf3_names
+sys.path.insert(0, str(ROOT / "games/sf3"))
+import editfont
 
 ORIG = ROOT / "rom/Super Famista 3 (Japan).sfc"
 OUT = ROOT / "build/sf3_en.sfc"
@@ -47,6 +49,21 @@ def team_blocks(rom, orig, cursor):
     return cursor
 
 
+def edit_font(rom, orig):
+    """Edit teams and scouting pool: English font over the kana codes, records re-coded (games/sf3/editfont.py).
+    The block is loaded from a dozen places (tables and immediates), so it stays where it is: it must not grow."""
+    data = bytearray(decompress(orig, editfont.FONT_BLOCK)[0])
+    old = decompress(orig, editfont.FONT_BLOCK)[1]
+    editfont.font(data)
+    packed = compress(bytes(data))
+    assert decompress(packed)[0] == bytes(data)
+    assert len(packed) <= old, f"edit font block grew: {len(packed)} > {old}"
+    rom[editfont.FONT_BLOCK:editfont.FONT_BLOCK + len(packed)] = packed
+    for off, codes in editfont.names().items():
+        assert any(orig[off + 3:off + 8]), f"{off:#x}: not a named record"
+        rom[off + 3:off + 8] = codes
+
+
 def build(identity=False):
     check()
     orig = ORIG.read_bytes()
@@ -56,6 +73,7 @@ def build(identity=False):
         rom += b"\xFF" * (0x200000 - len(rom))
         rom[0x7FD7] = 0x0B  # 2 MB
         cursor = team_blocks(rom, orig, FREE)
+        edit_font(rom, orig)
     OUT.parent.mkdir(exist_ok=True)
     OUT.write_bytes(rom)
     return OUT

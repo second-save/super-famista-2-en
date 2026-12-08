@@ -159,10 +159,9 @@ Not seen: IS CRUSHED (loss + big margin needs two forces; same selection code as
 - DONE kanji-team names: games/sf3/names.tsv (234; 156 copied from SF2 by identical image, 78 read; `check` = unsure),
   `tools/sf3_names.py draft|sheet`, `python3 -X utf8 tools/build_sf3.py` -> build/sf3_en.sfc (2 MB, team blocks
   re-rendered + repointed). Verified: batting order screen English.
-- NEXT: edit-team names (design below), then graphics text screen by screen (as SF2: gfx.py LZ edits).
-- Edit-team name design (planned): the 3 edit teams ($1A/$1C/$1E) draw names from 5 codes per record (tile pair
-  $200|code, code+1 in a 4096-byte per-team block at $7F:2000/$3000). Plan: block = uppercase 8x16 English font
-  (user-entered names, 5 letters) + 18 "cell sets" of 10 tiles; default and scouted names are English images whose
-  records hold the codes of a cell set (10k, +2, .. +8 above the font); a per-team table of image ids in free SRAM
-  says which image goes in each cell set, filled in after every block load. Hooks: block load, scouting copy,
-  team reset, rename entry grid (letters). Scout pool ~160 names (file 0x2D662-0x2EA82).
+- DONE edit-team names: games/sf3/editfont.py (English 8x16 Spleen + drop shadow over kana codes $00-$9E of LZ
+  $99:E90F, rewritten in place: it must not grow), games/sf3/edit_names.tsv (3 teams x 18 + 161 scouting pool, 5 chars,
+  decisions.md). The rename grid shows codes in order: no code change. Verified: pitcher select, rename list.
+  Emulator runs need a fresh save: `--sav work/sf3/blank.srm` (8 KB of $FF; an all-zero SRAM passes the game's check
+  with blank teams). Never let Mesen keep Saves/sf3_en.srm between builds (it holds the old defaults).
+- NEXT: scouting screens and profile glyphs ($A0-$FE of the edit block), then graphics text screen by screen.
