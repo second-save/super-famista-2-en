@@ -33,12 +33,14 @@ def sites(rom):
 def sites3(rom):
     """SF3/SF4: [(offset of LDA #$00bb, offset of LDY #addr, source, dest)] for `LDA/LDY (any order), LDX, JSL`."""
     jsl = re.escape(b"\x22" + (b"\x4f\x80\x87" if rom[0x7FCA] == 0x34 else ENTRY[b"T"]))   # SF4 ($7FCA '4'): $87:804F
+    if rom[0x7FCA] == 0x34:   # SF4 bank $83 also calls it through `JSR $97E0` (PHB, DB=$7F, JSL, PLB)
+        jsl = b"(?:" + jsl + rb"|\x20\xe0\x97)"
     out = []
     for pat, lda_first in ((rb"\xa9(.)\x00\xa0(..)\xa2(..)" + jsl, True), (rb"\xa0(..)\xa9(.)\x00\xa2(..)" + jsl, False)):
         for m in re.finditer(pat, rom, re.S):
             bank, addr = (m[1][0], m[2]) if lda_first else (m[2][0], m[1])
             addr = int.from_bytes(addr, "little")
-            if addr < 0x8000:
+            if addr < 0x8000 or rom[m.end() - 3] == 0x20 and m.start() >> 15 != 3:
                 continue
             lda, ldy = (m.start(), m.start() + 3) if lda_first else (m.start() + 3, m.start())
             out.append((lda, ldy, (bank & 0x7F) << 15 | (addr & 0x7FFF), int.from_bytes(m[3], "little")))

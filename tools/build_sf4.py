@@ -15,6 +15,7 @@ import sf4_names
 from lzcat import sites3
 sys.path.insert(0, str(ROOT / "games/sf4"))
 import text
+import gfx
 
 ORIG = ROOT / "rom/Super Famista 4 (Japan) (Rev 1).sfc"
 OUT = ROOT / "build/sf4_en.sfc"
@@ -100,8 +101,11 @@ def build(identity=False):
         space = Space(FREE)
         team_blocks(rom, orig, space)
         sheets, new = text.edits(orig)
-        for src, fn in sheets.items():
-            relocate(rom, orig, src, fn, space)
+        blocks = {src: [fn] for src, fn in sheets.items()}
+        for src, fns in gfx.edits(orig).items():
+            blocks.setdefault(src, []).extend(fns)
+        for src, fns in blocks.items():
+            relocate(rom, orig, src, lambda b, fns=fns: [f(b) for f in fns], space)
         strings(rom, orig, new)
     OUT.parent.mkdir(exist_ok=True)
     OUT.write_bytes(rom)

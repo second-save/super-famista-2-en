@@ -9,7 +9,6 @@ Strings and sheets are found with tools/debug/sf4_scene.sh (STR=1) + tools/strsh
 """
 import gfxtext
 from famlz import decompress
-from gfxtext import text_mask
 
 # (sheet LZ src, fill, shadow, [(top string, bottom string, English)])
 HEADERS = [
@@ -31,7 +30,7 @@ def cell(ch):
     img = [[0] * 8 for _ in range(16)]
     if ch == " ":
         return img
-    m = text_mask(ch, bold=False)
+    m = gfxtext.bdf()[ch]   # 16 rows, baseline kept
     x0 = max(0, (7 - len(m[0])) // 2)
     for y, row in enumerate(m):
         for x, c in enumerate(row):
