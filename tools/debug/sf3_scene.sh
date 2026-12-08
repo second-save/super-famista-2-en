@@ -32,7 +32,11 @@ case $scene in
   lineup)      r="$VC;$A;$A;$A" ;;
   scoreboard)  r="$VC;$A;$A;$A;$A" ;;
   game)        r="$VC;$A;$A;$A;$A;700 -" ;;
-  vs2p)        r="$M;$R;6 a;200 -" ;;
+  pause)       r="$VC;$A;$A;$A;$A;700 -;6 start;200 -" ;;
+  pause1)      r="$VC;$A;$A;$A;$A;700 -;6 start;200 -;$A" ;;
+  pause2)      r="$VC;$A;$A;$A;$A;700 -;6 start;200 -;$D;$A" ;;
+  pause3)      r="$VC;$A;$A;$A;$A;700 -;6 start;200 -;$D;$D;$A" ;;
+  vs2p)      r="$M;$R;6 a;200 -" ;;
   editteams)   r="$M;6 a;200 -;6 down;6 down;6 down;6 right;6 a;200 -;6 right;6 right;6 right;6 a;250 -;$A;$A" ;;
   editselect)  r="$M;$D;$R;$A" ;;
   editmode)    r="$ED" ;;

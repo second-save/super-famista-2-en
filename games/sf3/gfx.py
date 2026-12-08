@@ -264,10 +264,93 @@ def hud(orig):
     return {GAME_FONT: [font]}, raw
 
 
+# ---- umpire banners: BG3 2bpp block LZ $9A:C580 at BG3 tile $100 (block tile n = byte n of a string), drawn by
+# LDA #string / LDX #map position / JSL $81:9AB3 (length-prefixed tile bytes, attribute in $EE). 3 rows each.
+# New strings go to bank $04 free space after the ERA stub; tiles = umpire.py's style redrawn into $00-$BC.
+# Rows 10-12 banners are cleared over cols 10-21 (12 blanks, $04:8CD3), so they may widen to 12 cols; OUT / SAFE /
+# FOUL (rows 13-15) keep their original columns.
+BANNER_BLOCK = 0x0D4580
+BANNER_STR = 0x027700   # $04:F700
+BANNERS = [  # (LDA sites of the 3 rows, max cols, first col if fixed, text)
+    ((0x020C5E, 0x020C68, 0x020C72), 12, None, "STRIKE"),         # ストライク
+    ((0x020CB3, 0x020CBD, 0x020CC7), 12, None, "BALL"),           # ボール
+    ((0x020D1A, 0x020D24, 0x020D2E), 12, None, "STRIKEOUT"),      # バッターアウト
+    ((0x020D3E, 0x020D48, 0x020D52), 12, None, "BALL FOUR"),      # フォアボール
+    ((0x020D62, 0x020D6C, 0x020D76), 12, None, "HIT BY PITCH"),   # デッドボール
+    ((0x020D86, 0x020D90, 0x020D9A), 12, None, "TIME"),           # タイム
+    ((0x022B6E, 0x022B78, 0x022B82), 5, 13, "OUT"),               # アウト
+    ((0x022BAD, 0x022BB7, 0x022BC1), 5, 13, "SAFE"),              # セーフ
+    ((0x022BEC, 0x022BF6, 0x022C00), 7, 12, "FOUL"),              # ファール
+]
+BANNER_SLOTS = 0xBD   # block tiles $00-$BC are the Japanese banners' (the checkered $C0+ set is something else)
+
+
+def _banner_img(text, cap, cols):
+    """The widest stretch <= cap that fits cols (bold first, then tighter / thin letters)."""
+    import umpire
+    for bold, gap in ((True, 2), (True, 1), (False, 2), (False, 1), (False, 0)):
+        xs = cap
+        while xs >= 1.0:
+            img, w = umpire._img(text, xs, bold, gap)
+            if w <= cols * 8:
+                return img, w
+            xs = round(xs - 0.05, 2)
+    raise AssertionError(f"banner {text!r} wider than {cols} cols")
+
+
+def _banner_layout():
+    """(tiles, [(sites, cols, col0, 3 rows of tile numbers)]) at the widest stretch whose tiles fit the slots."""
+    for xs in (1.5, 1.4, 1.3, 1.2, 1.1, 1.0):
+        index, out = {bytes(16): 0}, []   # tile 0 = blank
+        for sites, cols, col0, text in BANNERS:
+            img, w = _banner_img(text, xs, cols)
+            n = (w + 7) // 8
+            x0 = (n * 8 - w) // 2
+            rows = []
+            for r in range(3):
+                row = []
+                for c in range(n):
+                    data = bytearray(16)
+                    for y in range(8):
+                        for x in range(8):
+                            v = img.get((c * 8 + x - x0, r * 8 + y), 0)
+                            data[2 * y] |= (v & 1) << (7 - x)
+                            data[2 * y + 1] |= (v >> 1) << (7 - x)
+                    row.append(index.setdefault(bytes(data), len(index)))
+                rows.append(row)
+            out.append((sites, cols, col0, rows))
+        if len(index) <= BANNER_SLOTS:
+            return list(index), out
+    raise AssertionError("banners do not fit")
+
+
+def banners(orig):
+    tiles, layout = _banner_layout()
+    raw, at = {}, BANNER_STR
+    for sites, cols, col0, rows in layout:
+        n = len(rows[0])
+        for site, row in zip(sites, rows):
+            assert orig[site] == 0xA9 and orig[site + 3] == 0xA2 and orig[site + 6:site + 10] == bytes.fromhex("22b39a81")
+            pos = orig[site + 4] | orig[site + 5] << 8
+            ocol = (pos % 64) // 2
+            col = col0 if col0 is not None else 10 + (12 - n) // 2
+            assert col0 is None or n <= cols
+            raw[site + 1] = (0x8000 | at & 0x7FFF).to_bytes(2, "little")
+            raw[site + 4] = (pos - 2 * ocol + 2 * col).to_bytes(2, "little")
+            raw[at] = bytes([n] + row)
+            at += 1 + n
+    assert all(b == 0xFF for b in orig[BANNER_STR:at]), "banner strings: region not free"
+
+    def fn(b):
+        for t in range(BANNER_SLOTS):
+            b[t * 16:t * 16 + 16] = tiles[t] if t < len(tiles) else bytes(16)
+    return {BANNER_BLOCK: [fn]}, raw
+
+
 def edits(orig):
     """({src: edit fn} for LZ blocks (several edits of one block run in order), {offset: bytes} raw ROM edits)."""
     fns, raw = {}, {}
-    for part in (headers, team_plates, order_plates, stadium, pitcher_lineup, hud):
+    for part in (headers, team_plates, order_plates, stadium, pitcher_lineup, hud, banners):
         out = part(orig)
         if isinstance(out, tuple):
             out, r = out
