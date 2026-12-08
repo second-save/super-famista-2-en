@@ -51,7 +51,13 @@ case $scene in
 esac
 n=$(echo "$r" | tr ';' '\n' | awk '{s+=$1} END {print s}')
 rm -rf "$out"
+if [ -n "$PROBE" ]; then   # PROBE=1: also LZ loads (both decompressors), metatile maps and a PPU dump of the last frame
+  L=$S/scripts/lua/probes
+  X="${X:-} --script tools/lua/lzcaller.lua --var LZ_ENTRY=0x01804F --script tools/lua/lzlog2.lua
+     --script tools/lua/metalog3.lua --script $L/ppudump.lua"
+fi
 # shellcheck disable=SC2086
 python3 "$S/scripts/emu.py" "$rom" --sav $blank --out "$out" --route-str "$r" --frames "$n" --state-out "$out/scene.mss" \
   --timeout 1500 ${X:-} >/dev/null
+[ -n "$PROBE" ] && python3 tools/lzdump.py "rom/Super Famista 3 (Japan).sfc" work/sf3/lz_blocks "$out/log.txt" >/dev/null
 echo "$scene: $out/final.png ($n frames)"
