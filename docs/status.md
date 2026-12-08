@@ -164,4 +164,9 @@ Not seen: IS CRUSHED (loss + big margin needs two forces; same selection code as
   decisions.md). The rename grid shows codes in order: no code change. Verified: pitcher select, rename list.
   Emulator runs need a fresh save: `--sav work/sf3/blank.srm` (8 KB of $FF; an all-zero SRAM passes the game's check
   with blank teams). Never let Mesen keep Saves/sf3_en.srm between builds (it holds the old defaults).
-- NEXT: scouting screens and profile glyphs ($A0-$FE of the edit block), then graphics text screen by screen.
+- DONE graphics text (games/sf3/gfx.py, probes: `PROBE=1 tools/debug/sf3_scene.sh SCENE DIR ROM` logs LZ loads
+  of both decompressors + metatile maps + a ppudump; tools/rectsrc.py finds a rect's tile source): headers MENU /
+  TEAM / STADIUM / PITCHER SELECT, BATTING ORDER; team plates; AWAY/HOME, DH ON/NO DH; stadium names (YUMMY DOME,
+  HARBORSIDE); hand marks R/L/S/U; HUD HR, RBI, ERA (code: digits one cell right), inning TOP/BOT.
+- NEXT: scoreboard NEXT BATTER names?, umpire banners, substitution menus, edit mode, scouting profile glyphs,
+  score book, options, league, title logo, post-game screens.

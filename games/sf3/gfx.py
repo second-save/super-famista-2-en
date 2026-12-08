@@ -202,10 +202,72 @@ def pitcher_lineup(orig):
     return {PL_TILES: [tiles], PL_DEFS: [defs], HAND_SHEET: [hands]}
 
 
+# ---- in-game HUD: BG3 2bpp font LZ $9B:99EE (tile n at n*16, colour 1), written by bank $04 code into a map buffer.
+# Batter panel ($04:8A36): 本 $1A after the HR count, 打点 $1B $1C after the RBIs. Pitcher panel ($04:8AFB): 防 $1D at
+# +0, ERA digits +2..+8 -> digits one cell right, ERA over $1D (+0) and blank $CE (+2) (stub in bank $04's free space).
+# Inning ($04:B7E8): 8x16 digits, then 回 ($24/$25) + 表 ($26/$27) or 裏 ($28/$29) -> TOP over 回+表; the 裏 branch
+# gets blank pair $CC/$CD in place of 回: BOT.
+GAME_FONT = 0x0D99EE
+ERA_STUB = 0x0276F1   # $04:F6F1, start of a 2319-byte $FF run
+GAME_CODE = [
+    (0x023852, "24", "cc", "裏 branch: 回 -> tiles $CC/$CD (left half of BOT)"),
+    (0x020AFE, "a91d20990000", "20f1f6eaeaea", "防 -> JSR $F6F1 (the stub) + 3 NOP"),
+    (ERA_STUB, "ff" * 13, "a91d20990000a9ce20990200" + "60", "stub: $1D at +0, $CE at +2, RTS"),
+] + [(off, f"99{o:02x}00", f"99{o + 2:02x}00", "ERA digit one cell right")
+     for off, o in ((0x020B16, 8), (0x020B1B, 6), (0x020B21, 4), (0x020B26, 2), (0x020B47, 2), (0x020B4D, 4),
+                    (0x020B55, 6), (0x020B5D, 8), (0x020B65, 2), (0x020B6D, 4), (0x020B73, 6), (0x020B7B, 8))]
+
+
+def _word16(text):
+    """16x16 pixels: namefont capitals doubled in height, centred."""
+    import namefont
+    w = sum(len(namefont.GLYPHS[c][0]) for c in text) + len(text) - 1
+    assert w <= 16, text
+    px = [[0] * 16 for _ in range(16)]
+    x = (16 - w + 1) // 2
+    for c in text:
+        g = namefont.GLYPHS[c]
+        for y, row in enumerate(g[:6]):
+            for dx, p in enumerate(row):
+                if p == "#":
+                    px[2 + 2 * y][x + dx] = px[3 + 2 * y][x + dx] = 1
+        x += len(g[0]) + 1
+    return px
+
+
+def _put8x16(b, top, px, x0):
+    """Columns x0..x0+7 of a 16-row image -> tiles top (rows 0-7) and top+1 (rows 8-15), colour 1."""
+    for h in (0, 1):
+        for y in range(8):
+            row = px[h * 8 + y][x0:x0 + 8]
+            b[(top + h) * 16 + 2 * y] = sum(v << (7 - x) for x, v in enumerate(row))
+            b[(top + h) * 16 + 2 * y + 1] = 0
+
+
+def hud(orig):
+    from namefont import render
+
+    def font(b):
+        for first, s, x0 in (([0x1A], "HR", 0), ([0x1B, 0x1C], "RBI", 1), ([0x1D, 0xCE], "ERA", 1)):
+            img = render(s, x0)
+            for k, t in enumerate(first):
+                b[t * 16:t * 16 + 16] = img[k * 16:k * 16 + 16]
+        for left, right, word in ((0x24, 0x26, "TOP"), (0xCC, 0x28, "BOT")):
+            px = _word16(word)
+            _put8x16(b, left, px, 0)
+            _put8x16(b, right, px, 8)
+    raw = {}
+    for off, old, new, why in GAME_CODE:
+        old, new = bytes.fromhex(old), bytes.fromhex(new)
+        assert orig[off:off + len(old)] == old, f"{off:#x} ({why}): original bytes differ"
+        raw[off] = new
+    return {GAME_FONT: [font]}, raw
+
+
 def edits(orig):
     """({src: edit fn} for LZ blocks (several edits of one block run in order), {offset: bytes} raw ROM edits)."""
     fns, raw = {}, {}
-    for part in (headers, team_plates, order_plates, stadium, pitcher_lineup):
+    for part in (headers, team_plates, order_plates, stadium, pitcher_lineup, hud):
         out = part(orig)
         if isinstance(out, tuple):
             out, r = out
