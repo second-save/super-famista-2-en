@@ -45,6 +45,8 @@ def header(meta, row, c0, c1, pool, clear=(4, 27), s=0):
 HEADERS = [
     ("menu", MENU_TILES, MENU_DEFS, MENU_IDX, 1, 5, 25, span(0x01, 0x2A), 5, 6, "MENU SELECT"),
     ("team", 0x07A761, 0x0ECD12, 0x0FBE60, 1, 7, 24, span(0x01, 0x25), 1, 10, "TEAM SELECT"),
+    # optional last field: the cols cleared (default 4-27)
+    ("edit", 0x091A7D, 0x0F20A4, 0x0FC5E0, 2, 6, 25, span(0x01, 0x37), 2, 3, "EDIT TEAM SELECT", (2, 29)),
 ]
 DESCRIPTORS = {**MENU_DESC, 0x07A761: [0x0D771], 0x0ECD12: [0x0D79A], 0x0CC3F3: [0x18318]}
 
@@ -52,9 +54,9 @@ DESCRIPTORS = {**MENU_DESC, 0x07A761: [0x0D771], 0x0ECD12: [0x0D79A], 0x0CC3F3: 
 def headers(orig):
     """{src: [edit fns]} for every header; metas are shared per defs block."""
     out, metas = {}, {}
-    for name, tsrc, dsrc, idx, row, c0, c1, pool, glyph, shadow, text in HEADERS:
+    for name, tsrc, dsrc, idx, row, c0, c1, pool, glyph, shadow, text, *clear in HEADERS:
         meta = metas.setdefault(dsrc, Meta(orig, (idx,), bytearray(decompress(orig, dsrc)[0])))
-        rect = header(meta, row, c0, c1, pool)
+        rect = header(meta, row, c0, c1, list(pool), *clear)
 
         def tiles(b, rect=rect, pool=pool, glyph=glyph, shadow=shadow, text=text):
             for t in pool:
@@ -216,6 +218,11 @@ def pitcher_lineup(orig):
             b[t * 16:t * 16 + 32] = bytes(v for r in rows for v in (r, 0))
         for g, text in SUB_ITEMS.items():
             _put64x16(b, g, _item_px(text))
+        from namefont import render
+        for first, s, x0 in (([0x1A], "HR", 0), ([0x1B, 0x1C], "RBI", 1)):   # its copy of the HUD font (bench panel)
+            img = render(s, x0)
+            for k, t in enumerate(first):
+                b[t * 16:t * 16 + 16] = img[k * 16:k * 16 + 16]
     return {PL_TILES: [tiles], PL_DEFS: [defs], HAND_SHEET: [hands]}
 
 
