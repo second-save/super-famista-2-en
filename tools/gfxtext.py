@@ -63,16 +63,19 @@ def text_mask(text, bold=True, gap=1):
     return rows
 
 
+BPP = 4  # SNES planar depth of the block being edited: set by the caller (4, or 8 for mode-3 BG1)
+
+
 def _get(block, off, x, y):
     p = 0
-    for plane in range(4):
+    for plane in range(BPP):
         b = block[off + (plane // 2) * 16 + y * 2 + (plane & 1)]
         p |= (b >> (7 - x) & 1) << plane
     return p
 
 
 def _put(block, off, x, y, v):
-    for plane in range(4):
+    for plane in range(BPP):
         i = off + (plane // 2) * 16 + y * 2 + (plane & 1)
         m = 1 << (7 - x)
         block[i] = (block[i] | m) if v >> plane & 1 else (block[i] & ~m & 0xFF)
@@ -92,7 +95,7 @@ def erase(block, delta, rows, glyph, bg, ymax=None):
     """Glyph-coloured pixels of the rect (rows above ymax, in rect pixels) -> bg. Plain tiles are left alone."""
     glyph = set(glyph)
     for px, py, t, x, y in _pixels(rows):
-        off = t * 32 - delta
+        off = t * 8 * BPP - delta
         if (ymax is None or py < ymax) and _get(block, off, x, y) in glyph:
             _put(block, off, x, y, bg)
 
@@ -106,7 +109,7 @@ def draw(block, delta, rows, text, fill, outline, dy=0, dx=0, bold=True, shadow=
     img = [[0] * w for _ in range(h)]
     where = {}
     for px, py, t, x, y in _pixels(rows):
-        off = t * 32 - delta
+        off = t * 8 * BPP - delta
         img[py][px] = _get(block, off, x, y)
         where[px, py] = (off, x, y)
     m = text_mask(text, bold=bold)
@@ -150,11 +153,13 @@ if __name__ == "__main__":
         vram = Path(sys.argv[2]).read_bytes()
         mw, x, y, w, h = (int(a, 0) for a in sys.argv[3:8])
         block, delta = Path(sys.argv[8]).read_bytes(), int(sys.argv[9], 0)
+        BPP = int(sys.argv[10]) if len(sys.argv) > 10 else 4
         rows = rect(vram, mw, x, y, w, h)
         img = [[0] * (w * 8) for _ in range(h * 8)]
         for px, py, t, tx, ty in _pixels(rows):
-            img[py][px] = _get(block, t * 32 - delta, tx, ty)
-        print("\n".join("".join("%x" % v for v in r) for r in img))
+            img[py][px] = _get(block, t * 8 * BPP - delta, tx, ty)
+        print("\n".join("".join("%x" % v if v < 16 else chr(ord("g") + v - 16) if v < 36 else "@" for v in r)
+                        for r in img))
     elif sys.argv[1] == "selftest":
         m = text_mask("League")
         print("\n".join(m))

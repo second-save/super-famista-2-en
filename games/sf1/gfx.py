@@ -4,6 +4,7 @@ Each entry of EDITS is (source file offset of the LZ block, function(block bytea
 the block, runs the function, recompresses it to expanded ROM and repoints every loader (tools/lzcat.py).
 Tile rectangles were captured from VRAM dumps with `python3 tools/gfxtext.py rect ...`.
 """
+import gfxtext
 from gfxtext import draw, erase
 
 MENU_TILES, MENU_MAP = 0x0C19F0, 0x0D0000   # main menu + mode select: BG1 tiles (tile n at n*32), BG1 maps
@@ -85,4 +86,46 @@ def menu_map(b):
         put(_menu_cell, row, col0, tiles)
 
 
-EDITS = [(MENU_TILES, menu_tiles), (MENU_MAP, menu_map)]
+TEAM_TILES = 0x0D54C3   # team select: BG1 mode 3, 8bpp (tile n at n*64)
+TEAM_HEADER = [list(range(0x01, 0x15)), list(range(0x18, 0x2C))]   # チームを選んで下さい: cols 6-25, rows 4-5
+
+
+def team_tiles(b):
+    gfxtext.BPP = 8
+    try:
+        erase(b, 0, TEAM_HEADER, glyph=(45, 43, 40, 24), bg=0)
+        draw(b, 0, TEAM_HEADER, "TEAM SELECT", fill=45, outline=43, bold=False, shadow=True)
+    finally:
+        gfxtext.BPP = 4
+
+
+# ---- mode title ovals (sprites, 16 tiles per VRAM row; each oval 16x4 tiles, text in tile rows 1-2, x 32-95):
+# interior colour 4, text c with highlight 9/b and shadow 6/7
+OVALS, ALLSTAR_OVAL = 0x0AA285, 0x0AB12F   # 公式戦 紅白戦 OPTIONS ドラフト / オールスター
+
+
+def _oval(b, top, text):
+    """Each oval has its own text colour: keep the most used one that is not a highlight/shadow."""
+    inner = [[(top + r) * 16 + c for c in range(3, 13)] for r in (1, 2, 3)]
+    counts = {}
+    for px, py, t, x, y in gfxtext._pixels(inner):
+        v = gfxtext._get(b, t * 32, x, y)
+        if py < 18 and v not in (4, 6, 7, 9, 11):
+            counts[v] = counts.get(v, 0) + 1
+    fill = max(counts, key=counts.get)
+    erase(b, 0, inner, glyph=[v for v in range(16) if v != 4], bg=4, ymax=18)  # shadows reach y 25, rim from 26
+    wide = [[(top + r) * 16 + c for c in range(3, 13)] for r in (1, 2)]
+    draw(b, 0, wide, text, fill=fill, outline=0x7, bold=False)
+
+
+def ovals(b):
+    for top, text in ((0, "League"), (4, "Exhibition"), (12, "Draft")):
+        _oval(b, top, text)
+
+
+def allstar_oval(b):
+    _oval(b, 0, "All-Star")
+
+
+EDITS = [(MENU_TILES, menu_tiles), (MENU_MAP, menu_map), (TEAM_TILES, team_tiles), (OVALS, ovals),
+         (ALLSTAR_OVAL, allstar_oval)]
