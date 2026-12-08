@@ -28,15 +28,15 @@ MENU_DESC = {MENU_TILES: [0x1BC15], MENU_DEFS: [0x1BC6D]}
 # defs block (team select / DH screen) must be passed too: list them all in HEADERS rows of the same defs.
 
 
-def header(meta, row, c0, c1, pool, clear=(4, 27)):
-    """A 2-row header strip: cols clear on rows row, row+1 -> blank, then c0..c1 get tiles from pool row-major.
-    Returns the rect's entries for draw()."""
-    tiles = list(pool)
+def header(meta, row, c0, c1, pool, clear=(4, 27), s=0):
+    """A 2-row header strip of screen s: cols clear on rows row, row+1 -> blank, then c0..c1 get tiles from pool
+    (a list: taken tiles are removed) row-major. Returns the rect's entries for draw()."""
+    tiles = pool if isinstance(pool, list) else list(pool)
     assert len(tiles) >= 2 * (c1 - c0 + 1), "pool too small"
     for h in (0, 1):
         for c in range(clear[0], clear[1] + 1):
-            meta.set(0, row + h, c, tiles.pop(0) if c0 <= c <= c1 else 0)
-    return meta.rect(0, row, c0, row + 1, c1)
+            meta.set(s, row + h, c, tiles.pop(0) if c0 <= c <= c1 else 0)
+    return meta.rect(s, row, c0, row + 1, c1)
 
 
 # Screen headers "Xを選んで下さい" in one style (2 tile rows, glyph + drop shadow on 0): each header's tiles are
@@ -169,10 +169,43 @@ def stadium(orig):
     return {STAD_TILES: [tiles]}, {STAD_DEFS: bytes(meta.defs)}
 
 
+# ---- pitcher select / batting order: one BG1 map (32x64), tiles LZ $93:F5C0 (tile n at n*32), defs LZ $9E:D6A1,
+# index lists $1F:B070 (screen 0, map rows 4+) and $1F:B0F0 (screen 1, rows 36+). Headers 先発投手を選んで下さい
+# (rows 4-5, tiles $01-$2B) and 打順を決めて下さい (rows 36-37: $4B-$60 plus shared を んで下さい tiles); glyph 1,
+# shadow a on 0. Both get private tiles from the union.
+PL_TILES, PL_DEFS, PL_IDX = 0x09F5C0, 0x0F56A1, (0x0FB070, 0x0FB0F0)
+# Hand marks: BG3 2bpp LZ $9C:C634 (tile n at n*16), 8x16 glyphs over tiles t (top) / t+1: 右 $E0, 左 $E2, 両 $E4,
+# 下 $E6 (underhand, after 右).
+HAND_SHEET = 0x0E4634
+HANDS = {0xE0: "R", 0xE2: "L", 0xE4: "S", 0xE6: "U"}
+
+
+def pitcher_lineup(orig):
+    meta = Meta(orig, PL_IDX, bytearray(decompress(orig, PL_DEFS)[0]))
+    pool = span(0x01, 0x2B) + span(0x4B, 0x60)
+    rects = [(header(meta, 0, 8, 23, pool, s=0), "PITCHER SELECT"), (header(meta, 0, 8, 22, pool, s=1), "BATTING ORDER")]
+
+    def tiles(b):
+        for t in span(0x01, 0x2B) + span(0x4B, 0x60):
+            erase(b, 0, [[t]], glyph=(1, 0xA), bg=0)
+        for rect, text in rects:
+            draw(b, 0, rect, text, fill=1, outline=0xA, shadow=True, bold=False)
+
+    def defs(b):
+        b[:] = meta.defs
+
+    def hands(b):
+        glyph = load("text").glyph
+        for t, ch in HANDS.items():
+            rows = [r | r >> 1 for r in glyph(ch)]   # bold, like the kanji strokes
+            b[t * 16:t * 16 + 32] = bytes(v for r in rows for v in (r, 0))
+    return {PL_TILES: [tiles], PL_DEFS: [defs], HAND_SHEET: [hands]}
+
+
 def edits(orig):
     """({src: edit fn} for LZ blocks (several edits of one block run in order), {offset: bytes} raw ROM edits)."""
     fns, raw = {}, {}
-    for part in (headers, team_plates, order_plates, stadium):
+    for part in (headers, team_plates, order_plates, stadium, pitcher_lineup):
         out = part(orig)
         if isinstance(out, tuple):
             out, r = out
