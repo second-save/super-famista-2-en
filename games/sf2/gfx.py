@@ -434,6 +434,10 @@ GAME_CODE = [
     (0x00C181, "9d4ad1", "9d4cd1", "ERA tenths -> $D14C"),
     (0x00C186, "9d4cd1", "9d4ed1", "ERA hundredths -> $D14E"),
     (0x00C189, "a9209d4ed1", f"a9{ERA_R:02x}9d46d1", "blank at $D14E -> ERA right half at $D146"),
+    # relief list ERA ($01:D067): 防 $D946, digits from $D94A; $D948 never written -> JSR to a stub writing both halves
+    (0x00D067, "a9cb9946d9", "20c4fdeaea", "relief ERA: LDA #防 / STA $D946,y -> JSR $FDC4"),
+    (0x00FDC4, "ff" * 16, f"a9cb9946d9a9{ERA_R:02x}9948d9a9209949d960",
+     "$01:FDC4 (free): ERA left/right -> $D946/$D948, attr $20 -> $D949 (else behind BG1), RTS"),
     # substitution menu ($01:CF80): items after CANCEL add tile bit 8 (tall kana set at $122+) -> ASCII font for all
     (0x00CFAF, "f002", "8002", "menu item attr: BEQ over INC $3A -> BRA"),
 ]
