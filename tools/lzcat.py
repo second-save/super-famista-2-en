@@ -47,6 +47,16 @@ def sites3(rom):
     return sorted(out)
 
 
+def sites4b(rom):
+    """SF4 resumable LZ `$83:A6EB` (one slice per frame): [(offset of the address operand, offset of the bank operand,
+    source)] for `LDA #addr / STA $0050 / STZ $0052 / LDA #$00bb / STA $0054`."""
+    out = []
+    for m in re.finditer(rb"\xa9(..)\x8d\x50\x00\x9c\x52\x00\xa9(.)\x00\x8d\x54\x00", rom, re.S):
+        addr, bank = int.from_bytes(m[1], "little"), m[2][0]
+        out.append((m.start() + 1, m.start() + 11, (bank & 0x7F) << 15 | addr & 0x7FFF))
+    return out
+
+
 if __name__ == "__main__":
     rom = Path(sys.argv[1]).read_bytes()
     dump = Path(sys.argv[sys.argv.index("--dump") + 1]) if "--dump" in sys.argv else None

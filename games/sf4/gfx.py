@@ -36,6 +36,9 @@ HEADERS = [
     # main menu: tiles $91:8000, defs $B0:ADA4, index $B4:EA50 (identity: metatile n at n). Lists $B4:B792/$B812
     # (another screen, drawn right after) reuse metatiles 00-1F of these defs.
     (0x088000, 0x182DA4, (0x1A6A50,), 1, 6, 25, span(0x01, 0x2A), 5, 6, (4, 27), "MENU SELECT"),
+    # mode select: tiles $92:CE8D (resumable LZ, lzcat.sites4b), defs $B1:D10F, index $B4:B792 (a 2nd list at +$80
+    # repeats the header metatiles), header tiles $01-$26 rows 1-2 cols 6-25
+    (0x094E8D, 0x18D10F, (0x1A3792,), 1, 6, 24, span(0x01, 0x26), 5, 6, (4, 27), "MODE SELECT"),
 ]
 
 
@@ -65,39 +68,43 @@ def cell_tiles(block, top, bot, ch, fill, bg, bpp=4):
                 gfxtext._put(block, t * 8 * bpp, x, y, fill if ink else bg)
 
 
-# Main menu panel labels (BG1, same tiles/defs/index as the menu header): bars of 8 cols x 2 rows, glyph colour 5 on
-# a plain colour-6 bar. Set in character cells: every letter used gets two tiles from the pool of the Japanese
-# labels' tiles ($EE-$111, $1C9-$1ED), shared by all labels.
-MENU_LABELS = [((12, 2), "ONE GAME"), ((12, 12), "3 GAMES"), ((12, 22), "TRYOUT"),   # 1戦勝負 3戦勝負 入団テスト
-               ((24, 2), "LEAGUE"), ((24, 12), "ALL-STAR"), ((24, 22), "OPTIONS")]   # リーグ戦 オールスター オプション
+# Picture labels: bars of 2 tile rows with a plain background, set in character cells: every letter used gets two
+# tiles from the pool (the Japanese labels' tiles), shared by the group's labels.
+# (tiles LZ, defs LZ, index lists, pool, fill, bg, [((row, first col, cells), English)])
+LABELS = [
+    (0x088000, 0x182DA4, (0x1A6A50,), span(0xEE, 0x111) + span(0x1C9, 0x1ED), 5, 6, [   # main menu
+        ((12, 2, 8), "ONE GAME"), ((12, 12, 8), "3 GAMES"), ((12, 22, 8), "TRYOUT"),   # 1戦勝負 3戦勝負 入団テスト
+        ((24, 2, 8), "LEAGUE"), ((24, 12, 8), "ALL-STAR"), ((24, 22, 8), "OPTIONS")]),  # リーグ戦 オールスター オプション
+    (0x094E8D, 0x18D10F, (0x1A3792,), span(0x168, 0x17E), 5, 6, [                        # mode select
+        ((24, 10, 12), "ROOKIE LIST")]),                                                   # 新入団選手一覧
+]
 
 
-def menu_labels(orig, out, metas):
-    meta = metas[0x182DA4]   # made by headers() (menu header)
-    pool = span(0xEE, 0x111) + span(0x1C9, 0x1ED)
-    letters = sorted({c for _, t in MENU_LABELS for c in t} - {" "})
-    assert 2 * len(letters) + 1 <= len(pool)
-    tiles = {c: (pool[2 * i], pool[2 * i + 1]) for i, c in enumerate(letters)}
-    blank = pool[2 * len(letters)]
-    for (row, c0), text in MENU_LABELS:
-        assert len(text) <= 8, text
-        cells = list(text.center(8))
-        for k, ch in enumerate(cells):
-            top, bot = tiles[ch] if ch != " " else (blank, blank)
-            meta.set(0, row, c0 + k, top)
-            meta.set(0, row + 1, c0 + k, bot)
+def labels(orig, out, metas):
+    for tsrc, dsrc, idx, pool, fill, bg, items in LABELS:
+        meta = metas.setdefault(dsrc, Meta(orig, idx, bytearray(decompress(orig, dsrc)[0])))
+        letters = sorted({c for _, t in items for c in t} - {" "})
+        assert 2 * len(letters) + 1 <= len(pool), f"{tsrc:#x}: pool too small"
+        tiles = {c: (pool[2 * i], pool[2 * i + 1]) for i, c in enumerate(letters)}
+        blank = pool[2 * len(letters)]
+        for (row, c0, n), text in items:
+            assert len(text) <= n, text
+            for k, ch in enumerate(text.center(n)):
+                top, bot = tiles[ch] if ch != " " else (blank, blank)
+                meta.set(0, row, c0 + k, top)
+                meta.set(0, row + 1, c0 + k, bot)
 
-    def fn(b):
-        for c, (top, bot) in tiles.items():
-            cell_tiles(b, top, bot, c, 5, 6)
-        cell_tiles(b, blank, blank, " ", 5, 6)
-    out.setdefault(0x088000, []).append(fn)
+        def fn(b, tiles=tiles, blank=blank, fill=fill, bg=bg):
+            for c, (top, bot) in tiles.items():
+                cell_tiles(b, top, bot, c, fill, bg)
+            cell_tiles(b, blank, blank, " ", fill, bg)
+        out.setdefault(tsrc, []).append(fn)
 
 
 def edits(orig):
     out, metas = {}, {}
     headers(orig, out, metas)
-    menu_labels(orig, out, metas)
+    labels(orig, out, metas)
     for dsrc, meta in metas.items():
         def defs(b, meta=meta):
             b[:] = meta.defs

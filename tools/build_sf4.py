@@ -12,7 +12,7 @@ from check_rom import check
 from famlz import compress, decompress
 from namefont import fits16, render16
 import sf4_names
-from lzcat import sites3
+from lzcat import sites3, sites4b
 sys.path.insert(0, str(ROOT / "games/sf4"))
 import text
 import gfx
@@ -79,10 +79,14 @@ def relocate(rom, orig, src, fn, space):
     at = place(rom, orig, src, data, space)
     if at != src:
         loaders = [(lda, ldy) for lda, ldy, s, _ in sites3(orig) if s == src]
-        assert loaders, f"no loader for {src:#x}"
+        slices = [(a, b) for a, b, s in sites4b(orig) if s == src]
+        assert loaders or slices, f"no loader for {src:#x}"
         for lda, ldy in loaders:
             rom[lda + 1] = 0x80 | at >> 15
             rom[ldy + 1:ldy + 3] = (0x8000 | at & 0x7FFF).to_bytes(2, "little")
+        for a, b in slices:
+            rom[a:a + 2] = (0x8000 | at & 0x7FFF).to_bytes(2, "little")
+            rom[b] = 0x80 | at >> 15
 
 
 def strings(rom, orig, new):
