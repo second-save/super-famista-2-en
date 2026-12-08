@@ -190,5 +190,6 @@ Not seen: IS CRUSHED (loss + big margin needs two forces; same selection code as
   from work/sf3/b1g/end.mss, `tools/debug/tour_sf2.py sf3` -> 40 EN|JP sheets, all ok (verdicts by the main session,
   no reviewer agents), gate passes. `BT` on the batting-side sub menu is the original's own Latin.
 - DONE release build: `python3 -X utf8 tools/release.py sf3 1.0` -> dist/sf3/Super_Famista_3_EN_v1.0.{bps,zip}
-  (base B933D0EE -> 2F32BE32), games/sf3/README.txt. NOT published: waiting for the user's OK (release repo
-  second-save/super-famista-3-en, like SF1/SF2).
+  (base B933D0EE -> 2F32BE32), games/sf3/README.txt.
+- PUBLISHED 2026-12-09: own repo second-save/super-famista-3-en (remote `sf3`, same history; push main to origin,
+  sf2 and sf3), release tag sf3-v1.0 with zip + bps. README.md has an SF3 section. NEXT: SF4.
