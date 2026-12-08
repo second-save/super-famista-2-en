@@ -600,11 +600,65 @@ def score_book(orig):
     return {BOOK_TILES: [tiles], BOOK_DEFS: [defs_fn]}, raw
 
 
+# ---- options: labels BG1 4bpp tiles LZ $9A:DB76 (desc $01:D9C6), raw defs $1E:8864, index $1F:CC60 (every label
+# cell sits in its own metatile, so defs are edited in place); glyph 7, shadow D on 0. Values: 16x16 sprites from the
+# OBJ sheet LZ $8D:F49C (desc $01:DA42; sprite t = tiles t, t+1, t+16, t+17), one image per value of n sprites.
+OPT_TILES, OPT_DEFS, OPT_IDX, OPT_SHEET = 0x0D5B76, 0x0F0864, 0x0FCC60, 0x06F49C
+DESCRIPTORS[OPT_TILES] = [0x0D9C6]
+DESCRIPTORS[OPT_SHEET] = [0x0DA42]
+OPT_LABELS = [(5, "INNINGS"), (8, "ERRORS"), (11, "GAME TYPE"), (14, "P1 AUTO"), (17, "P2 AUTO"), (20, "SOUND")]
+OPT_COLS = (4, 16)   # labels end at col 16 (value boxes from col 17); rows 7 and 10 hold stray glyph parts
+OPT_VALUES = {0x24: (2, "ON"), 0x28: (2, "OFF"), 0x2C: (1, ""),          # あり なし 回 (after the innings digit)
+              0x40: (4, "NEVER"), 0x48: (4, "SOME"), 0x88: (4, "OFTEN"),  # errors: てっぺき たまには ズタボロ
+              0x60: (4, "HITTING"), 0x68: (4, "PITCHING"), 0x80: (4, "CLOSE"),   # 打撃戦 投手戦 白熱戦
+              0xA0: (4, "FLD+RUN"), 0xC0: (4, "FIELD"),                # P auto: 守備&走塁 守備のみ
+              0xE0: (4, "STEREO"), 0xE8: (4, "MONO")}
+
+
+def options(orig):
+    n = max(orig[OPT_IDX + 2 * k] | orig[OPT_IDX + 2 * k + 1] << 8 for k in range(64)) + 1
+    meta = Meta(orig, (OPT_IDX,), bytearray(orig[OPT_DEFS:OPT_DEFS + n * 32]))
+    c0, c1 = OPT_COLS
+    area = {(r, c) for r in range(5, 22) for c in range(c0, c1 + 1)}
+    inside, outside = set(), set()
+    for r in range(32):
+        for c in range(32):
+            ((inside if (r, c) in area else outside)).add(meta.get(0, r, c) & 0x3FF)
+    pool = sorted(inside - outside - {0})
+    new, seen = [], {}
+    for r in range(5, 22):
+        for c in range(c0, c1 + 1):
+            meta.set(0, r, c, 0)
+    for r, text in OPT_LABELS:
+        w = c1 - c0 + 1
+        for k, img in enumerate(cells_text(bytes(32), text, w, 7, 0xD, align="right")):
+            if img is None:
+                continue
+            if img not in seen:
+                seen[img] = pool.pop(0)
+                new.append((seen[img], img))
+            meta.set(0, r + k // w, c0 + k % w, seen[img])
+
+    def tiles(b):
+        for t, img in new:
+            b[t * 32:t * 32 + 32] = img
+
+    def sheet(b):
+        for t0, (n_spr, text) in OPT_VALUES.items():
+            rows = [[t0 + k for k in range(2 * n_spr)], [t0 + 16 + k for k in range(2 * n_spr)]]
+            for row in rows:
+                for t in row:
+                    b[t * 32:t * 32 + 32] = bytes(32)
+            if text:
+                draw(b, 0, rows, text, fill=1, outline=2, shadow=True, bold=False)
+    return {OPT_TILES: [tiles], OPT_SHEET: [sheet]}, {OPT_DEFS: bytes(meta.defs)}
+
+
 def edits(orig):
     """({src: edit fn} for LZ blocks (several edits of one block run in order), {offset: bytes} raw ROM edits)."""
     fns, raw = {}, {}
     for part in (headers, team_plates, order_plates, stadium, pitcher_lineup, hud, banners, edit_mode, edit_plates, edit_font3,
-                 profile, score_book):
+                 profile, score_book, options):
         out = part(orig)
         if isinstance(out, tuple):
             out, r = out
