@@ -373,10 +373,48 @@ def stadium_names(block):
     return fn
 
 
+# ---- starting pitcher select: BG1 tiles LZ $1A:B200, map = metatiles idx $1F:E938, defs LZ $1F:8FA6.
+# Header 先発投手を選んで下さい。 = rows 4-5, cols 5-27 (tiles $01-$2C; glyph 1, shadow 15 on 0).
+PITCH_TILES, PITCH_DEFS, PITCH_IDX = 0x0D3200, 0x0F8FA6, (0x0FE938, 0x0FE9B8)
+
+
+def pitcher_select(orig):
+    meta = Meta(orig, PITCH_IDX, bytearray(decompress(orig, PITCH_DEFS)[0]))
+    pool = span(0x01, 0x2C)
+    rect = retitle(meta, 0, 4, (5, 27), (8, 23), pool)
+
+    def tiles(b):
+        for t in pool:
+            erase(b, 0, [[t]], glyph=(1, 15), bg=0)
+        draw(b, 0, rect, "PITCHER SELECT", fill=1, outline=15, shadow=True)
+
+    def defs(b):
+        b[:] = meta.defs
+    return {PITCH_TILES: tiles, PITCH_DEFS: defs, PLATE_SPR: mode_plates}
+
+
+# ---- mode plates (top of several screens): LZ $0E:9A41, four 4-tile-row plates (tile 64p + 16r + c, 16 wide);
+# glyph 3 lit 1 shaded 5 on 4, inside a slanted frame (erase only px rows 10-25, x 20-92 of cols 2-14).
+PLATE_SPR = 0x071A41
+MODE_PLATES = {0: "LEAGUE", 1: "HERO MODE", 3: "DRAFT"}   # 2 = OPTIONS, already English
+
+
+def mode_plates(b):
+    import gfxtext
+    for p, text in MODE_PLATES.items():
+        area = [[64 * p + 16 * r + c for c in range(2, 15)] for r in range(4)]
+        for px, py, t, x, y in gfxtext._pixels(area):
+            if 10 <= py <= 25 and 20 <= px <= 92 and gfxtext._get(b, t * 32, x, y) in (1, 3, 5):
+                gfxtext._put(b, t * 32, x, y, 4)
+        rect = [[64 * p + 16 * r + c for c in range(3, 13)] for r in range(1, 4)]
+        room = 80 - len(text_mask(text)[0]) - 2   # the plate's centre is 5 px right of the rect's
+        draw(b, 0, rect, text, fill=1, outline=3, shadow=True, dy=1, dx=min(5, room - room // 2))
+
+
 def edits(orig):
     """-> ({LZ source: block edit}, {file offset: raw bytes})"""
     lz, raw = {}, {}
-    for screen in (menu, options, team_select, stadium):
+    for screen in (menu, options, team_select, stadium, pitcher_select):
         out = screen(orig)
         lz_edits, raw_edits = out if isinstance(out, tuple) else (out, {})
         for src, fn in lz_edits.items():
