@@ -253,6 +253,71 @@ def text_edits(orig):
     return raw
 
 
+# ---- headline sprites (16x16, OBJ $100+): a 64x64 team glyph (4x4 sprites) and a 64x96 phrase (4x6), each read from
+# an LZ block chunk through 3-byte pointer + 3-byte offset tables: teams $03:D710 (16 entries), phrases $03:D770 (10).
+# Sprite (r, c) of a chunk at tile B = tiles B + (r % 2) * 8 + c * 2 + (r // 2) * 32 (and +1, +16, +17).
+TEAM_HEADS, PHRASE_HEADS = (0x1D710, 16), (0x1D770, 10)
+TEAM_GLYPHS = {1: "S", 2: "BS", 3: "D", 4: "T", 5: "C", 6: "L", 7: "F", 8: "M", 9: "BU", 11: "H", 12: "NS", 13: "R",
+               14: "SL", 15: "J"}   # ヤ 横浜 竜 虎 赤ヘル レオ 親分 ロッテ 猛牛 鷹 ナムコ アッ カッ ウケ; 0 (G) and 10 (ORIX) are logos
+PHRASES = {0: "CHAMPS|!!", 1: "SO|CLOSE!", 2: "WOW!|WHAT A|GAME!", 3: "TORN|TO|SHREDS", 4: "WALK|OFF!!",
+           6: "BIG|COME|BACK!", 8: "EASY|WIN!!"}   # 優勝 一歩およばず! シビレた!! ガッカリズタボロ サヨナラ!! 大逆転 快勝!!やったぜ
+
+
+def head_table(orig, at, n):
+    from gfx import lorom
+    return [(lorom(int.from_bytes(orig[at + 3 * k:at + 3 * k + 3], "little")),
+             int.from_bytes(orig[at + 3 * (n + k):at + 3 * (n + k) + 3], "little")) for k in range(n)]
+
+
+def _head(text, rows):
+    """Redraw one chunk: erase it, then the lines of text (big caps scaled to fit) in its most common colour, outlined
+    in the colour that most often borders transparency."""
+    from collections import Counter
+    sf2p = load("paper")
+
+    def fn(b, base):
+        cv = sf2p.Canvas(b, [(c * 16, r * 16, base + (r % 2) * 8 + c * 2 + (r // 2) * 32)
+                             for r in range(rows) for c in range(4)])
+        W, H = 64, rows * 16
+        nb = ((1, 0), (-1, 0), (0, 1), (0, -1))
+
+        def ring(inside):   # colours of the pixels that touch `inside` (a predicate) but are not in it
+            return Counter(cv.get(x, y) for x, y in cv.at if cv.get(x, y) and not inside(x, y) and any(
+                inside(x + a, y + b2) for a, b2 in nb))
+        empty = lambda x, y: (x, y) not in cv.at or not cv.get(x, y)
+        outer = ring(empty).most_common(1)[0][0]                                    # outermost edge
+        inner = ring(lambda x, y: not empty(x, y) and cv.get(x, y) == outer)
+        inner = next((c for c, _ in inner.most_common() if c != outer), outer)    # the ring inside it
+        body = Counter(cv.get(*p) for p in cv.at if cv.get(*p) not in (0, outer, inner))
+        fill = body.most_common(1)[0][0] if body else inner
+        cv.erase(range(1, 16))
+        lines = text.split("|")
+        gap, lh = 4, (H - 6 - 4 * (len(lines) - 1)) // len(lines)
+        for i, line in enumerate(lines):
+            pts = sf2p.big_text(line)
+            w, h = max(x for x, _ in pts) + 1, max(y for _, y in pts) + 1
+            pts = sf2p.big_text(line, min((W - 6) / w, 4), min(lh / h, 4))
+            w, h = max(x for x, _ in pts) + 1, max(y for _, y in pts) + 1
+            x0, y0 = (W - w) // 2, 3 + i * (lh + gap) + (lh - h) // 2
+            sf2p.stamp(cv, pts, x0, y0, outer, outer, 2)
+            sf2p.stamp(cv, pts, x0, y0, fill, inner, 1)
+    return fn
+
+
+def headlines(orig):
+    from gfx import DESCRIPTORS
+    lz = {}
+    for (at, n), texts, rows in ((TEAM_HEADS, TEAM_GLYPHS, 4), (PHRASE_HEADS, PHRASES, 6)):
+        table = head_table(orig, at, n)
+        for k, (src, off) in enumerate(table):
+            DESCRIPTORS.setdefault(src, [])
+            if at + 3 * k - 3 not in DESCRIPTORS[src]:
+                DESCRIPTORS[src].append(at + 3 * k - 3)   # relocate() writes the pointer at descriptor + 3
+            if k in texts:
+                lz.setdefault(src, []).append(lambda b, f=_head(texts[k], rows), t=off // 32: f(b, t))
+    return lz
+
+
 def render(lab):
     """{(x, y) rect pixels: colour}."""
     R0, R1, C0, C1 = lab.rect
@@ -318,4 +383,4 @@ def paper(orig):
 
     def defs_fn(b):
         b[:] = meta.defs
-    return {PAGE_TILES: [tiles], PAGE_DEFS: [defs_fn]}, raw
+    return {PAGE_TILES: [tiles], PAGE_DEFS: [defs_fn], **headlines(orig)}, raw
