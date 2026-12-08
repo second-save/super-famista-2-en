@@ -26,7 +26,10 @@ KEYS       = $7FA0            ; 20 x 16-bit: bottom-row buffer address that owns
 AGES       = $7FC8            ; 20 x 16-bit: last use
 CLOCK      = $7FF0
 TRET       = $7FF2            ; NMI tail: saved return address (3 bytes)
-IDS        = $7E00            ; 20 x 16-bit: name id each slot shows (for fontfix)
+IDS        = $7E00            ; 20 x 16-bit: name id each slot shows (for fontfix and the refresh)
+VRS        = $7E28            ; 20 x 16-bit: VRAM word address of each slot's first tile
+RR         = $7E50            ; refresh: next slot (round robin, NMI only)
+TRR        = $7E52            ; refresh scratch (NMI only)
 FRAME      = $010C            ; the game's NMI counter (8-bit, bank 0)
 L7E        = $7E0000          ; add to a low word for a long address (NMI runs with DB = 0)
 
@@ -56,11 +59,8 @@ nmi_hook:
         ora     $0108           ; lag frame with a general DMA still pending (its $2116 is preset): wait
         beq     @go
         brl     @out
-@go:    lda     f:L7E+COUNT
-        bne     @go2
-        brl     @out
-@go2:
-        rep     #$20            ; main code pre-loads channel 0 and NMI fires it later: save $4300-$4307, restore after
+@go:
+        rep     #$20           ; main code pre-loads channel 0 and NMI fires it later: save $4300-$4307, restore after
         lda     $4306
         pha
         lda     $4300
@@ -112,7 +112,67 @@ nmi_hook:
         plx
         dex
         bne     @next
-@done:  rep     #$20
+        brl     @restore
+@done:  ; refresh: re-upload one slot per NMI while its first tile is still in the tilemap buffer, so a font
+        ; reload or a deferred font copy that overwrote the pool heals within SLOTS frames.
+        rep     #$30
+        phy
+        lda     f:L7E+RR
+        inc     a
+        cmp     #SLOTS
+        bcc     @rr
+        lda     #0
+@rr:    sta     f:L7E+RR
+        asl     a
+        tax                     ; slot*2
+        lda     f:L7E+KEYS,x
+        beq     @rdone
+        tay
+        lda     f:L7E+RR
+        asl     a
+        asl     a
+        clc
+        adc     f:L7E+RR
+        adc     #POOL_FIRST
+        sta     f:L7E+TRR       ; the slot's first tile
+        phx
+        tyx
+        lda     f:L7E,x         ; tilemap entry at the slot's key address
+        plx
+        and     #$00FF
+        cmp     f:L7E+TRR
+        bne     @rdone
+        lda     f:L7E+VRS,x
+        sta     $2116
+        lda     f:L7E+IDS,x
+        and     #$01FF
+        asl     a
+        asl     a
+        asl     a
+        sta     f:L7E+TRR
+        asl     a
+        asl     a
+        clc
+        adc     f:L7E+TRR
+        adc     #$8000
+        sta     $4302
+        lda     #40
+        sta     $4305
+        sep     #$20
+        stz     $2115
+        lda     #GFX_BANK
+        sta     $4304
+        stz     $4300
+        lda     #$18
+        sta     $4301
+        lda     #$01
+        sta     $420B
+        lda     #$80
+        sta     $2115
+@rdone: rep     #$30
+        ply
+@restore:
+        rep     #$20
         pla
         sta     $4304
         pla
@@ -250,6 +310,11 @@ draw_common:
         clc
         adc     a:CHRBASE
         sta     a:TTILE
+        lda     a:TSLOT         ; still the slot here
+        asl     a
+        tax
+        lda     a:TTILE
+        sta     a:VRS,x
         lda     a:TID           ; src = $8000 + id*40 (id*32 + id*8)
         asl     a
         asl     a
