@@ -17,6 +17,7 @@ tools/*/
 *.nds
 *.iso
 *.bin
+!games/sf1/logo.bin
 *.cue
 *.sav
 *.srm
