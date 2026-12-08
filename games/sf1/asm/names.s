@@ -18,6 +18,7 @@ TTILE      = $7F06            ; scratch: first pool tile
 TSLOT      = $7F08            ; scratch
 TBOT       = $7F0A            ; scratch: bottom-row buffer address
 TSCR       = $7F0C            ; scratch: list base address
+TATTR      = $7F0E            ; list attribute byte for the current list draw
 QUEUE      = $7F10            ; 24 x (vram word addr, src addr, frame stamp) = 6 bytes each, to $7F9F
 QMAX       = 24
 QSTALE     = 4                ; drop entries queued more than this many frames ago (screen may have changed)
@@ -33,6 +34,7 @@ L7E        = $7E0000          ; add to a low word for a long address (NMI runs w
         jml     site_lineup     ; $21:8004
         jml     site_panel      ; $21:8008
         jml     site_order      ; $21:800C
+        jml     site_bench      ; $21:8010
 
 ; ---- NMI tail ($00:85C5, replaces REP #$20 / PLY / PLX): upload up to 6 queued strips after the game's own
 ; DMAs (main code pre-sets $2116 for those, and $2116 can't be read back, so going first would misdirect them).
@@ -293,14 +295,12 @@ enqueue:
 @full:  rep     #$20
         rts
 
-; ---- menu lists (BG3 chr $2000): X = record, Y = offset, A16 = bottom-row base; attr in $28; DB = $7E -------
-; Returns with Y += 10 and the 5 cells' attribute bytes (both rows) set to $28, as the original loops left them.
+; ---- menu lists: X = record, Y = offset, A16 = bottom-row base, CHRBASE and TATTR set by the caller; DB = $7E ---
+; Returns with Y += 10 and the 5 cells' attribute bytes (both rows) set to TATTR, as the original loops left them.
 .a16
 .i16
 list_common:
         sta     f:L7E+TSCR
-        lda     #$2000
-        sta     f:L7E+CHRBASE
         phy
         tya
         clc
@@ -308,7 +308,7 @@ list_common:
         tay
         sep     #$20
         jsl     draw_name
-        lda     $28             ; attributes, as the original loop wrote them
+        lda     f:L7E+TATTR     ; attributes, as the original loop wrote them
         ldx     #5
 @attr:  sta     a:$0001,y
         iny
@@ -321,7 +321,7 @@ list_common:
         sbc     #$40+10         ; row above, first cell (never $FFxx,y: that would carry into bank $7F)
         tay
         sep     #$20
-        lda     $28
+        lda     f:L7E+TATTR
         ldx     #5
 @attr2: sta     a:$0001,y
         iny
@@ -334,15 +334,27 @@ list_common:
         adc     #10
         tay
         sep     #$20
-        stz     $3E
         rtl
 
-; $02:E1A7 (pitcher lists): record in $66, bottom row $C000,y
+; set CHRBASE = A16, TATTR = DP byte at X (A = 8 on return)
+.a16
+set_ctx:
+        sta     f:L7E+CHRBASE
+        sep     #$20
+        rtl
+
+; $02:E1A7 (pitcher lists, BG3 chr $2000): record in $66, bottom row $C000,y, attr $28, counter $3E
 .a8
 site_lineup:
+        lda     $28
+        sta     f:L7E+TATTR
+        rep     #$20
+        lda     #$2000
+        jsl     set_ctx
         rep     #$20
         lda     #$C000
         jsl     list_common
+        stz     $3E
         rep     #$20
         lda     $66
         clc
@@ -351,15 +363,42 @@ site_lineup:
         sep     #$20
         rtl
 
-; $02:E29E (batting order): record in $38, bottom row $C084,y
+; $02:E29E (batting order, BG3 chr $2000): record in $38, bottom row $C084,y, attr $28
 .a8
 site_order:
+        lda     $28
+        sta     f:L7E+TATTR
+        rep     #$20
+        lda     #$2000
+        jsl     set_ctx
         rep     #$20
         ldx     $38
         lda     #$C084
         jsl     list_common
+        stz     $3E
         rep     #$20
         lda     $38
+        clc
+        adc     #10
+        tax
+        sep     #$20
+        rtl
+
+; $04:E7E5 (in-game bench list, BG3 chr $4000): record in $20, bottom row $CA84,y, attr $22, counter $3E
+.a8
+site_bench:
+        lda     $22
+        sta     f:L7E+TATTR
+        rep     #$20
+        lda     #$4000
+        jsl     set_ctx
+        rep     #$20
+        ldx     $20
+        lda     #$CA84
+        jsl     list_common
+        stz     $3E
+        rep     #$20
+        lda     $20
         clc
         adc     #10
         tax

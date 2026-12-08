@@ -24,6 +24,7 @@ HOOKS = [
     (0x0005C5, "c2207afa", "22008021", "NMI tail: REP #$20/PLY/PLX -> nmi_hook (uploads queued name strips last)"),
     (0x0161A7, "a905853ebd0000", "220480214ccde1", "$02:E1A7 lineup/pitcher name loop -> site_lineup; JMP $E1CD"),
     (0x01629E, "a905853ebd0000", "220c80214cc4e2", "$02:E29E batting-order name loop -> site_order; JMP $E2C4"),
+    (0x0267E5, "a905853ebd0000", "221080214c0be8", "$04:E7E5 in-game bench list name loop -> site_bench; JMP $E80B"),
     (0x025748, "18b9000069609d", "220880214c99d7", "$04:D748 in-game panel name copy -> site_panel; JMP $D799"),
     # inning label "NN回オモテ/ウラ" ($04:D481) -> "TOP 1" / "BOT12": letters in $C382-6, tens $C388 (blank when 0)
     (0x025487, "8d82c3", "8d88c3", "inning tens digit -> $C388"),
@@ -34,6 +35,24 @@ HOOKS = [
     (0x0257C2, "a9cb", "a9c6", "pitcher ERA: 防 -> tile $C6 (ERA right)"),
     (0x025824, "a9cc", "a9c7", "batter: 本 (home runs) -> tile $C7 (HR)"),
     (0x0254AC, "a9968d88c3a9ba8d8ac3a9938d8cc3", "a9428d82c3a94f8d84c3a9548d86c3", "ウラ -> BOT"),
+]
+
+
+def cells(*rows, width=8):
+    """ASCII rows -> BG3 tile bytes (in-game font: tile = ASCII code for space, digits, A-Z), each padded to width."""
+    out = b""
+    for r in rows:
+        assert len(r) <= width and all(c == " " or c.isdigit() or "A" <= c <= "Z" or c in "-.!?'" for c in r), r
+        out += r.ljust(width).encode("ascii")
+    return out
+
+
+# (file offset, original length, new bytes, why): fixed-size tile tables rewritten in place
+TABLES = [
+    (0x2657E, 48, cells("", "CANCEL", "RELIEF", "PITCHER", "CHANGE", "FIELDER"),
+     "$04:E57E substitution menu, fielding: CANCEL / リリーフ / しゅびこうたい (2 rows per item)"),
+    (0x265AE, 48, cells("", "CANCEL", "PINCH", "HITTER", "PINCH", "RUNNER"),
+     "$04:E5AE substitution menu, batting: CANCEL / だいだ / だいそう"),
 ]
 
 
@@ -85,6 +104,9 @@ def build(identity=False):
         code = assemble()
         assert len(code) < 0x8000
         rom[CODE:CODE + len(code)] = code
+        for off, size, new, why in TABLES:
+            assert len(new) == size, why
+            rom[off:off + size] = new
         for off, old, new, why in HOOKS:
             old, new = bytes.fromhex(old), bytes.fromhex(new)
             assert rom[off:off + len(old)] == old, f"hook {off:#x} ({why}): original bytes differ"
