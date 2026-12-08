@@ -19,7 +19,9 @@ TSLOT      = $7F08            ; scratch
 TBOT       = $7F0A            ; scratch: bottom-row buffer address
 TSCR       = $7F0C            ; scratch: list base address
 TATTR      = $7F0E            ; list attribute byte for the current list draw
-QUEUE      = $7F10            ; 24 x (vram word addr, src addr, frame stamp) = 6 bytes each, to $7F9F
+QUEUE      = $7D00            ; 24 x QSIZE: vram word addr, src addr, frame stamp, pad, buffer addr, first tile
+QSIZE      = 10               ; (to $7DEF)
+TTN        = $7E54            ; scratch: first tile number of the slot being drawn
 QMAX       = 24
 QSTALE     = 8               ; drop entries queued more than this many frames ago (screen may have changed)
 KEYS       = $7FA0            ; 20 x 16-bit: bottom-row buffer address that owns the slot
@@ -39,6 +41,7 @@ L7E        = $7E0000          ; add to a low word for a long address (NMI runs w
         jml     site_panel      ; $21:8008
         jml     site_rom        ; $21:800C
         jml     fontfix         ; $21:8010
+        jml     lzhook          ; $21:8014
 
 ; ---- NMI tail ($00:85C5, replaces REP #$20 / PLY / PLX): upload up to 6 queued strips after the game's own
 ; DMAs (main code pre-sets $2116 for those, and $2116 can't be read back, so going first would misdirect them).
@@ -79,17 +82,28 @@ nmi_hook:
         rep     #$20
         and     #$00FF
         asl     a
-        sta     f:L7E+TSCR
+        sta     f:L7E+TRR       ; NMI scratch only: main code may be mid-way through TSCR
         asl     a
-        adc     f:L7E+TSCR      ; index * 6
+        asl     a
+        adc     f:L7E+TRR       ; index * QSIZE (10)
         tax
         sep     #$20
         lda     a:FRAME
         sec
         sbc     f:L7E+QUEUE+4,x
         cmp     #QSTALE+1
-        bcc     @fresh
-        plx                     ; stale: drop it, budget unchanged
+        bcs     @drop
+        rep     #$20            ; still on screen? its first cell must still hold its tile (else the screen
+        lda     f:L7E+QUEUE+6,x ; changed and these tiles now belong to something else)
+        phx
+        tax
+        lda     f:L7E,x
+        plx
+        and     #$03FF
+        cmp     f:L7E+QUEUE+8,x
+        sep     #$20
+        beq     @fresh
+@drop:  plx                     ; stale or gone: drop it, budget unchanged
         bra     @next
 @fresh: rep     #$20
         lda     f:L7E+QUEUE,x
@@ -135,14 +149,27 @@ nmi_hook:
         adc     f:L7E+RR
         adc     #POOL_FIRST
         sta     f:L7E+TRR       ; the slot's first tile
-        phx
-        tyx
-        lda     f:L7E,x         ; tilemap entry at the slot's key address
-        plx
-        and     #$00FF
+        phx                     ; all 5 cells must still hold the slot's tiles (10-bit), or a stale key that
+        tyx                     ; happens to match one byte of an unrelated map would write into its tiles
+        ldy     #5
+@chk:   lda     f:L7E,x
+        and     #$03FF
         cmp     f:L7E+TRR
-        bne     @rdone
+        bne     @nomatch
+        inc     a
+        sta     f:L7E+TRR
+        inx
+        inx
+        dey
+        bne     @chk
+        plx
+        bra     @match
+@nomatch:
+        plx
+        bra     @rdone
+@match:
         lda     f:L7E+VRS,x
+        bmi     @rdone          ; bit 15: graphics loaded since it was drawn (lzhook)
         sta     $2116
         lda     f:L7E+IDS,x
         and     #$01FF
@@ -188,7 +215,7 @@ nmi_hook:
         plb
         ; displaced REP #$20 / PLY / PLX: those pull the NMI frame, so lift our return address out of the way
         rep     #$30
-        sta     f:L7E+TSCR      ; A is restored by the PLA at $85C9 anyway
+        sta     f:L7E+TRR       ; A is restored by the PLA at $85C9 anyway
         pla                     ; return address low/high
         sta     f:L7E+TRET
         sep     #$20
@@ -275,6 +302,7 @@ draw_common:
         adc     a:TSLOT
         adc     #POOL_FIRST
         sta     a:TTILE
+        sta     a:TTN
         ; bottom row: 5 consecutive pool tiles
         ldy     a:TBOT
         sep     #$20
@@ -353,12 +381,10 @@ enqueue:
         lda     a:QUEUE+2,x
         cmp     a:TID
         beq     @stamp
-@ndup:  inx
-        inx
-        inx
-        inx
-        inx
-        inx
+@ndup:  txa
+        clc
+        adc     #QSIZE
+        tax
         dey
         bne     @dup
 @add:   sep     #$20
@@ -366,12 +392,17 @@ enqueue:
         cmp     #QMAX
         bcs     @full
         inc     a:COUNT
-        rep     #$20            ; x = COUNT*6 already from the scan
+        rep     #$20            ; x = COUNT*QSIZE already from the scan
         lda     a:TTILE
         sta     a:QUEUE,x
         lda     a:TID
         sta     a:QUEUE+2,x
-@stamp: sep     #$20
+@stamp: rep     #$20            ; (re)bind to where it is drawn now: the NMI checks that cell before uploading
+        lda     a:TBOT
+        sta     a:QUEUE+6,x
+        lda     a:TTN
+        sta     a:QUEUE+8,x
+        sep     #$20
         lda     f:FRAME
         sta     a:QUEUE+4,x
 @full:  rep     #$20
@@ -583,6 +614,9 @@ fontfix:
         pla
         rep     #$20
         plx
+        lda     f:L7E+VRS,x     ; its strip is in the font now: self-heal may restore it again
+        and     #$7FFF
+        sta     f:L7E+VRS,x
 @next:  inx
         inx
         cpx     #SLOTS*2
@@ -591,6 +625,27 @@ fontfix:
         plx
         plp
         rtl
+
+; ---- $04:C5A3 entry (every LZ load): other graphics may now own the pool's VRAM (a mode 3/4 screen's 8bpp
+; tiles), so self-heal is off for every slot until it is drawn again (draw_common) or the font reloads (fontfix).
+lzhook:
+        stz     $60
+        stz     $61
+        php
+        rep     #$30
+        pha
+        phx
+        ldx     #SLOTS*2-2
+@off:   lda     f:L7E+VRS,x
+        ora     #$8000
+        sta     f:L7E+VRS,x
+        dex
+        dex
+        bpl     @off
+        plx
+        pla
+        plp
+        jml     $04C5A7
 
 sites:
         .include "sites.inc"

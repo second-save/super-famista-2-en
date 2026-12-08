@@ -92,8 +92,22 @@ def _pixels(rows):
 
 
 def erase(block, delta, rows, glyph, bg, ymax=None):
-    """Glyph-coloured pixels of the rect (rows above ymax, in rect pixels) -> bg. Plain tiles are left alone."""
+    """Glyph-coloured pixels of the rect (rows above ymax, in rect pixels) -> bg. Plain tiles are left alone.
+    bg=None: take the nearest non-glyph pixel of the rect instead (text over a patterned background)."""
     glyph = set(glyph)
+    if bg is None:
+        px_at = {(px, py): (t * 8 * BPP - delta, x, y) for px, py, t, x, y in _pixels(rows)}
+        val = {k: _get(block, *v) for k, v in px_at.items()}
+        keep = {k: v for k, v in val.items() if v not in glyph}
+        for (px, py), v in val.items():
+            if v in glyph and (ymax is None or py < ymax):
+                for d in range(1, 16):
+                    near = [keep[px + a, py + b] for a in range(-d, d + 1) for b in (-d + abs(a), d - abs(a))
+                            if (px + a, py + b) in keep]
+                    if near:
+                        _put(block, *px_at[px, py], max(set(near), key=near.count))
+                        break
+        return
     for px, py, t, x, y in _pixels(rows):
         off = t * 8 * BPP - delta
         if (ymax is None or py < ymax) and _get(block, off, x, y) in glyph:
@@ -115,7 +129,7 @@ def draw(block, delta, rows, text, fill, outline, dy=0, dx=0, bold=True, shadow=
     m = text_mask(text, bold=bold)
     mw, mh = len(m[0]), len(m)
     assert mw + 2 <= w + (2 if shadow else 0) and mh + 1 <= h, f"{text!r} {mw}x{mh} does not fit {w}x{h}"
-    x0 = ((w - mw) // 2 if align == "center" else 1) + dx
+    x0 = {"center": (w - mw) // 2, "left": 1, "right": w - mw - 2}[align] + dx
     y0 = (h - mh) // 2 + dy
     ink = {(x0 + x, y0 + y) for y in range(mh) for x in range(mw) if m[y][x] == "#"}
     if shadow:

@@ -27,6 +27,7 @@ GFX, CODE = 0x100000, 0x108000
 HOOKS = [
     (0x0005C5, "c2207afa", "22008021", "NMI tail: REP #$20/PLY/PLX -> nmi_hook (uploads queued name strips last)"),
     (0x023EAE, "22a3c504", "5c108021", "font loader: JSL decompress -> JML fontfix (keeps live name strips)"),
+    (0x0245A3, "64606461", "5c148021", "LZ decompress entry -> lzhook (self-heal off until redrawn)"),
     (0x0179FD, "a21d20", "a22f20", "draft lottery header: 投 -> '/'"),
     (0x017A18, "a2f720", "a22020", "draft lottery header: 打 -> blank"),
     (0x0178E1, "a91d", "a92f", "draft list: 投 between throws and bats hands -> '/' (R/L)"),

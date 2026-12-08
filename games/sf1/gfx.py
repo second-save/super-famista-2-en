@@ -179,5 +179,73 @@ def lineup_map(b):
                 _set(b, _lineup_cell(base, 4 + r, col0 + i), e)
 
 
+# ---- draft sprite captions: 16x16 glyph cells, 8 per row (16 tiles per VRAM row); the game shows a phrase as a
+# run of cells (OAM: 指名選手を選んで下さい = row 1 + row 2 cells 0-2). Text c, shadow d, on 0.
+DRAFT_SPR = 0x098000
+DRAFT_PHRASES = [
+    ([(x, 0) for x in range(8)], "Draft Results"),                                  # ドラフト結果発表
+    ([(x, 1) for x in range(8)] + [(x, 2) for x in range(3)], "Choose your pick"),  # 指名選手を選んで下さい
+    ([(x, 2) for x in range(3, 8)] + [(x, 3) for x in range(7)], "Choose another player"),  # はずれ選手を..
+    ([(x, 4) for x in range(4)], "Round"),                                         # ドラフト
+    ([(4, 4)], "1"), ([(7, 3)], "2"),                                              # １ / ２ (位)
+    ([(5, 4), (6, 4), (7, 4), (0, 5), (1, 5), (2, 5)], "Picks"),                   # 位選手リスト
+]
+
+
+def _cell_rows(cells):
+    return [[(2 * cy + r) * 16 + 2 * cx + k for cx, cy in cells for k in (0, 1)] for r in (0, 1)]
+
+
+def draft_sprites(b):
+    for cells, text in DRAFT_PHRASES:
+        rows = _cell_rows(cells)
+        erase(b, 0, rows, glyph=(12, 13), bg=0)
+        draw(b, 0, rows, text, fill=12, outline=13, bold=False, shadow=True)
+
+
+# ---- draft round banner 第N巡を開始します (BG1 mode 3, 8bpp; text 95, shadow 92, on 0). The digit is a sprite at
+# cols 9-10, so: "Round" right-aligned in cols 4-8, "begins" in cols 11-16. The map is built from 4x4 metatiles
+# (block HALL_META, 16 words each; banner = metatiles 2-7 = cols 4-27, rows 4-7).
+HALL_TILES, HALL_META = 0x0E0000, 0x0D86A1
+HALL_L = [[0x01, 0x02, 0x03, 0x04, 0x05], [0x0F, 0x10, 0x11, 0x12, 0x13]]
+HALL_R = [[0x06, 0x07, 0x08, 0x09, 0x0A, 0x0B], [0x14, 0x15, 0x16, 0x17, 0x18, 0x19]]
+HALL_ALL = list(range(0x01, 0x1F))
+
+
+# lottery header 封筒を選んで下さい (same tile block, BG1 rows 6-7) over the FAMISTA pattern: nearest-pixel erase
+LOT_ROW6 = list(range(0x10D, 0x123))                              # cols 3-24
+LOT_ROW7 = list(range(0x123, 0x127)) + list(range(0x127, 0x139))  # cols 2-5, 7-24 (col 6 is a shared bg tile)
+LOT_DRAW = [list(range(0x111, 0x123)), list(range(0x127, 0x139))]  # cols 7-24
+
+
+def hall_tiles(b):
+    gfxtext.BPP = 8
+    try:
+        for t in HALL_ALL:
+            erase(b, 0, [[t]], glyph=(95, 92), bg=0)
+        draw(b, 0, HALL_L, "Round", fill=95, outline=92, bold=False, shadow=True, align="right")
+        draw(b, 0, HALL_R, "begins", fill=95, outline=92, bold=False, shadow=True, align="left", dx=2)
+        for rows in (LOT_DRAW, [LOT_ROW6[:4]], [LOT_ROW7[:4]]):  # rows 6/7 left parts are a column apart
+            erase(b, 0, rows, glyph=(95, 92), bg=None)
+        draw(b, 0, LOT_DRAW, "Choose an envelope", fill=95, outline=92, bold=False, shadow=True)
+    finally:
+        gfxtext.BPP = 4
+
+
+def hall_meta(b):
+    def cell(row, col):
+        return ((2 + (col - 4) // 4) * 16 + (row - 4) * 4 + col % 4) * 2
+
+    assert _get(b, cell(5, 7)) == 0x01 and _get(b, cell(6, 24)) == 0x1E
+    for r, row in ((0, 5), (1, 6)):
+        for col in range(4, 28):
+            _set(b, cell(row, col), 0)
+        for i, t in enumerate(HALL_L[r]):
+            _set(b, cell(row, 4 + i), t)
+        for i, t in enumerate(HALL_R[r]):
+            _set(b, cell(row, 11 + i), t)
+
+
 EDITS = [(MENU_TILES, menu_tiles), (MENU_MAP, menu_map), (TEAM_TILES, team_tiles), (OVALS, ovals),
-         (ALLSTAR_OVAL, allstar_oval), (LINEUP_TILES, lineup_tiles), (LINEUP_MAP, lineup_map)]
+         (ALLSTAR_OVAL, allstar_oval), (LINEUP_TILES, lineup_tiles), (LINEUP_MAP, lineup_map),
+         (DRAFT_SPR, draft_sprites), (HALL_TILES, hall_tiles), (HALL_META, hall_meta)]
