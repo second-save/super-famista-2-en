@@ -639,10 +639,81 @@ def stadium_names(b):
             gfxtext._put(b, *where[x0 + px, top + py], colour)
 
 
+# ---- OPTIONS: header ルールを設定して下さい (BG1 block OPT_TILES, tile n at n*32; map = raw metatiles OPT_META, the
+# header is rows 0-1 of metatiles 1-6 = map rows 4-5, cols 4-27), labels and values (sprite sheet OPT_SPR, 16x16
+# sprites; labels colour 1 / shadow 2 on 0, values blue 2 / dark 3 on grey 1).
+OPT_TILES, OPT_META, OPT_SPR = 0x0D51F1, 0xBF123, 0x08F75F
+OPT_HEADER = "Set the rules"
+OPT_POOL = list(range(0x01, 0x28))  # header-only tiles (0x28+ are the value boxes)
+OPT_LABELS = [([0x40, 0x42, 0x44, 0x46, 0x48], "INNINGS"), ([0x4A, 0x4C, 0x4E, 0x60, 0x62], "ERRORS"),
+              ([0x64, 0x66, 0x68, 0x6A], "MERCY"), ([0xC8, 0xCA, 0xCC, 0xCE], "STEREO")]
+OPT_VALUES = [([0x2C], "INN"), ([0x2E], "RUN"), ([0x24, 0x26], "ON"), ([0x28, 0x2A], "OFF")]
+
+
+def _sprite_rows(sprites):
+    return [[t + d for t in sprites for d in (0, 1)], [t + 16 + d for t in sprites for d in (0, 1)]]
+
+
+def _opt_layout():
+    cols = (len(gfxtext.text_mask(OPT_HEADER, bold=False)[0]) + 2 + 7) // 8
+    c0 = 4 + (24 - cols) // 2
+    return c0, cols
+
+
+def opt_tiles(b):
+    c0, cols = _opt_layout()
+    assert 2 * cols <= len(OPT_POOL)
+    for t in OPT_POOL:
+        b[t * 32:t * 32 + 32] = bytes(32)
+    rows = [OPT_POOL[:cols], OPT_POOL[cols:2 * cols]]
+    draw(b, 0, rows, OPT_HEADER, fill=1, outline=2, bold=False, shadow=True)
+
+
+def opt_meta(rom):
+    c0, cols = _opt_layout()
+    out = []
+    for m in range(1, 7):
+        base = OPT_META + m * 32
+        words = [rom[base + i * 2] | rom[base + i * 2 + 1] << 8 for i in range(16)]
+        for r in range(2):
+            for c in range(4):
+                col = 4 + (m - 1) * 4 + c
+                k = col - c0
+                words[r * 4 + c] = 0x1800 | (OPT_POOL[r * cols + k] if 0 <= k < cols else 0)
+        out.append((base, b"".join(w.to_bytes(2, "little") for w in words)))
+    return out
+
+
+def opt_sprites(b):
+    import namefont
+    for sprites, text in OPT_LABELS:
+        rows = _sprite_rows(sprites)
+        for t in sum(rows, []):
+            erase(b, 0, [[t]], glyph=(1, 2), bg=0)
+        draw(b, 0, rows, text, fill=1, outline=2, bold=False, shadow=True, align="right")
+    for sprites, text in OPT_VALUES:
+        rows = _sprite_rows(sprites)
+        for t in sum(rows, []):
+            erase(b, 0, [[t]], glyph=(2, 3, 4, 5, 6), bg=1)
+        if len(sprites) == 2:
+            draw(b, 0, rows, text, fill=2, outline=3, bold=True, shadow=True)
+            continue
+        where = {(px, py): (t * 32, x, y) for px, py, t, x, y in gfxtext._pixels(rows)}
+        w = sum(len(namefont.GLYPHS[c][0]) for c in text) + len(text) - 1
+        x = (16 - w) // 2
+        for c in text:
+            g = namefont.GLYPHS[c]
+            for yy, row in enumerate(g[:6]):
+                for dx, p in enumerate(row):
+                    if p == "#":
+                        gfxtext._put(b, *where[x + dx, 5 + yy], 2)
+            x += len(g[0]) + 1
+
+
 EDITS = [(MENU_TILES, menu_tiles), (MENU_MAP, menu_map), (TEAM_TILES, team_tiles), (OVALS, ovals),
          (ALLSTAR_OVAL, allstar_oval), (LINEUP_TILES, lineup_tiles), (LINEUP_MAP, lineup_map),
          (DRAFT_SPR, draft_sprites), (HALL_TILES, hall_tiles), (HALL_META, hall_meta),
          (BANNER_TILES, banner_tiles), (CALLS, calls), (SCORE_PANEL, score_panel), (BENCH_TILES, bench_tiles),
          (LOGO_TILES, logo_tiles), (LOGO_META, logo_meta), (PW_SPR, password_button),
-         (STADIUM, stadium_header), (STADIUM_BOX, stadium_names)]
-ROM_EDITS = [banner_tables, bench_meta, logo_index]
+         (STADIUM, stadium_header), (STADIUM_BOX, stadium_names), (OPT_TILES, opt_tiles), (OPT_SPR, opt_sprites)]
+ROM_EDITS = [banner_tables, bench_meta, logo_index, opt_meta]
