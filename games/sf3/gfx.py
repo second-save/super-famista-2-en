@@ -691,11 +691,14 @@ def league_intro(orig):
 # ---- league setup / standings: one 64-wide BG1 map, tiles LZ $9A:E57E, defs LZ $9D:C2D2, index lists $1E:E349 (left:
 # setup boxes 6チーム 26回戦(130試合) 9イニング DH制 + table プレイヤー イニシャル) and $1E:E3C9 (right: standings
 # 試 勝 敗 勝率 差). Digits are BG3. DH value: length-prefixed edit-font strings なし / あり at $04:D1AD and $04:D426.
-LS_TILES, LS_DEFS, LS_IDX = 0x0D657E, 0x0EC2D2, (0x0F6349, 0x0F63C9)
+LS_TILES, LS_DEFS, LS_IDX = 0x0D657E, 0x0EC2D2, (0x0F6349, 0x0F63C9, 0x0F6449, 0x0F64C9)   # + head to head, team
+# stats (得 失 打率 防率 本 -> R RA AVG ERA HR)
 LS_LABELS = [(0, 10, 6, 5, "TEAMS"), (0, 14, 6, 6, "RNDS"), (0, 16, 7, 5, "GMS)"), (0, 20, 6, 5, "INN"),
              (0, 24, 3, 6, "DH"), (0, 6, 19, 5, "CTRL"), (0, 6, 25, 5, "NAME"), (1, 6, 22, 4, "PCT"),
              # one-cell letters (71 free tiles only): 試 勝 敗 差 -> G W L GB
-             (1, 6, 11, 1, "G"), (1, 6, 15, 1, "W"), (1, 6, 19, 1, "L"), (1, 6, 28, 1, "G"), (1, 6, 29, 1, "B")]
+             (1, 6, 11, 1, "G"), (1, 6, 15, 1, "W"), (1, 6, 19, 1, "L"), (1, 6, 28, 1, "G"), (1, 6, 29, 1, "B"),
+             (3, 6, 9, 1, "R"), (3, 6, 13, 1, "R"), (3, 6, 14, 1, "A"), (3, 6, 16, 4, "AVG"), (3, 6, 21, 4, "ERA"),
+             (3, 6, 27, 1, "H"), (3, 6, 28, 1, "R")]
 LS_DH = [(0x0251AD, "NO", "ON"), (0x025426, "NO", "ON")]   # なし あり (each "02 c c")
 
 
@@ -707,10 +710,11 @@ def league_setup(orig):
     base = bytes(tiles_blk[32:64])
     blank = [(r, c) for r in (6, 7) for c in (12, 16, 20)]   # right halves of 試 勝 敗
     cells = {(s, r + h, c0 + c) for s, r, c0, n, _ in LS_LABELS for h in (0, 1) for c in range(n)}
-    cells |= {(1, r, c) for r, c in blank}
+    cells |= {(1, r, c) for r, c in blank} | {(3, r, 10) for r in (6, 7)}
     pool = {"blank": 1, "free": label_only_tiles(orig, defs, LS_IDX, cells), "seen": {}}
     new, raw = [], {}
     relabel(meta, new, 1, {rc: None for rc in blank}, pool, raw)
+    relabel(meta, new, 3, {(r, 10): None for r in (6, 7)}, pool, raw)   # right half of 得
     for c in (*range(19, 24), *range(25, 30)):   # grid line over プレイヤー / イニシャル carried their dakuten
         o, b = meta.own(0, 5, c)
         raw[o] = b
