@@ -27,6 +27,12 @@ banks $C0+ mirror) to be decided when space runs out.
 - Stadium select description (`$83:E1AB`): template map copied from `$7E:DC80`, then per-stadium tile rows from a
   bank-$83 record (`tile = $2100 | byte`; rows of 11 top + 11 bottom bytes).
 
+## Kana font (LZ 0x143F95 = $A8:BF95, 96 glyphs 8x16, code c = tiles 2c (top), 2c+1)
+- Order: あ-ろ 0-44, が-べ 45-63, ぼ ぱ-ぽ 64-69, small ぁぃぅぇぉゃゅょっ 70-78, ー 79, then ! ? を, icons, ' . *,
+  ランダム. Loaded at BG3 tile $100 (Tryout bubbles: word strings `$87:BA6A` use tile $100 + 2c / +1) and as the
+  15th block at `$7F:F000` by the name loader (kana player names: byte = 2c).
+- Kana names as bytes 2c: COM rival らいばる at 0x2978E (Tryout), manager names around 0x28C9B (4 chars, standings).
+
 ## Screens seen (work/sf4/m, t, L, A, O play sessions)
 - Attract: stadium intro cards already English (UMAKA DOME, SINCE/CAPACITY).
 - Menu header メニューを選んで下さい + 6 picture labels (1戦勝負 3戦勝負 入団テスト リーグ戦 オールスター オプション).
