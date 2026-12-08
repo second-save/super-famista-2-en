@@ -570,6 +570,76 @@ def win_card(b):
                 gfxtext._put(b, *at(6 + dx, 13 + dy), 4)
 
 
+# ---- scoreboard inning numbers 一..十: mode-7 chr LZ SB_M7 (8bpp linear, tile t at t*64), map row 32 = tiles
+# SB_INN (20 tiles, 16 px per inning), glyph 33 on 44, rows 1-6. -> 1..10 in a 4x6 digit font.
+SB_M7 = 0x0E2E60
+SB_INN = list(range(0x71, 0x7B)) + list(range(0x93, 0x9D))
+DIGITS = {"1": [".#.", "##.", ".#.", ".#.", ".#.", "###"],
+          "2": ["###.", "...#", "...#", ".##.", "#...", "####"],
+          "3": ["###.", "...#", ".##.", "...#", "...#", "###."],
+          "4": ["#..#", "#..#", "#..#", "####", "...#", "...#"],
+          "5": ["####", "#...", "###.", "...#", "...#", "###."],
+          "6": [".##.", "#...", "###.", "#..#", "#..#", ".##."],
+          "7": ["####", "...#", "..#.", "..#.", ".#..", ".#.."],
+          "8": [".##.", "#..#", ".##.", "#..#", "#..#", ".##."],
+          "9": [".##.", "#..#", "#..#", ".###", "...#", ".##."],
+          "0": [".##.", "#..#", "#..#", "#..#", "#..#", ".##."]}
+
+
+def innings(put, h, ink, bg, scale, top):
+    """Paint the 160 x h strip bg, then 1..10 centred in 16 px slots, the 4x6 digits scaled by `scale`."""
+    for x in range(160):
+        for y in range(h):
+            put(x, y, bg)
+    for k in range(10):
+        glyphs = [DIGITS[ch] for ch in str(k + 1)]
+        w = scale * (sum(len(g[0]) for g in glyphs) + len(glyphs) - 1)
+        x0 = 16 * k + 8 - w // 2
+        for g in glyphs:
+            for y, row in enumerate(g):
+                for dx, ch in enumerate(row):
+                    if ch == "#":
+                        for a in range(scale):
+                            for c in range(scale):
+                                put(x0 + scale * dx + a, top + scale * y + c, ink)
+            x0 += scale * (len(g[0]) + 1)
+
+
+def scoreboard_innings(b):
+    def put(x, y, v):
+        b[SB_INN[x // 8] * 64 + y * 8 + x % 8] = v
+    innings(put, 8, 33, 44, 1, 1)
+
+
+# Rokkosan (stadium 1) scoreboard: chr LZ RK_M7, map from raw metatile defs RK_DEFS (mode-7 words, low byte =
+# tile) with index lists RK_IDX (cols 0-31 / 32-63). 一..十 = rows 28-29, cols 22-41, 51 on 49, 2 px strokes;
+# two cells repeat a tile ($1D, $45): they get fresh tiles 172/173 (the block is 172 tiles, the game DMAs 256 and
+# the next block lands at tile 182).
+RK_M7, RK_DEFS, RK_IDX = 0x0E084B, 0x0CBEA3, (0x0FAC5A, 0x0FACDA)
+
+
+def rokkosan(orig):
+    n = max(orig[o + 2 * k] | orig[o + 2 * k + 1] << 8 for o in RK_IDX for k in range(64)) + 1
+    meta = Meta(orig, RK_IDX, bytearray(orig[RK_DEFS:RK_DEFS + n * 32]))
+    cells, seen, fresh = {}, set(), iter((172, 173))
+    for r in (28, 29):
+        for c in range(22, 42):
+            t = meta.get(c // 32, r, c % 32) & 0xFF
+            if t in seen:
+                t = next(fresh)
+                meta.set(c // 32, r, c % 32, t)
+            seen.add(t)
+            cells[r, c] = t
+
+    def tiles(b):
+        b += bytes(max(0, 174 * 64 - len(b)))
+
+        def put(x, y, v):
+            b[cells[28 + y // 8, 22 + x // 8] * 64 + (y % 8) * 8 + x % 8] = v
+        innings(put, 16, 51, 49, 2, 2)
+    return {RK_M7: (tiles, (0x006670,))}, {RK_DEFS: bytes(meta.defs)}
+
+
 # ---- draft sprite captions: LZ DRAFT_SPR, 16x16 cells, 8 per row (16 tiles per row); text 4, shadow 5 on 0 (the
 # yellow digits 1/2 are 14/15 and stay). Same sheet as SF1's (games/sf1/gfx.py DRAFT_PHRASES).
 DRAFT_SPR = 0x070E2F
@@ -796,6 +866,7 @@ def game_panels(orig):
         b[0xF9 * 16:0xFA * 16] = bytes(v for r in rank[16:32:2] for v in (r, 0))
 
     return {GAME_FONT: game_font, LIST_SHEET: list_sheet, BENCH_SHEET: hand_marks(0x00), SB_SHEET: scoreboard,
+            SB_M7: (scoreboard_innings, (0x0065CA,)),   # loaded through the 24-bit pointer at $00:E5CA
             BANNER_TILES: umpire.tile_edit(BANNERS, slots),
             BENCH_TILES: bench.tile_edit(orig, BENCH_META, BENCH_HEADS, BENCH_N, fill=6, shadow=4),
             CALLS: calls.edit([120, 88, 104])}, raw
@@ -1005,7 +1076,7 @@ def edits(orig):
     """-> ({LZ source: block edit}, {file offset: raw bytes})"""
     lz, raw = {}, {}
     import paper
-    for screen in (title_logo, type_cards, hero_sheet, allstar_header, vote_screen, draft_header, lottery_header, signed_header, menu, options, team_select, stadium, pitcher_select, game_panels, paper.edits):
+    for screen in (title_logo, type_cards, hero_sheet, allstar_header, vote_screen, draft_header, lottery_header, signed_header, rokkosan, menu, options, team_select, stadium, pitcher_select, game_panels, paper.edits):
         out = screen(orig)
         lz_edits, raw_edits = out if isinstance(out, tuple) else (out, {})
         for src, fn in lz_edits.items():
