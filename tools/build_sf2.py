@@ -1,0 +1,79 @@
+"""Build the English Super Famista 2: python3 -X utf8 tools/build_sf2.py [--identity]  -> build/sf2_en.sfc
+
+--identity writes the untouched ROM through the same path (no expansion) for the identity test.
+Layout (2 MB): banks $20-$22 (file 0x100000) = name images, 200 x 160 bytes per bank; bank $23 (0x118000) =
+engine (games/sf2/asm/names.s, ca65/ld65). Hooks are listed in HOOKS with the bytes they replace.
+"""
+import subprocess, sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools"))
+from check_rom import check
+from namefont import render16, fits16
+
+ORIG = ROOT / "rom/Super Famista 2 (Japan).sfc"
+OUT = ROOT / "build/sf2_en.sfc"
+ASM = ROOT / "games/sf2/asm"
+NAMES = ROOT / "games/sf2/names.tsv"
+REC_BASE, REC_SIZE, REC_COUNT = 0x27E40, 32, 500
+IMG, PER_BANK, CODE = 0x100000, 200, 0x118000
+
+# (file offset, original bytes, new bytes, why)
+HOOKS = [
+    (0x016D86, "b903013042", "5c008023ea", "$02:ED86 name bitmap fill: LDA $0103,y / BMI -> JML name_hook"),
+]
+
+
+def names():
+    rows = {}
+    for line in NAMES.read_text(encoding="utf-8").splitlines():
+        if line.startswith("#") or not line.strip():
+            continue
+        idx, jp, en, *_ = line.split("\t")
+        rows[int(idx)] = en
+    return rows
+
+
+def assemble():
+    build = ROOT / "build"
+    build.mkdir(exist_ok=True)
+    subprocess.run(["ca65", "--cpu", "65816", "-o", build / "sf2.o", "-l", build / "sf2.lst", ASM / "names.s"],
+                   check=True)
+    subprocess.run(["ld65", "-C", ASM / "bank23.cfg", "-o", build / "sf2.bin", build / "sf2.o"], check=True)
+    return (build / "sf2.bin").read_bytes()
+
+
+def build(identity=False):
+    check()
+    rom = bytearray(ORIG.read_bytes())
+    OUT.unlink(missing_ok=True)  # a failed build must not leave an old ROM to test
+    if not identity:
+        rom += b"\xFF" * (0x200000 - len(rom))
+        rom[0x7FD7] = 0x0B  # 2 MB
+        en = names()
+        for i in range(REC_COUNT):
+            off = REC_BASE + i * REC_SIZE
+            if rom[off:off + 4] == b"\xff" * 4:
+                assert i not in en, f"{i}: blank record has a name"
+                continue
+            name = en[i]
+            assert fits16(name), f"{i} {name}: too wide"
+            bank, k = divmod(i, PER_BANK)
+            at = IMG + bank * 0x8000 + k * 160
+            rom[at:at + 160] = render16(name)
+            rom[off + 2:off + 12] = bytes((k, 0xE0 | bank)) + bytes(8)
+        code = assemble()
+        assert len(code) < 0x8000
+        rom[CODE:CODE + len(code)] = code
+        for off, old, new, why in HOOKS:
+            old, new = bytes.fromhex(old), bytes.fromhex(new)
+            assert rom[off:off + len(old)] == old, f"hook {off:#x} ({why}): original bytes differ"
+            rom[off:off + len(new)] = new
+    OUT.parent.mkdir(exist_ok=True)
+    OUT.write_bytes(rom)
+    return OUT
+
+
+if __name__ == "__main__":
+    print(build("--identity" in sys.argv))

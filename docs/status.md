@@ -1,6 +1,7 @@
 # Status
 
-Working on **Super Famista 1** until its patch is playtestable (user: one game at a time, don't stop mid-game).
+Working on **Super Famista 2** (started 2026-12-08, user: "go for SF 2"; SF1 v1.0 is out). One game at a time,
+don't stop mid-game. SF2 state is in the "SF2" section at the end; SF1 history below it.
 
 ## Done
 - Repo/tooling (2026-12-08): ROMs pinned, guard hook, `tools/check.py` pre-commit, shared Mesen via `MESEN=` env.
@@ -69,11 +70,19 @@ Working on **Super Famista 1** until its patch is playtestable (user: one game a
 - Open: name site 0x148b9 ($02:C61C draws the player team's lineup to BG $5800 with marks; hooked by
   site_generic, screen not found: not on the 1P vs COM start or WATCH). 10 names marked `check` in names.tsv.
 
-## Next
-- User playtest feedback on SF1, then Super Famista 2 recon (docs/re/sf2.md).
+## Next (SF1)
+- User playtest feedback on SF1.
 
 Newspaper variants checked 2026-12-08 from work/news/news.mss (news screen, cold-boot route work/npo/route.txt
 cut at 97850) with `tools/lua/dpforce.lua`: loss page (AT=0x05C295 OFF=0x1E VAL=1; 1-player page handler
 $05:B2FD, hooked at $05:B313), WINS BIG (AT=0x05B852 OFF=0x1C), WINS TITLE (ABS OFF=0x2692 VAL=0x0D),
 password label + season record line 37 "0W0L" (ABS AT=0x05BFCC OFF=0x2802 VAL=0). Manager names: dead code.
 Not seen: IS CRUSHED (loss + big margin needs two forces; same selection code as the others).
+
+## SF2
+- Recon (2026-12-08): docs/re/sf2.md. LZ same as SF1 (`$04:8E7C`). Roster 500 x 32 at 0x27E40
+  (`tools/sf2_roster.py`). Names are 40x16 bitmaps per record filled by one routine (`$02:ED7C`): kanji images
+  for real players, 8x16 kana font for joke teams.
+- Plan: names.tsv (486 names; kanji readings from the images + the stored reading tail), records tagged with
+  an English image id, one hook in `$02:ED7C` copies a pre-rendered image from expanded ROM. Then the graphics
+  text survey (menus, title, banners), as in SF1.

@@ -35,7 +35,7 @@ _SRC = {
     "u": "... ... #.# #.# #.# .##", "v": "... ... #.# #.# #.# .#.",
     "w": "..... ..... #...# #...# #.#.# .#.#.", "x": "... ... #.# .#. .#. #.#",
     "y": "... ... #.# #.# #.# .## ##.", "z": "... ... ### ..# #.. ###",
-    "'": "# #", "-": ".. .. .. ##", ".": ". . . . . #", " ": ". .", ",": ". . . . . # #", "!": "# # # # . #",
+    "'": "# #", "-": ".. .. .. ##", "/": "..# ..# .#. .#. #.. #..", ".": ". . . . . #", " ": ". .", ",": ". . . . . # #", "!": "# # # # . #",
     "1": ".#. ##. .#. .#. .#. ###", "2": "##. ..# ..# .#. #.. ###", "3": "##. ..# .#. ..# ..# ##.",
 }
 GLYPHS = {}
@@ -94,7 +94,49 @@ def render(name, x0=0):
     return bytes(out)
 
 
+def lines16(name):
+    """SF2 40x16 slot: one centred line, or two (split at the last space that fits) when one is too wide."""
+    if width(name) <= SLOT or " " not in name:
+        return [name]
+    head, _, tail = name.rpartition(" ")
+    return [head, tail]
+
+
+def render16(name):
+    """SF2 name image: 160 bytes = 5 top tiles then 5 bottom tiles, 2bpp colour 1, text centred in 40x16."""
+    ls = lines16(name)
+    tops = [4] if len(ls) == 1 else [0, 8]
+    px = [[0] * SLOT for _ in range(16)]
+    for line, top in zip(ls, tops):
+        x0 = (SLOT - width(line)) // 2
+        strip = render(line, max(x0, 0))
+        for t in range(5):
+            for y in range(7):
+                b = strip[t * 16 + y * 2]
+                for c in range(8):
+                    if b >> (7 - c) & 1:
+                        px[top + y][t * 8 + c] = 1
+    out = bytearray()
+    for half in (0, 8):
+        for t in range(5):
+            for y in range(8):
+                lo = sum(px[half + y][t * 8 + c] << (7 - c) for c in range(8))
+                out += bytes((lo, 0))
+    return bytes(out)
+
+
+def fits16(name):
+    return all(width(line) <= SLOT for line in lines16(name))
+
+
 if __name__ == "__main__":
+    if sys.argv[1:2] == ["--16"]:  # SF2: two lines allowed
+        rows = [l.rstrip("\n").split("\t") for l in open(sys.argv[2], encoding="utf-8") if not l.startswith("#")]
+        bad = [r[:3] for r in rows if not fits16(r[2])]
+        for b in bad:
+            print("\t".join(b), [width(x) for x in lines16(b[2])])
+        print(f"{len(bad)} names over the 40x16 slot")
+        sys.exit(1 if bad else 0)
     bad = 0
     for line in open(sys.argv[1], encoding="utf-8"):
         if line.startswith("#"):

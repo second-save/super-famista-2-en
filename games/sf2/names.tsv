@@ -1,0 +1,516 @@
+# index	japanese	english	note
+# 0-13: blank records (all $FF). 14-247: kanji images (read off the image blocks; the stored reading tail is
+# stale). 248-499: kana names. Rules: glossary.md "Player names"; given-name fragment = reading of that kanji.
+# Hiroshima Carp (team 03)
+14	野村	Nomura
+15	正田	Shoda
+16	前田	Maeda
+17	ブラウン	Brown
+18	小早川	Kobayakawa
+19	山崎隆	Yamasaki Ryu	山崎隆造
+20	江藤	Eto
+21	達川	Tatsukawa
+22	北別府	Kitabeppu
+23	佐々岡	Sasaoka
+24	川口	Kawaguchi
+25	長冨	Nagatomi
+26	大野	Ono
+27	西田	Nishida
+28	山田	Yamada
+29	西山	Nishiyama
+30	町田	Machida
+31	緒方	Ogata
+# Chunichi Dragons (02)
+32	立浪	Tatsunami
+33	種田	Taneda
+34	パウエル	Powell
+35	落合博	Ochiai Hiro	落合博満
+36	大豊	Taiho
+37	前原	Maehara
+38	清水	Shimizu
+39	中村	Nakamura
+40	山本昌	Yamamoto Masa	山本昌広
+41	アンダーソン	Anderson
+42	小松	Komatsu
+43	森田	Morita
+44	与田	Yoda
+45	宇野	Uno
+46	川又	Kawamata
+47	山口	Yamaguchi
+48	長島	Nagashima
+49	仁村	Nimura
+# Yakult Swallows (04)
+50	飯田	Iida
+51	荒井	Arai
+52	古田	Furuta
+53	広沢克	Hirosawa Katsu	広沢克己
+54	ハウエル	Howell
+55	池山	Ikeyama
+56	秦	Hata
+57	笘篠	Tomashino
+58	岡林	Okabayashi
+59	西村	Nishimura
+60	伊東	Ito
+61	高野	Takano
+62	角盈男	Sumi	full name in the original (one-kanji surname)
+63	土橋	Dobashi
+64	橋上	Hashigami
+65	パリデス	Paredes
+66	八重樫	Yaegashi
+67	城	Jo
+# Yomiuri Giants (06)
+68	緒方	Ogata
+69	川相	Kawai
+70	駒田	Komada
+71	原辰徳	Hara	full name in the original
+72	モスビー	Mosby
+73	岡崎	Okazaki
+74	篠塚	Shinozuka
+75	大久保	Okubo
+76	斎藤	Saito
+77	槙原	Makihara
+78	桑田	Kuwata
+79	宮本	Miyamoto
+80	石毛	Ishige
+81	吉村	Yoshimura
+82	西岡	Nishioka
+83	四条	Shijo
+84	村田	Murata
+85	松井	Matsui
+# Yokohama BayStars (07)
+86	高木	Takagi
+87	石井	Ishii
+88	屋鋪	Yashiki
+89	シーツ	Sheets
+90	レイノルズ	Reynolds
+91	進藤	Shindo
+92	畠山	Hatakeyama
+93	秋元	Akimoto
+94	盛田	Morita
+95	岡本透	Okamoto Toru	岡本透
+96	田辺	Tanabe
+97	野村	Nomura
+98	佐々木	Sasaki
+99	清水	Shimizu
+100	長内	Osanai
+101	山崎	Yamazaki
+102	宮里	Miyazato
+103	谷繁	Tanishige
+# Hanshin Tigers (0C)
+104	和田	Wada
+105	亀山	Kameyama
+106	オマリー	O'Malley
+107	パチョレック	Paciorek
+108	八木	Yagi
+109	新庄	Shinjo
+110	久慈	Kuji
+111	山田	Yamada
+112	仲田	Nakada
+113	中込	Nakagomi
+114	湯舟	Yufune
+115	郭李	Kakuri	郭李建夫
+116	田村	Tamura
+117	真弓	Mayumi
+118	岡田	Okada
+119	木戸	Kido
+120	立花	Tachibana
+121	金森	Kanamori
+# Seibu Lions (0A)
+122	辻	Tsuji
+123	平野	Hirano
+124	秋山	Akiyama
+125	清原	Kiyohara
+126	デストラーデ	Destrade
+127	石毛	Ishige
+128	安部	Abe
+129	伊東	Ito
+130	石井	Ishii
+131	郭	Kaku	郭泰源
+132	工藤	Kudo
+133	潮崎	Shiozaki
+134	鹿取	Katori
+135	田辺	Tanabe
+136	笘篠	Tomashino
+137	鈴木健	Suzuki Ken
+138	大塚	Otsuka
+139	奈良原	Narahara
+# Kintetsu Buffaloes (05)
+140	村上	Murakami
+141	大石	Oishi
+142	ブライアント	Bryant
+143	石井	Ishii
+144	金村	Kanemura
+145	リード	Reed
+146	新井	Arai
+147	古久保	Kokubo
+148	野茂	Nomo
+149	高村	Takamura
+150	高柳	Takayanagi
+151	清川	Kiyokawa
+152	赤堀	Akahori
+153	吉田	Yoshida
+154	鈴木	Suzuki
+155	光山	Mitsuyama
+156	安達	Adachi
+157	藤立	Fujitate	check
+# Orix BlueWave (09)
+158	松永	Matsunaga
+159	福良	Fukura
+160	トーベ	Torve	Kelvin Torve
+161	石嶺	Ishimine
+162	高橋智	Takahashi	高橋智 (full name)
+163	小川	Ogawa
+164	中島	Nakajima
+165	柴原	Shibahara
+166	星野	Hoshino
+167	酒井	Sakai
+168	伊藤敦	Ito Atsu	伊藤敦規
+169	長谷川	Hasegawa
+170	佐藤義	Sato Yoshi	佐藤義則
+171	本西	Motonishi
+172	高田	Takada
+173	村上	Murakami
+174	山森	Yamamori
+175	田口	Taguchi
+# Nippon-Ham Fighters (0B)
+176	鈴木	Suzuki
+177	森	Mori
+178	中島	Nakajima
+179	ウインタース	Winters
+180	大島	Oshima
+181	片岡	Kataoka
+182	田村	Tamura
+183	五十嵐	Igarashi
+184	金石	Kaneishi
+185	柴田	Shibata
+186	西崎	Nishizaki
+187	酒井	Sakai
+188	白井康	Shirai Yasu	白井康勝
+189	白井一	Shirai Kazu	白井一幸
+190	広瀬	Hirose
+191	小川浩	Ogawa Ko	小川浩一
+192	田中実	Tanaka	田中実 (full name)
+193	嶋田	Shimada
+# Daiei Hawks (0D)
+194	佐々木	Sasaki
+195	大野	Ono
+196	山本	Yamamoto
+197	ブーマー	Boomer
+198	藤本	Fujimoto
+199	吉永	Yoshinaga
+200	岸川	Kishikawa
+201	浜名	Hamana
+202	村田	Murata
+203	若田部	Wakatabe
+204	吉田	Yoshida
+205	足利	Ashikaga
+206	池田	Ikeda
+207	湯上谷	Yugamidani
+208	門田	Kadota
+209	広永	Hironaga
+210	大道	Daido
+211	山口裕	Yamaguchi Yu	山口裕二
+# Lotte Marines (08)
+212	西村	Nishimura
+213	平井	Hirai
+214	マックス	Max	check
+215	堀	Hori
+216	愛甲	Aiko
+217	初芝	Hatsushiba
+218	島田	Shimada
+219	青柳	Aoyagi
+220	前田	Maeda
+221	小宮山	Komiyama
+222	園川	Sonokawa
+223	吉田	Yoshida
+224	河本	Kawamoto
+225	南渕	Minamibuchi
+226	佐藤幸	Sato Yuki	佐藤幸彦
+227	佐藤兼	Sato Kane	佐藤兼伊知
+228	横田	Yokota
+229	高沢	Takazawa
+# Namco Stars (0E)
+230	ピノ	Pino
+231	コズモ	Cosmo
+232	ワギャン	Wagyan
+233	パック	Pac
+234	大一番	Oichiban	check
+235	ワルキューレ	Valkyrie
+236	リック	Rick
+237	カニカニ	Kanikani
+238	ソルバルウ	Solvalou
+239	景清	Kagekiyo
+240	ピソピソ	Pisopiso	check
+241	F/A	F/A
+242	受付小町	Komachi
+243	エクスバニア	Exvania
+244	ディグダグ	Dig Dug
+245	ボスコニアン	Bosconian
+246	スカイキッド	Sky Kid
+247	ワンダーモモ	Wonder Momo
+# winds (0F)
+248	はやて	Gale
+249	なみかぜ	Sea Wind
+250	こがらし	Cold Wind
+251	たいふう	Typhoon
+252	からっかぜ	Dry Wind
+253	たにかぜ	Valley Wind
+254	まつかぜ	Pine Wind
+255	はるいち	Spring Gust
+256	たつまき	Tornado
+257	とっぷう	Squall
+258	かみかぜ	Kamikaze
+259	ねっぷう	Hot Wind
+260	ゆうなぎ	Dusk Calm
+261	はなかぜ	Head Cold	pun: flower wind / head cold
+262	たちかぜ	Sword Wind
+263	かわかぜ	River Wind
+264	そよかぜ	Breeze
+265	かまいたち	Kamaitachi
+# planets and stars (0F)
+266	マーキュリ	Mercury
+267	ビーナス	Venus
+268	アース	Earth
+269	マルス	Mars
+270	ジュピター	Jupiter
+271	サターン	Saturn
+272	ウラヌス	Uranus
+273	プルトー	Pluto
+274	シリウス	Sirius
+275	スピカ	Spica
+276	アンタレス	Antares
+277	ベガ	Vega
+278	アルタイル	Altair
+279	ネプチュン	Neptune
+280	クェーサー	Quasar
+281	カストゥル	Castor
+282	ポルックス	Pollux
+283	いってつ	Ittetsu	Hoshi Ittetsu ("star"), Kyojin no Hoshi
+# Osaka dialect (0F)
+284	ほんまや	Really
+285	あかんわ	No Good
+286	なんやそれ	Say What
+287	どうでっか	Howdy
+288	せやせや	Yep Yep
+289	ぼちぼち	So-So
+290	ごっつう	Mighty
+291	ええど	Sweet
+292	せやさかい	So There
+293	どないだ	How Now
+294	むちゃやで	Nuts
+295	ようせんわ	Can't Do
+296	さいなら	Bye Now
+297	どつくど	Punch Ya
+298	しばくど	Smack Ya
+299	いてまおか	Get Em
+300	かんにんや	Sorry
+301	きっついで	Tough
+# flowers (0F)
+302	やまざくら	Wild Cherry
+303	あやめ	Iris
+304	ひまわり	Sunflower
+305	しょうぶ	Showdown	pun: iris / contest
+306	りんどう	Gentian
+307	しくらめん	Cyclamen
+308	さつき	Azalea
+309	たんぽぽ	Dandelion
+310	すみれ	Violet
+311	ばら	Rose
+312	ゆり	Lily
+313	らん	Orchid
+314	どくだみ	Fishwort
+315	ひぼたん	Peony
+316	ねこやなぎ	Catkin
+317	ひなぎく	Daisy
+318	かんつばき	Camellia
+319	かれすすき	Dead Grass
+# fruit (10)
+320	パイン	Pine
+321	オレンジ	Orange
+322	アップル	Apple
+323	グレープ	Grape
+324	チェリー	Cherry
+325	ドリアン	Durian
+326	ピーチ	Peach
+327	メロン	Melon
+328	キウイ	Kiwi
+329	パパイア	Papaya
+330	マンゴー	Mango
+331	バナナ	Banana
+332	あけび	Akebia
+333	まくわうり	Makuwa
+334	のいちご	Wild Berry
+335	すいか	Watermelon
+336	やまもも	Bayberry
+337	ようなし	Pear
+# great minds (10)
+338	エジソン	Edison
+339	キュリー	Curie
+340	ノーベル	Nobel
+341	ガリレオ	Galileo
+342	ファーブル	Fabre
+343	ダビンチ	Da Vinci
+344	ワット	Watt
+345	ゴッホ	Van Gogh
+346	ニュートン	Newton
+347	ピカソ	Picasso
+348	パスカル	Pascal
+349	バッハ	Bach
+350	なかまつ	Nakamatsu	Dr. NakaMats
+351	ライト	Wright
+352	ソクラテス	Socrates
+353	プラトン	Plato
+354	ニーチェ	Nietzsche
+355	サルトル	Sartre
+# gems and metals (10)
+356	ダイヤ	Diamond
+357	ルビー	Ruby
+358	サファイア	Sapphire
+359	ガーネット	Garnet
+360	オパール	Opal
+361	アメジスト	Amethyst
+362	エメラルド	Emerald
+363	オニキス	Onyx
+364	クリスタル	Crystal
+365	しんじゅ	Pearl
+366	トルコいし	Turk Stone	トルコ石 and ターコイズ (369) are the same stone
+367	ヒスイ	Jade
+368	かるいし	Pumice
+369	ターコイズ	Turquoise
+370	ゴールド	Gold
+371	シルバー	Silver
+372	プラチナ	Platinum
+373	アルミ	Aluminum
+# herbs and spices (10)
+374	アンゼリカ	Angelica
+375	ユーカリ	Eucalypt
+376	バジリコ	Basilico
+377	シナモン	Cinnamon
+378	ガーリック	Garlic
+379	サフラン	Saffron
+380	ジャスミン	Jasmine
+381	パセリ	Parsley
+382	ナツメグ	Nutmeg
+383	ホップ	Hop
+384	タイム	Thyme
+385	ペッパー	Pepper
+386	ケイブー	Cassia	check: read ケイヒ (cassia)?
+387	ペパミント	Peppermint
+388	ローズ	Rose
+389	バジル	Basil
+390	カモミール	Chamomile
+391	ソレル	Sorrel
+# rakugo stories (11)
+392	こほめ	Kohome
+393	たのきゅう	Tanokyu
+394	そこつもの	Sokotsu
+395	じゅげむ	Jugemu
+396	かじむすこ	Kajimusuko
+397	ちはやぶる	Chihayaburu
+398	たらちね	Tarachine
+399	すどうふ	Sudofu
+400	ときそば	Tokisoba
+401	もといぬ	Motoinu
+402	うまやかじ	Umayakaji
+403	こうずとみ	Kozutomi
+404	のざらし	Nozarashi
+405	らくだ	Rakuda
+406	ぎょけい	Gyokei
+407	やかん	Yakan
+408	つるつる	Tsurutsuru
+409	がまあぶら	Gamaabura
+# sweets (11)
+410	チョコ	Choco
+411	パフェ	Parfait
+412	プリン	Pudding
+413	キャンディ	Candy
+414	ジャム	Jam
+415	キャラメル	Caramel
+416	ゼリー	Jelly
+417	ヨーグルト	Yogurt
+418	おしるこ	Oshiruko
+419	あんみつ	Anmitsu
+420	ひやしあめ	Ginger Ade
+421	おはぎ	Ohagi
+422	くさもち	Kusamochi
+423	ガム	Gum
+424	みずあめ	Syrup
+425	はちみつ	Honey
+426	こんぺいと	Konpeito
+427	ほしぶどう	Raisin
+# body (11)
+428	くち	Mouth
+429	しょくどう	Gullet
+430	いぶくろ	Stomach
+431	ちょう	Gut
+432	かんぞう	Liver
+433	すいぞう	Pancreas
+434	たんのう	Gallbladder
+435	おしり	Butt
+436	せぼね	Spine
+437	ろっこつ	Ribs
+438	さこつ	Clavicle
+439	ずがいこつ	Skull
+440	びていこつ	Tailbone
+441	おなら	Fart
+442	へそ	Navel
+443	あし	Leg
+444	め	Eye
+445	のどぼとけ	Adam's Apple
+# sushi (11)
+446	トロ	Toro
+447	イカ	Squid
+448	ウニ	Urchin
+449	タコ	Octopus
+450	エビ	Shrimp
+451	たい	Sea Bream
+452	なっとまき	Natto Roll
+453	てっかまき	Tuna Roll
+454	ねぎトロ	Negitoro
+455	アカガイ	Ark Shell
+456	ハマチ	Yellowtail
+457	イクラ	Ikura
+458	あがり	Green Tea
+459	かっぱまき	Kappa Roll
+460	あなご	Eel
+461	あまえび	Sweet Shrimp
+462	あわび	Abalone
+463	サバ	Mackerel
+# sumo (1B)
+464	あそざん	Asozan
+465	ひきおとし	Hikiotoshi
+466	つっぱり	Tsuppari
+467	はりて	Harite
+468	かんぬき	Kannuki
+469	うわてなげ	Uwatenage
+470	ねこだまし	Nekodamashi
+471	おしだし	Oshidashi
+472	うわてなげ	Uwatenage
+473	したてなげ	Shitatenage
+474	すくいなげ	Sukuinage
+475	こてなげ	Kotenage
+476	だしなげ	Dashinage
+477	てっぽう	Teppo
+478	ちょんかけ	Chongake
+479	いさみあし	Isamiashi
+480	けたぐり	Ketaguri
+481	つきだし	Tsukidashi
+# regional food (1C)
+482	ういろう	Uiro
+483	らっかせい	Peanut
+484	きびだんご	Kibidango
+485	いよかん	Iyokan
+486	ささかま	Sasakama
+487	てんどん	Tendon
+488	うどん	Udon
+489	きりたんぽ	Kiritanpo
+490	かまめし	Kamameshi
+491	いかめし	Ikameshi
+492	ますずし	Masuzushi
+493	やつはし	Yatsuhashi
+494	わさびづけ	Wasabizuke
+495	わさびづけ	Wasabizuke
+496	しゅうまい	Shumai
+497	みそかつ	Misokatsu
+498	うにどん	Unidon
+499	たこやき	Takoyaki
