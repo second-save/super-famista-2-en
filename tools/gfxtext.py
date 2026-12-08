@@ -91,11 +91,12 @@ def _pixels(rows):
                     yield tx * 8 + x, ty * 8 + y, tile, (7 - x if h else x), (7 - y if v else y)
 
 
-def erase(block, delta, rows, glyph, bg, ymax=None):
-    """Glyph-coloured pixels of the rect (rows above ymax, in rect pixels) -> bg. Plain tiles are left alone.
+def erase(block, delta, rows, glyph, bg, ymax=None, ymin=0):
+    """Glyph-coloured pixels of the rect (rect pixel rows ymin..ymax-1) -> bg. Plain tiles are left alone.
     bg=None: take the nearest non-glyph pixel of the rect instead (text over a patterned background)."""
     glyph = set(glyph)
     if bg is None:
+        assert not ymin
         px_at = {(px, py): (t * 8 * BPP - delta, x, y) for px, py, t, x, y in _pixels(rows)}
         val = {k: _get(block, *v) for k, v in px_at.items()}
         keep = {k: v for k, v in val.items() if v not in glyph}
@@ -110,7 +111,7 @@ def erase(block, delta, rows, glyph, bg, ymax=None):
         return
     for px, py, t, x, y in _pixels(rows):
         off = t * 8 * BPP - delta
-        if (ymax is None or py < ymax) and _get(block, off, x, y) in glyph:
+        if ymin <= py and (ymax is None or py < ymax) and _get(block, off, x, y) in glyph:
             _put(block, off, x, y, bg)
 
 
