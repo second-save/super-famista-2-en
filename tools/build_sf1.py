@@ -116,6 +116,7 @@ def edit_font(rom):
     era = render("ERA", 1)                                 # 防 before the ERA -> 2 tiles $C5/$C6
     tile(0xC5, bytes(b for r in era[0:16:2] for b in (r, 0)))
     tile(0xC6, bytes(b for r in era[16:32:2] for b in (r, 0)))
+    tile(0xEB, bytes(16))                                  # 票 after all-star vote counts (header says Fan Vote)
     rank = render("Rank")                                  # 評価 (draft list rating) -> $F8/$F9
     tile(0xF8, bytes(b for r in rank[0:16:2] for b in (r, 0)))
     tile(0xF9, bytes(b for r in rank[16:32:2] for b in (r, 0)))
@@ -145,24 +146,40 @@ CHR_BY_SITE = {0x17996: 0x4000}  # draft lottery header: drawn on BG2 (mode 4, 2
 
 
 def name_loops(rom):
-    """Every 38-byte 5-cell name loop: (file offset, cpu address, bottom base, attr mode, attr value)."""
-    out, i = [], rom.find(LOOP_HEAD)
-    while i >= 0:
-        b = rom[i:i + 38]
-        bottom = b[11] | b[12] << 8
-        top = b[20] | b[21] << 8
-        assert b[10] == 0x99 and b[19] == 0x99 and top == bottom - 0x40, f"{i:#x}: unexpected loop"
-        assert b[34:38] == bytes.fromhex("c63ed0de"), f"{i:#x}: loop end"
-        mode, val = {0xA5: (0, b[23]), 0xA9: (1, b[23])}[b[22]]
-        out.append((i, lo_rom(i), bottom, mode, val))
-        i = rom.find(LOOP_HEAD, i + 1)
+    """Every 38-byte 5-cell name loop: (file offset, cpu address, bottom base, attr mode, attr value, counter zp).
+    Most count in $3E; three all-star loops in bank $02 count in $60 and keep a pointer in $3E."""
+    out = []
+    for ctr in (0x3E, 0x60):
+        head = LOOP_HEAD[:3] + bytes((ctr,)) + LOOP_HEAD[4:]
+        i = rom.find(head)
+        while i >= 0:
+            b = rom[i:i + 38]
+            bottom = b[11] | b[12] << 8
+            top = b[20] | b[21] << 8
+            assert b[10] == 0x99 and b[19] == 0x99 and top == bottom - 0x40, f"{i:#x}: unexpected loop"
+            assert b[34:38] == bytes((0xC6, ctr, 0xD0, 0xDE)), f"{i:#x}: loop end"
+            mode, val = {0xA5: (0, b[23]), 0xA9: (1, b[23])}[b[22]]
+            out.append((i, lo_rom(i), bottom, mode, val, ctr))
+            i = rom.find(head, i + 1)
     return out
+
+
+def site_stub(cpu, ctr):
+    """Bytes replacing a loop: JSL site_generic / JMP loop end. site_generic zeroes $3E (the usual counter), so
+    a $60 loop saves $3E around the call and zeroes $60 itself. Returns (stub, JSL return address low word)."""
+    end = (cpu + 38) & 0xFFFF
+    jsl, jmp = bytes((0x22, 0x04, 0x80, 0x21)), bytes((0x4C, end & 0xFF, end >> 8))
+    if ctr == 0x3E:
+        return jsl + jmp, (cpu + 3) & 0xFFFF
+    # PEI ($3E) / JSL / REP #$20 / PLA / STA $3E / SEP #$20 / STZ $60 / JMP
+    return (bytes((0xD4, 0x3E)) + jsl + bytes((0xC2, 0x20, 0x68, 0x85, 0x3E, 0xE2, 0x20, 0x64, 0x60)) + jmp,
+            (cpu + 5) & 0xFFFF)
 
 
 def write_sites(loops):
     lines, keys = [], set()
-    for off, cpu, bottom, mode, val in loops:
-        key = (cpu + 3) & 0xFFFF
+    for off, cpu, bottom, mode, val, ctr in loops:
+        key = site_stub(cpu, ctr)[1]
         assert key not in keys, f"site key clash {key:#x}"
         keys.add(key)
         chr_base = CHR_BY_SITE.get(off, CHR_BY_BANK[(cpu >> 16) & 0x7F])
@@ -214,9 +231,9 @@ def build(identity=False):
             old, new = bytes.fromhex(old), bytes.fromhex(new)
             assert rom[off:off + len(old)] == old, f"hook {off:#x} ({why}): original bytes differ"
             rom[off:off + len(new)] = new
-        for off, cpu, *_ in loops:  # JSL site_generic / JMP loop end (+38)
-            end = (cpu + 38) & 0xFFFF
-            rom[off:off + 7] = bytes((0x22, 0x04, 0x80, 0x21, 0x4C, end & 0xFF, end >> 8))
+        for off, cpu, *_, ctr in loops:
+            stub = site_stub(cpu, ctr)[0]
+            rom[off:off + len(stub)] = stub
     OUT.write_bytes(rom)
     return OUT
 

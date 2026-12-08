@@ -568,6 +568,20 @@ PW_SPR = 0x0950FA
 PW_ROWS = [_span(0x80, 0x87), _span(0x90, 0x97), _span(0x88, 0x8F), _span(0x98, 0x9F)]
 
 
+def _big_ink(text, bold=True, tall=True):
+    """Name-font capitals, doubled in height (12 rows) if tall, 2 px strokes if bold: set of (x, y) from (0, 0)."""
+    import namefont
+    ink, x, k, h = set(), 0, 2 if bold else 1, 2 if tall else 1
+    for c in text:
+        g = namefont.GLYPHS[c]
+        for y, row in enumerate(g[:6]):
+            for dx, p in enumerate(row):
+                if p == "#":
+                    ink |= {(x + dx + a, y * h + e) for a in range(k) for e in range(h)}
+        x += len(g[0]) + k
+    return ink
+
+
 def password_button(b):
     import namefont
     pix = list(gfxtext._pixels(PW_ROWS))
@@ -575,14 +589,7 @@ def password_button(b):
         if 2 <= px < 62 and 2 <= py < 30 and gfxtext._get(b, t * 32, x, y) in (7, 9, 10, 11, 12, 14):
             gfxtext._put(b, t * 32, x, y, 1)
     # name-font capitals, emboldened and doubled in height (Spleen fills the whole 60 px)
-    ink, x = set(), 0
-    for c in "PASSWORD":
-        g = namefont.GLYPHS[c]
-        for y, row in enumerate(g[:6]):
-            for dx, p in enumerate(row):
-                if p == "#":
-                    ink |= {(x + dx + a, y * 2 + e) for a in (0, 1) for e in (0, 1)}
-        x += len(g[0]) + 2
+    ink = _big_ink("PASSWORD")
     w = max(px for px, _ in ink) + 1
     ink = {(px + (64 - w) // 2, py + 10) for px, py in ink}
     where = {(px, py): (t * 32, x, y) for px, py, t, x, y in pix}
@@ -710,10 +717,143 @@ def opt_sprites(b):
             x += len(g[0]) + 1
 
 
+# ---- All-Star vote results: position plates. Sprite sheet in WRAM $7F0000 = blocks PLATE_A + PLATE_B (16 tiles
+# wide, 4bpp); a plate is 4 tile rows high and w tiles wide starting at linear column L0 of a 4-row band
+# (band = L // 16). Plate text colour 7 with shadow 8, on fill 4. The game's upload frames ($00:D876..) for
+# 2B/3B/LF/CF sent only 8 tiles and reused the previous plate's right end (the same 手); PLATE_DMA widens them to
+# their own full 12 tiles, which the sheet already holds.
+PLATE_A, PLATE_B = 0x085129, 0x09E278
+PLATES = [(8, 8, "PITCHER"), (16, 8, "CATCHER"), (24, 12, "FIRST BASE"), (36, 12, "SECOND BASE"),
+          (48, 12, "THIRD BASE"), (88, 12, "SHORTSTOP"), (64, 12, "LEFT FIELD"), (100, 12, "CENTER FIELD"),
+          (76, 12, "RIGHT FIELD")]
+PLATE_DMA = [0x58F4, 0x591E, 0x599A, 0x59C4]  # first piece of the 4-piece frames for 2B, 3B, LF, CF
+# Manager's-picks plates 控え投手 / 控え野手 (32x32, inner 24x24): baseball's "bench arms" / "bench bats"
+BENCH_PLATES = [(0, ("BENCH", "ARMS")), (4, ("BENCH", "BATS"))]
+
+
+def bench_plates(b):
+    for col, lines in BENCH_PLATES:
+        rows = [[r * 16 + col + c for c in range(4)] for r in range(4)]
+        where = {(px, py): (t * 32, x, y) for px, py, t, x, y in gfxtext._pixels(rows)}
+        for at in where.values():
+            if gfxtext._get(b, *at) in (7, 8):
+                gfxtext._put(b, *at, 4)
+        for i, text in enumerate(lines):
+            ink = _big_ink(text, bold=False, tall=False)
+            w = max(px for px, _ in ink) + 1
+            for colour, d in ((8, 1), (7, 0)):
+                for px, py in ink:
+                    gfxtext._put(b, *where[px + 4 + (24 - w) // 2 + d, py + 8 + i * 10 + d], colour)
+
+
+def plates(b, half):
+    if half == 0:
+        bench_plates(b)
+    for L0, w, text in PLATES:
+        where = {}
+        for c in range(w):
+            band, col = divmod(L0 + c, 16)
+            for r in range(4):
+                t = (band * 4 + r) * 16 + col
+                if t // 256 != half:
+                    break
+                for y in range(8):
+                    for x in range(8):
+                        where[c * 8 + x, r * 8 + y] = ((t % 256) * 32, x, y)
+        if not where:
+            continue
+        assert len(where) == w * 8 * 32, f"plate {text} spans both blocks"
+        for at in where.values():
+            if gfxtext._get(b, *at) in (7, 8):
+                gfxtext._put(b, *at, 4)
+        ink = _big_ink(text)
+        tw = max(px for px, _ in ink) + 1
+        for px, py in ink:
+            gfxtext._put(b, *where[px + (w * 8 - tw) // 2 + 1, py + 11], 8)
+        for px, py in ink:
+            gfxtext._put(b, *where[px + (w * 8 - tw) // 2, py + 10], 7)
+
+
+# All-Star headers: sprite block ALLSTAR_HDR (16x16 sprites, 16-tile-wide sheet, text 12 / shadow 13 on 0). The
+# three headers are consecutive runs of sprites: 13, 12, 12 (sprite n = tile n // 8 * 32 + n % 8 * 2).
+ALLSTAR_HDR = 0x098BD7
+ALLSTAR_TITLES = [(0, 13, "All-Star Fan Vote Results"), (13, 12, "All-Star Roster"),
+                  (25, 12, "All-Star Manager's Picks")]
+
+
+def allstar_headers(b):
+    for first, n, text in ALLSTAR_TITLES:
+        rows = _sprite_rows([k // 8 * 32 + k % 8 * 2 for k in range(first, first + n)])
+        erase(b, 0, rows, glyph=(12, 13), bg=0)
+        draw(b, 0, rows, text, fill=12, outline=13, bold=False, shadow=True)
+
+
+# All-Star roster: position tags (BG1 block ROSTER_TILES, tile n at n*32; map from raw metatiles ROSTER_META).
+# A tag is map cols 14-17 of one row (text 12 on grey 5); the Japanese shared tiles between rows (手, 塁手, 翼手), so
+# each tag gets two text tiles of its own for cols 15-16 and the blank 0x37 for cols 14 and 17.
+ROSTER_TILES, ROSTER_META = 0x0C6851, 0xC6F8E
+ROSTER_TAGS = [("P", 44, 0), ("C", 44, 2), ("1B", 47, 0), ("2B", 47, 2), ("3B", 50, 0), ("SS", 50, 2),
+               ("LF", 52, 0), ("CF", 52, 2), ("RF", 57, 0)]  # text, left metatile (right = +1), metatile row
+ROSTER_TEXT = [0x38, 0x39] + list(range(0x3E, 0x52))  # the old tag text tiles (0x3A-0x3D are the frame)
+
+
+def roster_tags(b):
+    for t in ROSTER_TEXT:
+        erase(b, 0, [[t]], glyph=(12,), bg=5)
+    for k, (text, _, _) in enumerate(ROSTER_TAGS):
+        rows = [ROSTER_TEXT[2 * k:2 * k + 2]]
+        where = {(px, py): (t * 32, x, y) for px, py, t, x, y in gfxtext._pixels(rows)}
+        ink = _big_ink(text, tall=False)
+        w = max(px for px, _ in ink) + 1
+        for px, py in ink:
+            gfxtext._put(b, *where[px + (16 - w) // 2, py + 1], 12)
+
+
+def roster_meta(rom):
+    out = []
+    for k, (_, left, row) in enumerate(ROSTER_TAGS):
+        a, b = ROSTER_TEXT[2 * k:2 * k + 2]
+        for m, cells in ((left, {2: 0x37, 3: a}), (left + 1, {0: b, 1: 0x37})):
+            for c, tile in cells.items():
+                off = ROSTER_META + m * 32 + (row * 4 + c) * 2
+                old = rom[off] | rom[off + 1] << 8
+                assert old & 0xFC00 == 0x0C00 and 0x37 <= old & 0x3FF <= 0x51, f"roster tag cell {off:#x}"
+                out.append((off, (0x0C00 | tile).to_bytes(2, "little")))
+    return out
+
+
+# All-Star team select header チームを選んで下さい: mode 3 BG1 8bpp block ALLSTAR_SEL (tile n at n*64), map rows 4-5,
+# cols 6-25, text 113 / shadow 111 between two bars.
+ALLSTAR_SEL = 0x0D9163
+ALLSTAR_SEL_ROWS = [list(range(0x01, 0x15)), list(range(0x18, 0x2C))]
+
+
+def allstar_select(b):
+    gfxtext.BPP = 8
+    try:
+        erase(b, 0, ALLSTAR_SEL_ROWS, glyph=(113, 111), bg=0)
+        draw(b, 0, ALLSTAR_SEL_ROWS, "Choose a team", fill=113, outline=111, bold=False, shadow=True)
+    finally:
+        gfxtext.BPP = 4
+
+
+def plate_dma(rom):
+    out = []
+    for first in PLATE_DMA:
+        for k in range(4):
+            p = first + k * 10
+            assert rom[p:p + 2] == bytes((0, 0x60 + k)) and rom[p + 8:p + 10] == b"\x00\x01", f"plate frame {p:#x}"
+            out.append((p + 8, b"\x80\x01"))
+    return out
+
+
 EDITS = [(MENU_TILES, menu_tiles), (MENU_MAP, menu_map), (TEAM_TILES, team_tiles), (OVALS, ovals),
          (ALLSTAR_OVAL, allstar_oval), (LINEUP_TILES, lineup_tiles), (LINEUP_MAP, lineup_map),
          (DRAFT_SPR, draft_sprites), (HALL_TILES, hall_tiles), (HALL_META, hall_meta),
          (BANNER_TILES, banner_tiles), (CALLS, calls), (SCORE_PANEL, score_panel), (BENCH_TILES, bench_tiles),
          (LOGO_TILES, logo_tiles), (LOGO_META, logo_meta), (PW_SPR, password_button),
-         (STADIUM, stadium_header), (STADIUM_BOX, stadium_names), (OPT_TILES, opt_tiles), (OPT_SPR, opt_sprites)]
-ROM_EDITS = [banner_tables, bench_meta, logo_index, opt_meta]
+         (STADIUM, stadium_header), (STADIUM_BOX, stadium_names), (OPT_TILES, opt_tiles), (OPT_SPR, opt_sprites),
+         (PLATE_A, lambda b: plates(b, 0)), (PLATE_B, lambda b: plates(b, 1)),
+         (ALLSTAR_HDR, allstar_headers), (ROSTER_TILES, roster_tags),
+         (ALLSTAR_SEL, allstar_select)]
+ROM_EDITS = [banner_tables, bench_meta, logo_index, opt_meta, plate_dma, roster_meta]
