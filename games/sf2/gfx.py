@@ -434,6 +434,8 @@ GAME_CODE = [
     (0x00C181, "9d4ad1", "9d4cd1", "ERA tenths -> $D14C"),
     (0x00C186, "9d4cd1", "9d4ed1", "ERA hundredths -> $D14E"),
     (0x00C189, "a9209d4ed1", f"a9{ERA_R:02x}9d46d1", "blank at $D14E -> ERA right half at $D146"),
+    # substitution menu ($01:CF80): items after CANCEL add tile bit 8 (tall kana set at $122+) -> ASCII font for all
+    (0x00CFAF, "f002", "8002", "menu item attr: BEQ over INC $3A -> BRA"),
 ]
 
 
@@ -452,14 +454,18 @@ def game_font(b):
 
 
 # Pitcher list hand marks: 2bpp sheet LZ $1C:8000 (BG3, tile n at n*16): 左 = $B2/$B3, 右 = $B4/$B5 (top/bottom).
-LIST_SHEET = 0x0E0000
+# The bench list (substitutions) shows them from LZ $1F:9F90 at BG3 tile $100: 左 $00/$01, 右 $02/$03, 両 $04/$05.
+LIST_SHEET, BENCH_SHEET = 0x0E0000, 0x0F9F90
 
 
-def hand_marks(b):
-    import text
-    for t, ch in ((0xB2, "L"), (0xB4, "R")):
-        rows = [r | r >> 1 for r in text.glyph(ch)]   # bold, like the kanji strokes
-        b[t * 16:t * 16 + 32] = bytes(v for r in rows for v in (r, 0))
+def hand_marks(first):
+    def fn(b):
+        import text
+        for k, ch in enumerate("LRS"):
+            t = first + 2 * k
+            rows = [r | r >> 1 for r in text.glyph(ch)]   # bold, like the kanji strokes
+            b[t * 16:t * 16 + 32] = bytes(v for r in rows for v in (r, 0))
+    return fn
 
 
 # Scoreboard stat header: sprite sheet LZ $0F:E3F5 (4bpp, 16-wide), the box = 32x32 sprites at tiles SB_SPR (left to
@@ -501,16 +507,33 @@ def banner_slots(orig):
     return sorted(t - 0x100 for t in used if 0x100 <= t < 0x200 and t - 0x100 not in GRASS)
 
 
+# Substitution menus: 6 rows x 8 cells of menu-font codes (letters = ASCII; $22-$3F hold the tall kana/kanji).
+SUB_MENUS = [(0x00CFE4, ("", "CANCEL", "RELIEF", "PITCHER", "CHANGE", "FIELDER")),   # リリーフ / 野手交代
+             (0x00D014, ("", "CANCEL", "PINCH", "HITTER", "PINCH", "RUNNER"))]       # 代打 / 代走
+
+
+# Substitution panel headers 守備交代 / 代打 / リリーフ / 代走 (tools/bench.py): BG1 block LZ $1C:A6DA, 30 raw 4x4
+# metatiles at $1E:E923 (file 0xF6923), 3 per header.
+BENCH_TILES, BENCH_META, BENCH_N = 0x0E26DA, 0x0F6923, 30
+BENCH_HEADS = [(10, ["FIELDER", "CHANGE"]), (18, ["PINCH", "HITTER"]), (24, ["RELIEF"]), (27, ["PINCH", "RUNNER"])]
+
+
 def game_panels(orig):
+    import bench
     import umpire
     slots = banner_slots(orig)
     raw = dict(umpire.tables(orig, BANNERS, slots))
+    raw.update(bench.meta_edits(orig, BENCH_META, BENCH_HEADS, BENCH_N))
+    for off, rows in SUB_MENUS:
+        assert orig[off + 8:off + 16] == b"CANCEL  "
+        raw[off] = b"".join(r.ljust(8).encode("ascii") for r in rows)
     for off, old, new, why in GAME_CODE:
         old, new = bytes.fromhex(old), bytes.fromhex(new)
         assert orig[off:off + len(old)] == old, f"{off:#x} ({why}): original bytes differ"
         raw[off] = new
-    return {GAME_FONT: game_font, LIST_SHEET: hand_marks, SB_SHEET: scoreboard,
-            BANNER_TILES: umpire.tile_edit(BANNERS, slots)}, raw
+    return {GAME_FONT: game_font, LIST_SHEET: hand_marks(0xB2), BENCH_SHEET: hand_marks(0x00), SB_SHEET: scoreboard,
+            BANNER_TILES: umpire.tile_edit(BANNERS, slots),
+            BENCH_TILES: bench.tile_edit(orig, BENCH_META, BENCH_HEADS, BENCH_N, fill=6, shadow=4)}, raw
 
 
 def edits(orig):

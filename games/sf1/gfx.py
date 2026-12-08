@@ -347,73 +347,24 @@ def score_panel(b):
 
 
 # ---- substitution panel headers 守備交代 / 代打 / リリーフ / 代走 (BG1 4bpp block BENCH_TILES; 4x4 metatiles raw in ROM
-# at BENCH_META, 3 per 12x4 header). Rebuilt on one frame layout (代打's) with 20 fresh tiles each for the text
-# rows 1-2, cols 1-10 (checker 0x3D under two lines of name-font capitals, fill 12, shadow 11).
+# at BENCH_META, 3 per 12x4 header), redrawn by tools/bench.py.
 BENCH_TILES, BENCH_META = 0x0C887E, 0xC93BC
 BENCH_HEADS = [(11, ["FIELDER", "CHANGE"]), (22, ["PINCH", "HITTER"]), (29, ["RELIEF"]), (35, ["PINCH", "RUNNER"])]
-BENCH_FRAME = [[0x0A] + [0x0B] * 10 + [0x13], [0x14] + [None] * 10 + [0x1F], [0x14] + [None] * 10 + [0x1F],
-               [0x2A] + [0x2B] * 10 + [0x35]]
-BENCH_KEEP = {0x0A, 0x0B, 0x13, 0x14, 0x1F, 0x2A, 0x2B, 0x35, 0x3D}
 
 
-def _bench_pool():
-    """Tiles only the four headers use (frame tiles kept), in order."""
-    import struct
-    rom = ORIG_ROM()
-    head = {k + i for k, _ in BENCH_HEADS for i in range(3)}
-    used = {False: set(), True: set()}
-    for k in range(40):
-        for w in struct.unpack("<16H", rom[BENCH_META + k * 32:BENCH_META + k * 32 + 32]):
-            used[k in head].add(w & 0x3FF)
-    pool = sorted(used[True] - used[False] - BENCH_KEEP)
-    assert len(pool) >= 20 * len(BENCH_HEADS), len(pool)
-    return pool
+def bench_tiles(b):
+    import bench
+    bench.tile_edit(ORIG_ROM(), BENCH_META, BENCH_HEADS, 40)(b)
+
+
+def bench_meta(rom):
+    import bench
+    return bench.meta_edits(ORIG_ROM(), BENCH_META, BENCH_HEADS, 40)
 
 
 def ORIG_ROM():
     from pathlib import Path
     return (Path(__file__).parents[2] / "rom/Super Famista (Japan).sfc").read_bytes()
-
-
-def bench_tiles(b):
-    import namefont
-    pool = _bench_pool()
-    checker = bytes(b[0x3D * 32:0x3D * 32 + 32])
-    for h, (_, lines) in enumerate(BENCH_HEADS):
-        img = {}
-        tops = [5] if len(lines) == 1 else [1, 9]
-        for line, top in zip(lines, tops):
-            w = sum(len(namefont.GLYPHS[c][0]) for c in line) + len(line) - 1
-            x = (80 - w) // 2
-            for c in line:
-                g = namefont.GLYPHS[c]
-                for y, row in enumerate(g[:6]):
-                    for dx, p in enumerate(row):
-                        if p == "#":
-                            img.setdefault((x + dx + 1, top + y + 1), 11)
-                            img[x + dx, top + y] = 12
-                x += len(g[0]) + 1
-        for i in range(20):
-            t = pool[h * 20 + i]
-            b[t * 32:t * 32 + 32] = checker
-            r, c = divmod(i, 10)
-            for y in range(8):
-                for x in range(8):
-                    v = img.get((c * 8 + x, r * 8 + y))
-                    if v:
-                        gfxtext._put(b, t * 32, x, y, v)
-
-
-def bench_meta(rom):
-    pool = _bench_pool()
-    out = []
-    for h, (k, _) in enumerate(BENCH_HEADS):
-        cells = [[(BENCH_FRAME[r][c] if BENCH_FRAME[r][c] is not None else pool[h * 20 + (r - 1) * 10 + c - 1])
-                  for c in range(12)] for r in range(4)]
-        for m in range(3):
-            words = [0x1400 | cells[r][m * 4 + c] for r in range(4) for c in range(4)]
-            out.append((BENCH_META + (k + m) * 32, b"".join(w.to_bytes(2, "little") for w in words)))
-    return out
 
 
 # ---- title logo (BG1 4bpp tiles LOGO_TILES, 231 tiles; map from metatiles LOGO_META through the index list
