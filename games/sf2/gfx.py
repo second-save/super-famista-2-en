@@ -286,10 +286,97 @@ def plates(b):
         small_text(b, 0, rows, text, ink=12, top=5)
 
 
+def own_rect(meta, s, r0, r1, c0, c1, pool, spare):
+    """Give every cell of the rect a private tile: cells holding a tile not in pool (or a repeat) get a spare
+    (a tile no cell uses any more), which must first receive a copy of the old tile (returned as (new, old))."""
+    spare = list(spare)
+    copies, seen = [], set()
+    for r in range(r0, r1 + 1):
+        for c in range(c0, c1 + 1):
+            t = meta.get(s, r, c) & 0x3FF
+            if t not in pool or t in seen:
+                new = spare.pop(0)
+                copies.append((new, t))
+                meta.set(s, r, c, new)
+                t = new
+            seen.add(t)
+    return meta.rect(s, r0, c0, r1, c1), copies
+
+
+# ---- stadium select: mode 4, BG1 8bpp tiles LZ $10:8C00 (tile n at n*64), map = metatiles idx $1F:F61B, raw defs
+# $1E:A6CC. Header 球場を選んで下さい。 rows 2-3 (glyph 1, shadow 19) over the namco pattern.
+STAD_TILES, STAD_DEFS, STAD_IDX = 0x080C00, 0x0F26CC, 0x0FF61B
+
+
+def stadium(orig):
+    import gfxtext
+    n = max(orig[STAD_IDX + 2 * k] | orig[STAD_IDX + 2 * k + 1] << 8 for k in range(64)) + 1
+    meta = Meta(orig, (STAD_IDX,), bytearray(orig[STAD_DEFS:STAD_DEFS + n * 32]))
+    head = {meta.get(0, r, c) & 0x3FF for r in (2, 3) for c in range(7, 27)}
+    rest = {meta.get(0, r, c) & 0x3FF for r in range(32) for c in range(32) if not (r in (2, 3) and 7 <= c <= 26)}
+    pool = sorted(head - rest)
+    gfxtext.BPP = 8
+    try:
+        blk = bytearray(decompress(orig, STAD_TILES)[0])
+        for t in pool:
+            erase(blk, 0, [[t]], glyph=(1, 19), bg=None)
+    finally:
+        gfxtext.BPP = 4
+    # header cells outside the text whose tile is blank once erased -> tile 0; their tiles become spares
+    c0, c1 = 8, 24
+    spare = []
+    for r in (2, 3):
+        for c in list(range(7, c0)) + list(range(c1 + 1, 27)):
+            t = meta.get(0, r, c) & 0x3FF
+            if t in pool and blk[t * 64:t * 64 + 64] == blk[:64]:
+                meta.set(0, r, c, 0)
+                spare.append(t)
+    rect, copies = own_rect(meta, 0, 2, 3, c0, c1, pool, spare)
+
+    def tiles(b):
+        gfxtext.BPP = 8
+        try:
+            for t in pool:
+                erase(b, 0, [[t]], glyph=(1, 19), bg=None)
+            for new, old in copies:
+                b[new * 64:new * 64 + 64] = b[old * 64:old * 64 + 64]
+            draw(b, 0, rect, "STADIUM SELECT", fill=1, outline=19, shadow=True)
+        finally:
+            gfxtext.BPP = 4
+    return {STAD_TILES: tiles, STAD_SPR[0]: stadium_names(0), STAD_SPR[1]: stadium_names(1)}, \
+        {STAD_DEFS: bytes(meta.defs)}
+
+
+# Stadium info panels: OBJ tiles $000-$0FF = LZ $0E:C680, $100-$1FF = LZ $0E:D015. Panel k = 7x6 16x16 sprites,
+# sheet sprite 42k + j (8 sprites per sheet row). The name: pixel rows 10-22, one colour on 13, no outline.
+STAD_SPR = (0x074680, 0x075015)
+STAD_NAMES = [("JINGU WOODS", 11), ("MT. ROKKO", 12), ("AMERICAN", 9)]   # 神宮の森, 六甲山, アメリカン
+
+
+def panel_rows(k, r0, r1, c0, c1):
+    """OBJ tile numbers of panel k, tile rows r0..r1, cols c0..c1."""
+    def tile(r, c):
+        i = 42 * k + (r // 2) * 7 + c // 2
+        return (i // 8) * 32 + (i % 8) * 2 + (r % 2) * 16 + c % 2
+    return [[tile(r, c) for c in range(c0, c1 + 1)] for r in range(r0, r1 + 1)]
+
+
+def stadium_names(block):
+    def fn(b):
+        delta = 0x100 * 32 * block
+        for k, (text, ink) in enumerate(STAD_NAMES):
+            rows = panel_rows(k, 1, 2, 1, 12)
+            if not all(block * 0x100 <= t < (block + 1) * 0x100 for r in rows for t in r):
+                continue
+            erase(b, delta, rows, glyph=(ink,), bg=13)
+            draw(b, delta, rows, text, fill=ink, outline=13)
+    return fn
+
+
 def edits(orig):
     """-> ({LZ source: block edit}, {file offset: raw bytes})"""
     lz, raw = {}, {}
-    for screen in (menu, options, team_select):
+    for screen in (menu, options, team_select, stadium):
         out = screen(orig)
         lz_edits, raw_edits = out if isinstance(out, tuple) else (out, {})
         for src, fn in lz_edits.items():
