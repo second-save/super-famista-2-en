@@ -17,7 +17,20 @@ LoROM, 1 MB, no header. sha1 in `rom.sha1`. Assemblers on this Mac: ca65/ld65 an
   mark+$60 to $BFC0,y (row above). Attribute byte from $28. BG3 (layer 2), chr base word $2000, map word $5800.
 - BG3 font = VRAM tiles $60-$FF on these screens: kana, katakana, ゛゜, 回 防 本 km/h 両 左 右, digits, "namco".
 
+## Graphics compression
+- Tiles and tilemaps are LZ-compressed; decompressor `$04:C5A3` (JSL; A = source bank, Y = source address,
+  X = dest address in bank DB). Format and a matching compressor: `tools/famlz.py` (selftest passes).
+- Buffers `$7F:8000-$DFFF` / `$7E:C000-$EFFF` are then DMA'd to VRAM by the NMI DMA at `$00:86BC` (channel 0).
+- `tools/lua/lzlog.lua` logs every decompressor call (source, dest, frame): run it over a route to list the
+  blocks a screen loads. Boot -> 1P vs COM game: ~40 blocks in banks $0A-$1F (work/lz1/log.txt when re-run).
+- Callers pass the source as immediates (`JSL $04C5A3` at 0x23E17, 0x23E24, ... many): repointing a block means
+  patching its caller's LDA/LDY, so log the PC too before relocating.
+
 ## Screen text seen so far
+- Main menu (メニューを選んで下さい): 公式戦, 紅白戦, オールスター, ドラフト panels; "入団決定" sign inside the draft art.
+- Mode menu (モードを選んで下さい): panels already English (1P vs COM, 1P vs 2P, WATCH, OPTIONS).
+- OPTIONS: ルールを設定して下さい; イニング数 [9回], エラー設定 [あり/なし], コールド [10点], ステレオ [なし]; EXIT.
+- Title: katakana logo (to redraw as "Super Famista").
 - Menu titles (公式戦, 打順を決めて下さい, メニューを選んで下さい, モードを選んで下さい) are unique tiles on BG1/BG2:
   graphics text. Mode menu icons carry 公式戦 / 紅白戦 / オールスター / ドラフト.
 - In-game panel: "1回オモテ", "防3.60", batting average "ホ6"(home runs), ストライク/ボール banners (sprites).
