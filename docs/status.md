@@ -57,9 +57,17 @@ Working on **Super Famista 1** until its patch is playtestable (user: one game a
   0x08D605), lottery 当 badge -> WIN (block 0x08A883). 1P vs 2P: same screens as 1P vs COM (P2 input not
   scriptable). Tools: render_oam.py (sprites from a ppudump), render_m7chr.py, m7text.py, lua/peek.lua.
 
-## Next (SF1)
-1. Re-check the field view from a cold boot. Unvisited name sites: 0x148b9 ($C250).
-2. Debug tool, full QA tour, BPS release.
+## SF1 state (2026-12-08): v1.0 patch built, waiting for the user's playtest
+- `dist/sf1/Super_Famista_EN_v1.0.{bps,zip}` via `tools/release.py sf1 1.0` (build, tests, smoke, checksum,
+  BPS re-applied and compared). Playable image: build/sf1_en_release.sfc. Not published.
+- Debug tool `tools/debug/sf1_scene.sh` (19 scenes from cold boot; work/scenes/_all has the last shots, all
+  English, field view clean in the 1-inning WATCH game). Visual review was done in-session, not with qa_gate
+  manifests / subagents.
+- Open: name site 0x148b9 ($02:C61C draws the player team's lineup to BG $5800 with marks; hooked by
+  site_generic, screen not found: not on the 1P vs COM start or WATCH). 10 names marked `check` in names.tsv.
+
+## Next
+- User playtest feedback on SF1, then Super Famista 2 recon (docs/re/sf2.md).
 
 Newspaper variants checked 2026-12-08 from work/news/news.mss (news screen, cold-boot route work/npo/route.txt
 cut at 97850) with `tools/lua/dpforce.lua`: loss page (AT=0x05C295 OFF=0x1E VAL=1; 1-player page handler
