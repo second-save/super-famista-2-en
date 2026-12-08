@@ -18,17 +18,24 @@ class Meta:
 
     def __init__(self, rom, idx, defs):
         self.rom, self.idx, self.defs = rom, idx, defs
+        self.uses = {}
+        for o in idx:
+            for k in range(64):
+                mt = rom[o + 2 * k] | rom[o + 2 * k + 1] << 8
+                self.uses[mt] = self.uses.get(mt, 0) + 1
 
-    def _at(self, s, r, c):
+    def _at(self, s, r, c, editing=False):
         o = self.idx[s] + 2 * ((r // 4) * 8 + c // 4)
-        return (self.rom[o] | self.rom[o + 1] << 8) * 32 + ((r % 4) * 4 + c % 4) * 2
+        mt = self.rom[o] | self.rom[o + 1] << 8
+        assert not editing or self.uses[mt] == 1, f"metatile {mt:#x} (screen {s} row {r} col {c}) is shared"
+        return mt * 32 + ((r % 4) * 4 + c % 4) * 2
 
     def get(self, s, r, c):
         o = self._at(s, r, c)
         return self.defs[o] | self.defs[o + 1] << 8
 
     def set(self, s, r, c, tile):
-        o = self._at(s, r, c)
+        o = self._at(s, r, c, editing=True)
         self.defs[o:o + 2] = ((self.get(s, r, c) & 0xFC00) | tile).to_bytes(2, "little")
 
     def rect(self, s, r0, c0, r1, c1):
@@ -62,26 +69,35 @@ def centred(text, c0, c1, tc0, tc1, bold=True):
     return x0 - (w - mw) // 2
 
 
+# Headers: menu (screen 0, rows 2-3) and mode select (screen 2 = list $1F:C158, rows 6-7) share their tail tiles
+# (を選んで下さい。). English: a private word (cols 10-14) + one shared "SELECT" (cols 15-21), as in SF1.
+TAIL = ([0x05, 0x06, 0x07, 0x08, 0x09, 0x0A, 0x0B], [0x1B, 0x1C, 0x1D, 0x1E, 0x1F, 0x20, 0x21])
+WORDS = [(0, 2, "MENU", ([0x01, 0x02, 0x03, 0x04, 0x0C], [0x17, 0x18, 0x19, 0x1A, 0x22])),
+         (2, 6, "MODE", ([0x2AB, 0x2AC, 0x2AD, 0x2AE, 0x0D], [0x2AF, 0x2B0, 0x23, 0x24, 0x25]))]
+
+
 def menu(orig):
-    meta = Meta(orig, MENU_IDX, bytearray(decompress(orig, MENU_DEFS)[0]))
-    # the header gets one 18-tile rect (cols 7-24): tiles $01/$02 fill the two blank cells of row 2; the tiles
-    # left outside it become free ($13 $14 $15 $16 $29-$2B)
-    for r, c in ((2, 5), (2, 6), (3, 5), (3, 6), (2, 25), (2, 26), (3, 25), (3, 26), (3, 27)):
-        meta.set(0, r, c, 0)
-    meta.set(0, 2, 9, 0x01)
-    meta.set(0, 2, 10, 0x02)
-    # shared plain-bar tiles inside two text rects -> private copies (made in tiles())
+    meta = Meta(orig, MENU_IDX + (0x0FC158,), bytearray(decompress(orig, MENU_DEFS)[0]))
+    for s, row, _, word in WORDS:
+        for h in (0, 1):
+            for c in range(4, 28):
+                meta.set(s, row + h, c, word[h][c - 10] if 10 <= c <= 14 else TAIL[h][c - 15] if 15 <= c <= 21
+                         else 0)
+    # shared plain-bar tiles inside two label rects -> private copies (made in tiles()) of freed header tiles
     meta.set(0, 24, 6, 0x15)   # copy of $C4
     meta.set(1, 3, 11, 0x16)   # copy of $C4
     meta.set(1, 4, 11, 0x13)   # copy of $1C2
-    header = meta.rect(0, 2, 7, 3, 24)
+    tail = meta.rect(0, 2, 15, 3, 21)
+    words = [(meta.rect(s, row, 10, row + 1, 14), text) for s, row, text, _ in WORDS]
     labels = [(meta.rect(s, r, c0, r + 2, c1), text, meta.rect(ts, tr, tc0, tr + 1, tc1),
                centred(text, c0, c1, tc0, tc1)) for (s, r, c0, c1), text, (ts, tr, tc0, tc1) in PANELS]
 
     def tiles(b):
-        for t in span(0x01, 0x2B):
+        for t in span(0x01, 0x2B) + span(0x2AB, 0x2B0):
             erase(b, 0, [[t]], glyph=(1, 2), bg=0)
-        draw(b, 0, header, "MENU SELECT", fill=1, outline=2, shadow=True)
+        draw(b, 0, tail, "SELECT", fill=1, outline=2, shadow=True, align="left", dx=1)   # 54 px of 56
+        for rect, text in words:
+            draw(b, 0, rect, text, fill=1, outline=2, shadow=True, align="right", dx=-1)  # 5 px word gap
         copy_tile(b, 0x15, 0xC4)
         copy_tile(b, 0x16, 0xC4)
         copy_tile(b, 0x13, 0x1C2)
