@@ -23,6 +23,8 @@ GFX, CODE = 0x100000, 0x108000
 HOOKS = [
     (0x0005C5, "c2207afa", "22008021", "NMI tail: REP #$20/PLY/PLX -> nmi_hook (uploads queued name strips last)"),
     (0x023EAE, "22a3c504", "5c108021", "font loader: JSL decompress -> JML fontfix (keeps live name strips)"),
+    (0x0179FD, "a21d20", "a22f20", "draft lottery header: 投 -> '/'"),
+    (0x017A18, "a2f720", "a22020", "draft lottery header: 打 -> blank"),
     (0x0178E1, "a91d", "a92f", "draft list: 投 between throws and bats hands -> '/' (R/L)"),
     (0x017904, "a9f7", "a920", "draft list: 打 after the bats hand -> blank"),
     (0x017D02, "a905853eb76018", "220c80214c26fd", "$02:FD02 ROM-roster name loop -> site_rom; JMP $FD26"),
@@ -112,6 +114,7 @@ def names():
 
 LOOP_HEAD = bytes.fromhex("a905853ebd000018696099")  # LDA #5 / STA $3E / LDA $0000,x / CLC / ADC #$60 / STA abs,y
 CHR_BY_BANK = {0x02: 0x2000, 0x04: 0x4000}  # BG3 chr base: bank $02 = menu screens, bank $04 = in-game
+CHR_BY_SITE = {0x17996: 0x4000}  # draft lottery header: drawn on BG2 (mode 4, 2bpp, chr $4000)
 
 
 def name_loops(rom):
@@ -135,7 +138,7 @@ def write_sites(loops):
         key = (cpu + 3) & 0xFFFF
         assert key not in keys, f"site key clash {key:#x}"
         keys.add(key)
-        chr_base = CHR_BY_BANK[(cpu >> 16) & 0x7F]
+        chr_base = CHR_BY_SITE.get(off, CHR_BY_BANK[(cpu >> 16) & 0x7F])
         lines.append(f"        .word ${key:04X}, ${bottom:04X}, ${chr_base:04X}\n        .byte {mode}, ${val:02X}"
                      f"   ; file {off:#08x}\n")
     (ROOT / "build/sites.inc").write_text("".join(lines))
