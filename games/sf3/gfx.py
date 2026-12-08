@@ -219,7 +219,9 @@ def pitcher_lineup(orig):
         for g, text in SUB_ITEMS.items():
             _put64x16(b, g, _item_px(text))
         from namefont import render
-        for first, s, x0 in (([0x1A], "HR", 0), ([0x1B, 0x1C], "RBI", 1)):   # its copy of the HUD font (bench panel)
+        for first, s, x0 in (([0x1A], "HR", 0), ([0x1B, 0x1C], "RBI", 1), ([0x1D, 0x1E], "ERA", 1)):   # its copy of
+            # the HUD font (bench panel, relief list)
+            assert not any(b[0x1E * 16:0x1F * 16]) or s != "ERA"
             img = render(s, x0)
             for k, t in enumerate(first):
                 b[t * 16:t * 16 + 16] = img[k * 16:k * 16 + 16]
@@ -232,11 +234,16 @@ def pitcher_lineup(orig):
 # Inning ($04:B7E8): 8x16 digits, then 回 ($24/$25) + 表 ($26/$27) or 裏 ($28/$29) -> TOP over 回+表; the 裏 branch
 # gets blank pair $CC/$CD in place of 回: BOT.
 GAME_FONT = 0x0D99EE
+DESCRIPTORS[GAME_FONT] = [0x1BBC0]   # second loader ($03:BBC0): sub/relief menu reloads the font
 ERA_STUB = 0x0276F1   # $04:F6F1, start of a 2319-byte $FF run
 GAME_CODE = [
     (0x023852, "24", "cc", "裏 branch: 回 -> tiles $CC/$CD (left half of BOT)"),
     (0x020AFE, "a91d20990000", "20f1f6eaeaea", "防 -> JSR $F6F1 (the stub) + 3 NOP"),
     (ERA_STUB, "ff" * 13, "a91d20990000a9ce20990200" + "60", "stub: $1D at +0, $CE at +2, RTS"),
+    # relief list (fielding side, HAND_SHEET font) 防 at +$40,X with a blank at +$42 -> ERA over $1D + $1E (blank
+    # there; that sheet's $CE is FIELD CHANGE)
+    (0x0227CC, "a91d209d4000", "20f0ffeaeaea", "relief 防 -> JSR $FFF0 + 3 NOP"),
+    (0x027FF0, "ff" * 13, "a91d209d4000a91e209d4200" + "60", "stub: $1D at +$40, $1E at +$42, RTS"),
 ] + [(off, f"99{o:02x}00", f"99{o + 2:02x}00", "ERA digit one cell right")
      for off, o in ((0x020B16, 8), (0x020B1B, 6), (0x020B21, 4), (0x020B26, 2), (0x020B47, 2), (0x020B4D, 4),
                     (0x020B55, 6), (0x020B5D, 8), (0x020B65, 2), (0x020B6D, 4), (0x020B73, 6), (0x020B7B, 8))]
