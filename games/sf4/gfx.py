@@ -39,6 +39,8 @@ HEADERS = [
     # mode select: tiles $92:CE8D (resumable LZ, lzcat.sites4b), defs $B1:D10F, index $B4:B792 (a 2nd list at +$80
     # repeats the header metatiles), header tiles $01-$26 rows 1-2 cols 6-25
     (0x094E8D, 0x18D10F, (0x1A3792,), 1, 6, 24, span(0x01, 0x26), 5, 6, (4, 27), "MODE SELECT"),
+    # team select: tiles $98:AFDF, defs $B1:98B2, index $8E:FE75 (identity; $8E:FF75 repeats it), header rows 3-4
+    (0x0C2FDF, 0x1898B2, (0x077E75,), 3, 6, 23, span(0x0F, 0x20) + span(0x29, 0x3B), 1, 10, (6, 25), "TEAM SELECT"),
 ]
 
 
