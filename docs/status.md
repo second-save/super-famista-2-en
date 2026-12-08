@@ -111,9 +111,14 @@ Not seen: IS CRUSHED (loss + big margin needs two forces; same selection code as
   with SF1), substitution menus/headers (tools/bench.py, shared), relief-list ERA stub at $01:FDC4.
   SF2 has no CHANGE banner. Fast game end: `--script tools/lua/dpforce.lua --var AT=0x01BE3E --var ABS=1
   --var OFF=0x2896 --var VAL=12 --mash 30 --mash-key a` (inning forced to 12); states in work/sf2/end/s*.mss.
-- NOW: post-game newspaper (BG1 page + BG3 text in GAME_FONT + sprite headline; d-pad scrolls a 512x512 page).
-  Text = (code, mark) byte pairs (mark $C7 ゛ $C8 ゜ above). Captions $04:EA08 + type*128 (+64 variant), 4 pieces
-  8/8/7/9 chars (= two 16-cell lines split across map pages), read by $01:FB96. Manager names $04:ED08 + id*8
-  (4 cells) by $01:FB67. Quote table near 0x27CF8. Decoder: scratchpad dec.py (rebuild from text.py tables).
+- DONE 2026-12-09 post-game newspaper (games/sf2/paper.py, docs/re/sf2.md "Post-game newspaper"): page labels,
+  masthead, ad, fortune box, comic title + 6 comic strips, 12 captions, 24 manager quotes (routine rewritten:
+  4 x 8 cells), 18 manager names (12 cells), NONE, stadium names, MIN/FANS, 6 sprite headlines, 4 shouts,
+  NAMSPO. Data in bank $3F (build asserts LZ relocation stays below). Checked in the emulator on one result
+  (SO CLOSE!/shout 3/comic 1); the other variants only in previews (scratchpad sprprev.py, comprev.py).
+  Page shots: `work/sf2/eend` route (scratchpad papershot.sh: toend.route + dpforce) then scroll 200 frames.
+- NEXT: title logo "Super Famista 2", hero-mode graphics (see the list above), all-star, draft, password,
+  standings/results screens, team select bottom icons; then QA and release (sf2-v1.0, publish only on the
+  user's go).
 - Play sessions: work/sf2/m (menu/options), work/sf2/h (hero mode to question 4), work/sf2/en1 (pitcher select),
   work/sf2/sg (stadium -> pitcher select).

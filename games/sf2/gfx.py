@@ -455,6 +455,8 @@ def game_font(b):
     text_tiles([0xCB, ERA_R], "ERA", 1)      # 防
     for t, ch in ((0x5D, "L"), (0x5E, "R"), (0x5F, "S")):   # 左 右 両: throws/bats
         b[t * 16:t * 16 + 16] = b[ord(ch) * 16:ord(ch) * 16 + 16]
+    import paper
+    paper.stadium_tiles(b)
 
 
 # Pitcher list hand marks: 2bpp sheet LZ $1C:8000 (BG3, tile n at n*16): 左 = $B2/$B3, 右 = $B4/$B5 (top/bottom).
@@ -543,7 +545,8 @@ def game_panels(orig):
 def edits(orig):
     """-> ({LZ source: block edit}, {file offset: raw bytes})"""
     lz, raw = {}, {}
-    for screen in (menu, options, team_select, stadium, pitcher_select, game_panels):
+    import paper
+    for screen in (menu, options, team_select, stadium, pitcher_select, game_panels, paper.edits):
         out = screen(orig)
         lz_edits, raw_edits = out if isinstance(out, tuple) else (out, {})
         for src, fn in lz_edits.items():

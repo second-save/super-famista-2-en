@@ -110,7 +110,10 @@ def build(identity=False):
         cursor = team_blocks(rom, ORIG.read_bytes(), en, cursor)  # orig above already has the tagged records
         lz_edits, raw_edits = gfx.edits(orig)
         for src, fn in lz_edits.items():
-            cursor = relocate(rom, orig, src, edit_block(orig, src, fn), cursor)
+            fn, ptrs = fn if isinstance(fn, tuple) else (fn, ())   # (edit, table pointers to repoint)
+            cursor = relocate(rom, orig, src, edit_block(orig, src, fn), cursor, ptrs)
+        import paper
+        assert cursor <= paper.DATA, f"relocated LZ blocks ({cursor:#x}) reach the paper data bank"
         for off, data in raw_edits.items():
             rom[off:off + len(data)] = data
         code = assemble()

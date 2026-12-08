@@ -33,6 +33,21 @@ LoROM, 1 MB, no header. Not a byte copy of SF1's code: same ideas, different add
   球場を選んで下さい (stadium names e.g. 神宮の森), 先発投手を選んで下さい, in-game panel, ストライク / アウト /
   チェンジ sprites.
 
+## Post-game newspaper
+- 512x320 page, d-pad scrolls. BG1 = page (tiles LZ `$19:9FCE` at VRAM tile $2C, metatile defs LZ `$1E:E515`,
+  4 index lists `$1F:A85A`+$80*n, TL TR BL BR) with the comic strip at rows 14-37 cols 2-8 from one of 6 LZ blocks
+  (`$04:880E`, 4 bytes per result type, row-major 7 tiles wide). BG2 = photo. BG3 = text: tiles $00-$5F from the
+  paper font LZ `$0E:F0DD` (ASCII punctuation/digits/A-Z at their codes, big score digits $00-$1F, なし $5B/$5C),
+  $61+ from GAME_FONT (stadium names = 6x2 tiles at $D8 + 12*stadium, written by `$01:FC38`).
+- Result type `$5C` (0-5) picks caption, quote set row, comic and headline; `$010E` bit 6 / bit 7 pick the caption
+  / quote variant. Captions `$04:EA08` + type*128 + variant*64 (2 lines of 16 (code, mark) pairs, `$01:FB96`).
+  Quotes `$01:FAF5`: pointer per team at `$04:FBCC` ($FBF0, or $FD10 for team 6 = Giants), + type*48 + variant*24,
+  2 x 6 pairs; rewritten (games/sf2/paper.py) to 4 x 8 plain codes from `$3F:8000`. Manager names `$01:FB67`:
+  `$04:ED08` + id*8 (4 pairs), rewritten to 12 codes from `$3F:8300`. なし: `$01:F58B` (JMP to a stub at `$01:FDE0`).
+- Sprites: headline = one of 6 LZ blocks (`$04:885C`) at OBJ $100, 64 16x16 sprites (layout in paper.py); shouts =
+  LZ `$19:9000`, 4 x 64 tiles, the chosen one at OBJ $80 (16 sprites); ナムスポ = LZ `$0F:DC3C` at OBJ $20 (6x2).
+- Probes: tools/lua/romwatch.lua (ROM reads), tools/lua/wramwatch.lua (writes into the `$7E:D000-$EFFF` maps).
+
 ## Font text (BG3 8x16 kana font, hero mode)
 - Font: `$7F:0000-$1FFF` (LZ `$1D:CB79` codes $00-$FE, `$1F:835D` codes $100-$1FE); code = BG3 tile - $200 (top),
   +1 = bottom. Hiragana $02-$7E, katakana +$80, voiced $10C+, digits $1C8-$1DA (`tools/sf2_roster.py` CODES).
