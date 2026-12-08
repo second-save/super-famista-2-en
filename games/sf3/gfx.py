@@ -437,37 +437,54 @@ def edit_font3(orig):
     return {EDIT_FONT: [fn]}
 
 
-def label_only_tiles(orig, defs, idx, cells):
-    """Tiles that only the given (row, col) cells reference among all metatiles of defs (other edit screens use the
-    same defs and tile block)."""
-    ids = [orig[idx + 2 * k] | orig[idx + 2 * k + 1] << 8 for k in range(64)]
+def label_only_tiles(orig, defs, idxs, cells):
+    """Tiles that only the given (screen, row, col) cells reference among all metatiles of defs, screen s = index
+    list idxs[s] (other edit screens use the same defs and tile block)."""
     where = {}
-    for k, m in enumerate(ids):
-        for i in range(16):
-            where.setdefault((m, i), set()).add(((k // 8) * 4 + i // 4, (k % 8) * 4 + i % 4))
+    for s, idx in enumerate(idxs):
+        for k in range(64):
+            m = orig[idx + 2 * k] | orig[idx + 2 * k + 1] << 8
+            for i in range(16):
+                where.setdefault((m, i), set()).add((s, (k // 8) * 4 + i // 4, (k % 8) * 4 + i % 4))
     lab, other = set(), set()
     for m in range(len(defs) // 32):
         for i in range(16):
             t = (defs[m * 32 + 2 * i] | defs[m * 32 + 2 * i + 1] << 8) & 0x3FF
-            (lab if where.get((m, i), set()) & cells else other).add(t)
+            w = where.get((m, i), set())
+            (lab if w and w <= cells else other).add(t)
     return sorted(lab - other)
+
+
+# Edit sub-screen headers on the same tiles/defs (index lists every $80 from $1D:EB02): 選手を決めて下さい (scout list,
+# $1D:EB82, rows 1-2) and 地域を選んで下さい (region, $1D:EE82 = map rows 32+, rows 2-3); text cells over the checker
+# tile $05, the rest of cols 4-27 -> tile 0 (transparent), as the originals.
+EDIT_HEADERS = [(1, 0x0EEB82, 1, 6, 25, "PLAYER SELECT"), (2, 0x0EEE82, 2, 6, 25, "REGION SELECT")]   # (s, idx, ..)
 
 
 def edit_mode(orig):
     tiles_blk = decompress(orig, EDIT_TILES)[0]
     defs = bytearray(decompress(orig, EDIT_DEFS)[0])
-    meta = Meta(orig, (EDIT_IDX,), defs)
+    idxs = (EDIT_IDX,) + tuple(idx for _, idx, *_ in EDIT_HEADERS)
+    meta = Meta(orig, idxs, defs)
     base = bytes(tiles_blk[5 * 32:6 * 32])
-    cells = {(r + h, c0 + c) for r, c0, _ in EDIT_BUTTONS for h in (0, 1) for c in range(10)}
-    pool = {"blank": 5, "free": label_only_tiles(orig, defs, EDIT_IDX, cells), "seen": {}}
+    cells = {(0, r + h, c0 + c) for r, c0, _ in EDIT_BUTTONS for h in (0, 1) for c in range(10)}
+    cells |= {(s, r + h, c) for s, _, r, *_ in EDIT_HEADERS for h in (0, 1) for c in range(4, 28)}
+    pool = {"blank": 5, "free": label_only_tiles(orig, defs, idxs, cells), "seen": {}}
     new, raw = [], {}
-    for r, c0, text in EDIT_BUTTONS:   # one letter per cell: equal letters share tiles (59 free tiles only)
+    for r, c0, text in EDIT_BUTTONS:   # one letter per cell: equal letters share tiles (few free tiles)
         imgs = [None] * 20
         first = (10 - len(text)) // 2
         for k, ch in enumerate(text):
             top, bottom = cells_text(base, ch, 1, 2, 3)
             imgs[first + k], imgs[10 + first + k] = top, bottom
         relabel(meta, new, 0, {(r + k // 10, c0 + k % 10): img for k, img in enumerate(imgs)}, pool, raw)
+    pool["blank"] = 0   # headers: text over the transparent tile 0 (a checker band behind looked patchy)
+    for s, _, r, c0, c1, text in EDIT_HEADERS:
+        n = c1 - c0 + 1
+        imgs = cells_text(bytes(32), text, n, 2, 3)
+        cell_map = {(r + h, c): None for h in (0, 1) for c in range(4, 28)}
+        cell_map.update({(r + k // n, c0 + k % n): img for k, img in enumerate(imgs)})
+        relabel(meta, new, s, cell_map, pool, raw)
 
     def tiles(b):
         for t, img in new:
