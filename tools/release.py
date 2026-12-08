@@ -19,7 +19,9 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 from skill import SKILL  # noqa: E402
 
-GAMES = {"sf1": ("Super Famista (Japan).sfc", "Super_Famista", "tools/build_sf1.py")}
+GAMES = {"sf1": ("Super Famista (Japan).sfc", "Super_Famista", "tools/build_sf1.py"),
+         "sf2": ("Super Famista 2 (Japan).sfc", "Super_Famista_2", "tools/build_sf2.py")}
+QA = {"sf2": "work/qa/sf2"}   # visual-QA gate (tools/debug/tour_sf2.py); sf1 shipped before the gate
 
 
 def run(*cmd, **kw):
@@ -47,6 +49,8 @@ def main():
     py = sys.executable
     run(py, "-X", "utf8", build)
     run(py, "-X", "utf8", "tools/check.py")
+    if game in QA:
+        run(py, Path(SKILL) / "scripts/qa_gate.py", "check", f"{QA[game]}/manifest.tsv", f"{QA[game]}/verdicts")
     built = ROOT / "build" / f"{game}_en.sfc"
     rel = ROOT / "build" / f"{game}_en_release.sfc"
     shutil.copyfile(built, rel)

@@ -14,8 +14,8 @@ R="6 right;40 -"
 LG="$M;$A;$A;$A;$A"                      # league: mode 1P vs COM, team, COM team -> stadium select
 HN="$M;$R;$A;6 a;200 -;6 a;200 -;6 a;200 -;6 a;200 -;6 a;30 -;6 a;30 -"   # hero mode: name entry, 2 letters
 DL="$M;$D;$R;$A;$A;$A;$A;$A"             # draft: round 1 candidate list
-SCENES="title menu modes vs2p options password teamselect stadium pitcher lineup playball scoreboard rokkosan
-        america herotype heroname heroprofile heroquiz allstar allstarvote draft draftlist draftpicks lottery signed news"
+SCENES="title menu modes vs2p options password teamselect stadium pitcher lineup playball substitution scoreboard
+        rokkosan america herotype heroname heroprofile heroquiz herostats allstar allstarvote draft draftlist draftpicks lottery signed news"
 case $scene in
   all)
     for s in $SCENES; do "$0" "$s" "${out:-work/scenes2}/$s" "$rom"; done
@@ -32,12 +32,14 @@ case $scene in
   lineup)       r="$LG;$A;$A" ;;
   playball)     r="$LG;$A;$A;6 a;120 -" ;;
   scoreboard)   r="$LG;$A;$A;6 a;120 -;500 -" ;;
+  substitution) r="$LG;$A;$A;6 a;120 -;1200 -;6 start;200 -" ;;
   rokkosan)     r="$LG;$R;$A;$A;6 a;120 -;500 -" ;;
   america)      r="$LG;$D;$A;$A;6 a;120 -;500 -" ;;
   herotype)     r="$M;$R;$A;$A;$A;$A" ;;
   heroname)     r="$HN" ;;
   heroprofile)  r="$HN;6 start;120 -" ;;
   heroquiz)     r="$HN;6 start;120 -;6 a;120 -;6 a;60 -;6 a;60 -;6 a;150 -" ;;
+  herostats)    r="$HN;6 start;120 -;6 a;120 -;6 a;60 -;6 a;60 -;6 a;150 -;$A;$A;$A;$A;$A;$A" ;;
   allstar)      r="$M;$D;$A;$A" ;;
   allstarvote)  r="$M;$D;$A;$A;$A" ;;
   draft)        r="$M;$D;$R;$A;$A;$A;$A" ;;

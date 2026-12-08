@@ -136,7 +136,14 @@ Not seen: IS CRUSHED (loss + big margin needs two forces; same selection code as
 - DONE 2026-12-09 scoreboard inning numbers 1-10: mode-7 chr per stadium (record $00:E572 -> +$4C pointer),
   stadium 0 tiles in place, Rokkosan remapped (mode-7 metatile expander $04:97B7, raw defs), America already
   had digits. Tests must start before stadium select (the record is copied to $7E:2D00 there).
-- NEXT: password screen, standings/results screens, team select bottom icons, menu/mode picture banners
-  (DRAFT panel kanji, 1P vs 2P 楽勝/不敗); then QA and release (sf2-v1.0, publish only on the user's go).
+- DONE 2026-12-09 1P vs 2P cheer signs 楽勝/不敗 -> GO / #1 (gfx.SIGNS, MENU_TILES; the right sign's frame is on
+  its left). Checked and left: DRAFT menu picture's slanted 祝入団 banner (half-hidden art). No work needed:
+  password screen (digits; its menu was already EN), team select bottom row (logos), standings (SF2 has none:
+  hero mode is one game -> newspaper -> title).
+- QA tooling: `tools/debug/sf2_scene.sh SCENE|all OUT [ROM]` (cold boot to 30 scenes, savestate in each),
+  `tools/debug/sheet_sf2.py DIR` (contact sheet), `tools/debug/tour_sf2.py` (EN|JP sheets -> work/qa/sf2/tour),
+  gate manifest work/qa/sf2/manifest.tsv, reviewer brief docs/visual-qa-brief-sf2.md. release.py runs the gate.
+- NEXT: visual-QA verdicts -> fixes -> `tools/release.py sf2 1.0`, fill README patched hashes, README.md row.
+  Publish (tag sf2-v1.0) only on the user's go.
 - Play sessions: work/sf2/m (menu/options), work/sf2/h (hero mode to question 4), work/sf2/en1 (pitcher select),
   work/sf2/sg (stadium -> pitcher select).
