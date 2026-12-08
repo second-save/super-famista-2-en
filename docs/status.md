@@ -100,4 +100,10 @@ Not seen: IS CRUSHED (loss + big margin needs two forces; same selection code as
   ドラフト パスワード), OPTIONS labels/values (block 0x0DF17D), team/stadium/pitcher select headers, 先/後,
   stadium names, hero type cards (めざせ!エース!/4番!!), basic-data kanji (誕生日 利き腕 打席 好きな色),
   in-game 本/打点/防, banners (ストライク アウト チェンジ ...), then all-star, draft, password, results.
-- Play sessions: work/sf2/m (menu/options), work/sf2/h (hero mode to question 4), work/sf2/en1 (pitcher select).
+- DONE graphics (games/sf2/gfx.py, `edits()` -> build): menu/mode headers + 5 panel labels, OPTIONS labels and
+  sprite values, team select (header, AWAY/HOME, 18 captions), stadium select (8bpp header, 3 name panels),
+  pitcher select header, mode plates LEAGUE / HERO MODE / DRAFT (sprite block 0x071A41; OPTIONS already EN).
+  Screenshot helpers in the session scratchpad (menushot/optshot/teamshot/stadshot.sh): rebuild them from
+  `tools/play.py` routes if lost (title: start, start*10, up, a = league team select).
+- Play sessions: work/sf2/m (menu/options), work/sf2/h (hero mode to question 4), work/sf2/en1 (pitcher select),
+  work/sf2/sg (stadium -> pitcher select).
