@@ -9,6 +9,9 @@ IMG_BANK   = $20
 
 .segment "CODE"
         jml     name_hook       ; $23:8000: from $02:ED86 (JML, not JSL)
+        jml     prof1           ; $23:8004: JSL from $02:DC57 (profile screen)
+        jml     prof2           ; $23:8008: JSL from $02:DCE0 (second profile view)
+        jml     prof_cursor     ; $23:800C: JSL from $03:ED2D (profile cursor position)
 
 ; In: A 8-bit, X/Y 16-bit, Y = record base - $100 (the record is at $0100,y; DB = $7E). Out: JML to the original font / kanji path, or to $02:EE01
 ; (the loop tail) after copying the image to the record's bitmap at +$60.
@@ -64,3 +67,100 @@ name_hook:
         sep     #$20
         plb
         jml     $02EE01
+
+; Hero profile values: throws ($38,y), bats ($3A,y), colour ($3C,y) as English words (games/sf2/text.py
+; PROF_DATA) instead of the 16x16 glyphs. M/X 16-bit, DB = $7E, Y = hero data; X (prof1) = map base. Back with M
+; 16-bit, X/Y kept; the hooks then branch to the original SEP #$20 / next code.
+PROF_DATA  = $23F000
+.a16
+.i16
+prof1:  phy                     ; 3,s = hero data
+        phx                     ; 1,s = map base
+        txa
+        clc
+        adc     #$0146
+        tax
+        lda     $0038,y
+        jsr     prof_put
+        lda     1,s
+        clc
+        adc     #$0206
+        tax
+        lda     3,s
+        tay
+        lda     $003A,y
+        jsr     prof_put
+        lda     1,s
+        clc
+        adc     #$02C6
+        tax
+        lda     3,s
+        tay
+        lda     $003C,y
+        clc
+        adc     #3
+        jsr     prof_put
+        plx
+        ply
+        rtl
+
+prof2:  phy
+        phx
+        ldx     #$D358
+        lda     $0038,y
+        jsr     prof_put
+        lda     3,s
+        tay
+        ldx     #$D3D8
+        lda     $003A,y
+        jsr     prof_put
+        lda     3,s
+        tay
+        ldx     #$D458
+        lda     $003C,y
+        clc
+        adc     #3
+        jsr     prof_put
+        plx
+        ply
+        rtl
+
+; Profile cursor: the original brackets ($00:C7A6) frame one 16x16 glyph; on the value rows (table index >= 4, X =
+; index*4) use $00:FD00, the same corners 16 px further out on each side, around the 6-cell word field.
+prof_cursor:
+        lda     f:$03ED3E,x     ; replaced: LDA $03ED3E,x / STA $0006,y
+        sta     $0006,y
+        lda     #$C7A6
+        cpx     #$0010
+        bcc     :+
+        lda     #$FD00
+:       sta     $0004,y
+        rtl
+
+; A = glyph g, X = map address of the glyph's top-left cell: 6 cells from X-4, top and bottom rows.
+prof_put:
+        pha
+        txa
+        sec
+        sbc     #4
+        tay
+        pla
+        asl
+        asl
+        asl
+        asl
+        asl
+        ora     #4
+        tax
+@loop:  lda     f:PROF_DATA,x
+        sta     $0000,y
+        lda     f:PROF_DATA+16,x
+        sta     $0040,y
+        inx
+        inx
+        iny
+        iny
+        txa
+        and     #$000F
+        bne     @loop
+        rts

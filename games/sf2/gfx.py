@@ -6,6 +6,7 @@ lists in raw ROM, 4x4 defs) get map edits through Meta, on the defs block.
 Tile rectangles come from VRAM dumps: tools/mapgrid.py (map as tile numbers), `tools/gfxtext.py preview` (colours).
 """
 from famlz import decompress
+import gfxtext
 from gfxtext import draw, erase, text_mask
 
 
@@ -18,7 +19,7 @@ class Meta:
 
     def __init__(self, rom, idx, defs):
         self.rom, self.idx, self.defs = rom, idx, defs
-        self.uses = {}
+        self.uses, self.patch = {}, {}   # patch: index word offset -> private metatile (see own)
         for o in idx:
             for k in range(64):
                 mt = rom[o + 2 * k] | rom[o + 2 * k + 1] << 8
@@ -26,9 +27,20 @@ class Meta:
 
     def _at(self, s, r, c, editing=False):
         o = self.idx[s] + 2 * ((r // 4) * 8 + c // 4)
-        mt = self.rom[o] | self.rom[o + 1] << 8
+        mt = self.patch.get(o, self.rom[o] | self.rom[o + 1] << 8)
         assert not editing or self.uses[mt] == 1, f"metatile {mt:#x} (screen {s} row {r} col {c}) is shared"
         return mt * 32 + ((r % 4) * 4 + c % 4) * 2
+
+    def own(self, s, r, c):
+        """Give the cell's index entry a private copy of its metatile, appended to defs (the defs block may serve
+        other screens too). Returns the raw index edit (offset, bytes)."""
+        o = self.idx[s] + 2 * ((r // 4) * 8 + c // 4)
+        if o not in self.patch:
+            mt = self.rom[o] | self.rom[o + 1] << 8
+            self.patch[o] = len(self.defs) // 32
+            self.uses[self.patch[o]] = 1
+            self.defs += self.defs[mt * 32:mt * 32 + 32]
+        return o, self.patch[o].to_bytes(2, "little")
 
     def get(self, s, r, c):
         o = self._at(s, r, c)
@@ -547,6 +559,71 @@ def game_panels(orig):
 CALLS = 0x0760E1   # プレイボール / チェンジ / ゲームセット strips (tools/calls.py, same format as SF1)
 
 
+# ---- hero type cards: captions めざせ!エース! / めざせ!4番!! under the two cards (BG1, map rows 22-23, cols 6-13 and
+# 18-25; metatile defs LZ TYPE_DEFS, index TYPE_IDX). Glyph tiles = LZ TYPE_TILES tiles 2-18 (17); the English is
+# one 8 px row per caption (name font, colour 7, shadow 8), 8 tiles each, the row below blank (tile 0).
+TYPE_TILES, TYPE_DEFS, TYPE_IDX = 0x0FB9DB, 0x0BFF91, 0x0AFF7B
+TYPE_CAPS = [(6, "BE THE ACE!"), (18, "BAT CLEANUP!")]
+
+
+def type_cards(orig):
+    from namefont import GLYPHS
+    meta = Meta(orig, (TYPE_IDX,), bytearray(decompress(orig, TYPE_DEFS)[0]))
+    imgs, raw = [], {}
+    for k, (c0, text) in enumerate(TYPE_CAPS):
+        ink, x = set(), 0
+        for ch in text:
+            g = GLYPHS[ch]
+            ink |= {(x + dx, 1 + y) for y, row in enumerate(g[:6]) for dx, p in enumerate(row) if p == "#"}
+            x += len(g[0]) + 1
+        assert x - 1 <= 63, text
+        x0 = (64 - (x - 1)) // 2
+        img = {(px + x0 + 1, py + 1): 8 for px, py in ink}
+        img.update({(px + x0, py): 7 for px, py in ink})
+        imgs.append(img)
+        for c in range(8):
+            for r in (22, 23):
+                o, w = meta.own(0, r, c0 + c)
+                raw[o] = w
+            meta.set(0, 22, c0 + c, 2 + 8 * k + c)
+            meta.set(0, 23, c0 + c, 0)
+
+    def tiles(b):
+        for k, img in enumerate(imgs):
+            for c in range(8):
+                t = 2 + 8 * k + c
+                for y in range(8):
+                    for x in range(8):
+                        gfxtext._put(b, t * 32, x, y, img.get((c * 8 + x, y), 0))
+
+    def defs(b):
+        b[:] = meta.defs
+    return {TYPE_TILES: tiles, TYPE_DEFS: defs}, raw
+
+
+# ---- hero profile labels: BG1 tiles of the name-entry block (namegrid.TILES, tile n at n*32; build_sf2 chains this
+# after namegrid's edit). White 7, shadow 8 on 4. The values are font text (text.PROF_VALUES).
+def _row(t, n):
+    return list(range(t, t + n))
+
+
+PROFILE_LABELS = [
+    ([_row(0xF4, 2), _row(0xFF, 2)], "/"),          # 月 (MM/DD)
+    ([_row(0xF6, 2), _row(0x101, 2)], ""),          # 日
+    ([_row(0xF9, 6), _row(0x103, 6)], "Born"),      # 誕生日
+    ([_row(0x109, 6), _row(0x10F, 6)], "Throws"),   # 利き腕
+    ([_row(0x115, 6), _row(0x11B, 6)], "Bats"),     # 打席
+    ([_row(0x121, 6), _row(0x127, 6)], "Color"),    # 好きな色
+]
+
+
+def profile_labels(b):
+    for rows, text in PROFILE_LABELS:
+        erase(b, 0, rows, glyph=(7, 8), bg=4)
+        if text:
+            draw(b, 0, rows, text, fill=7, outline=8, shadow=True, bold=False)
+
+
 # ---- title logo: BG1 4bpp tiles LZ LOGO_TILES (256), metatile defs LZ LOGO_DEFS (31: 0 blank, 1-30), one index
 # list LOGO_INDEX (positions 2-31 -> 1-30; rows 0-15 of the map, +$2000 at expansion). games/sf2/logo.bin from
 # tools/make_logo_sf2.py; position k -> metatile k+1 (defs extended to 33). The ball keeps its tiles; (R) is drawn in logo.bin.
@@ -558,7 +635,6 @@ BALL_C, BALL_R2 = (109, 22), 12 ** 2   # ball centre (logo px) and radius^2: pix
 def title_logo(orig):
     import struct
     from pathlib import Path
-    import gfxtext
     import logo
     px, pal, _ = logo.load(Path(__file__).parent / "logo.bin")
     defs = struct.unpack("<496H", decompress(orig, LOGO_DEFS)[0])
@@ -599,7 +675,7 @@ def edits(orig):
     """-> ({LZ source: block edit}, {file offset: raw bytes})"""
     lz, raw = {}, {}
     import paper
-    for screen in (title_logo, menu, options, team_select, stadium, pitcher_select, game_panels, paper.edits):
+    for screen in (title_logo, type_cards, menu, options, team_select, stadium, pitcher_select, game_panels, paper.edits):
         out = screen(orig)
         lz_edits, raw_edits = out if isinstance(out, tuple) else (out, {})
         for src, fn in lz_edits.items():

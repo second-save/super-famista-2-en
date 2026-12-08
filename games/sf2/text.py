@@ -142,4 +142,26 @@ def edits(rom):
         body = b"".join(asc(l, Q_CELLS) for l in lines + [""] * (Q_LINES - len(lines)))
         body += b"".join(asc(a, A_CELLS) for a in answers)
         out.append((QUESTIONS + 160 * int(k), body))
+    out.append((PROF_DATA, prof_values()))
     return out
+
+
+# Hero profile values (throws, bats, favourite colour): 16x16 glyphs 左 右 両 白 赤 黄 緑 青 紫 黒 金 (BG3 tiles
+# $C0 + 4g) -> words in this font, drawn by prof_put (asm/names.s, hooks $02:DC57 / $02:DCE0). Per glyph g, 32
+# bytes at PROF_DATA + 32g: map words of the top row for cells c-4..c+3 (c = the glyph's left cell; only c-2..c+3
+# are written, clearing the field), then the bottom row.
+PROF_DATA = 0x11F000   # $23:F000
+PROF_VALUES = ["Left", "Right", "Both", "White", "Red", "Yellow", "Green", "Blue", "Purple", "Black", "Gold"]
+
+
+def prof_values():
+    out = bytearray()
+    for word in PROF_VALUES:
+        assert len(word) <= 6, word
+        cells = [None] * 8
+        x0 = 2 + (6 - len(word)) // 2
+        for i, ch in enumerate(word):
+            cells[x0 + i] = 0x2200 + code(ch)
+        for bottom in (0, 1):
+            out += b"".join((0 if c is None else c + bottom).to_bytes(2, "little") for c in cells)
+    return bytes(out)

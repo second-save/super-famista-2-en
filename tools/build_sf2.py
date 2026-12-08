@@ -27,6 +27,11 @@ IMG, PER_BANK, CODE, FREE = 0x100000, 200, 0x118000, 0x120000  # FREE: relocated
 # (file offset, original bytes, new bytes, why)
 HOOKS = [
     (0x016D86, "b903013042", "5c008023ea", "$02:ED86 name bitmap fill: LDA $0103,y / BMI -> JML name_hook"),
+    (0x015C57, "b938000a0a18", "220480238042", "$02:DC57 profile values -> JSL prof1; BRA $DC9F"),
+    (0x015CE0, "b938000a0a18", "220880238042", "$02:DCE0 profile values (2nd view) -> JSL prof2; BRA $DD28"),
+    (0x01ED2D, "bf3eed03990600", "220c8023eaeaea", "$03:ED2D profile cursor position -> JSL prof_cursor"),
+    (0x007D00, "ff" * 36, "0400" + "fffff0ff22000000" "ffff1f0022400000" "0200f0ff22800000" "02001f0022c00000",
+     "$00:FD00 (free): wide profile cursor, $00:C7A6 with x -16 / +31"),
 ]
 
 
@@ -102,7 +107,9 @@ def build(identity=False):
         for off, new in text.edits(orig):
             rom[off:off + len(new)] = new
         tiles, defs, tables = namegrid.plan(orig)
-        cursor = relocate(rom, orig, namegrid.TILES, edit_block(orig, namegrid.TILES, namegrid.tile_edit(tiles)), cursor)
+        grid = namegrid.tile_edit(tiles)
+        cursor = relocate(rom, orig, namegrid.TILES,
+                          edit_block(orig, namegrid.TILES, lambda b: (grid(b), gfx.profile_labels(b))), cursor)
         for off, entry in defs.items():
             rom[off:off + 2] = entry.to_bytes(2, "little")
         for off, data in tables.items():
