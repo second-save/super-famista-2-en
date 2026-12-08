@@ -373,20 +373,25 @@ def stadium_names(block):
     return fn
 
 
-# ---- starting pitcher select: BG1 tiles LZ $1A:B200, map = metatiles idx $1F:E938, defs LZ $1F:8FA6.
-# Header 先発投手を選んで下さい。 = rows 4-5, cols 5-27 (tiles $01-$2C; glyph 1, shadow 15 on 0).
+# ---- starting pitcher select + batting order: BG1 tiles LZ $1A:B200, 32x64 map = metatiles idx $1F:E938 (screen 0:
+# pitcher select) / $1F:E9B8 (screen 1: batting order; vscroll picks the half), defs LZ $1F:8FA6.
+# Headers rows 4-5: 先発投手を選んで下さい。 cols 5-27 = tiles $01-$2C; 打順を決めて下さい。 cols 7-26 = $66-$7A plus
+# the shared を…下さい。 tiles. Glyph 1, shadow 15 on 0. Both headers' tiles form one pool, 32 per header.
 PITCH_TILES, PITCH_DEFS, PITCH_IDX = 0x0D3200, 0x0F8FA6, (0x0FE938, 0x0FE9B8)
+PITCH_HEADS = [(0, (5, 27), "PITCHER SELECT"), (1, (7, 26), "BATTING ORDER")]
 
 
 def pitcher_select(orig):
     meta = Meta(orig, PITCH_IDX, bytearray(decompress(orig, PITCH_DEFS)[0]))
-    pool = span(0x01, 0x2C)
-    rect = retitle(meta, 0, 4, (5, 27), (8, 23), pool)
+    pool = span(0x01, 0x2C) + span(0x66, 0x7A)
+    rects = [(retitle(meta, s, 4, clear, (8, 23), pool[32 * k:32 * k + 32]), text)
+             for k, (s, clear, text) in enumerate(PITCH_HEADS)]
 
     def tiles(b):
         for t in pool:
             erase(b, 0, [[t]], glyph=(1, 15), bg=0)
-        draw(b, 0, rect, "PITCHER SELECT", fill=1, outline=15, shadow=True)
+        for rect, text in rects:
+            draw(b, 0, rect, text, fill=1, outline=15, shadow=True)
 
     def defs(b):
         b[:] = meta.defs
