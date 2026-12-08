@@ -371,10 +371,117 @@ def banners(orig):
     return {BANNER_BLOCK: [fn]}, raw
 
 
+def cells_text(base, text, ncols, fill, outline, bold=False):
+    """Draw text centred over a 2-row strip of ncols copies of the 4bpp tile `base` (32 bytes); returns the 2*ncols
+    cell images (row-major), None for cells left as base."""
+    tmp = bytearray(base * (2 * ncols))
+    rect = [list(range(ncols)), list(range(ncols, 2 * ncols))]
+    draw(tmp, 0, rect, text, fill=fill, outline=outline, shadow=True, bold=bold)
+    return [None if tmp[k * 32:k * 32 + 32] == base else bytes(tmp[k * 32:k * 32 + 32]) for k in range(2 * ncols)]
+
+
+def relabel(meta, tiles, s, cells, pool, raw):
+    """cells = {(row, col): image or None}: None -> the blank tile `pool.blank`; images get pool tiles (deduplicated).
+    Each cell's metatile gets a private copy first (meta.own; index edits into raw)."""
+    for (r, c), img in cells.items():
+        o, b = meta.own(s, r, c)
+        raw[o] = b
+        if img is None:
+            meta.set(s, r, c, pool["blank"])
+            continue
+        if img not in pool["seen"]:
+            pool["seen"][img] = pool["free"].pop(0)
+            tiles.append((pool["seen"][img], img))
+        meta.set(s, r, c, pool["seen"][img])
+
+
+# ---- edit mode menu: BG1 4bpp tiles LZ $92:E939 (tile n at n*32), defs LZ $9B:DCE0 (shared by the edit screens),
+# index $1D:EB02. Six buttons, label area rows r, r+1 x cols 3-12 / 19-28; glyph 2, shadow 3 over the 1/0 checker
+# tile $05. Label tiles $08-$4E (選手 and 変更 are shared between buttons, so cells get private metatiles).
+EDIT_TILES, EDIT_DEFS, EDIT_IDX = 0x096939, 0x0DDCE0, 0x0EEB02
+EDIT_BUTTONS = [(11, 3, "SCOUT"), (11, 19, "GROWTH"),     # 選手発掘 / 成長選手 (players who improved)
+                (16, 3, "ORDER"), (16, 19, "RESET"),      # 打順変更 / チーム初期化
+                (21, 3, "RENAME"), (21, 19, "EXIT")]      # 選手名変更 / 終了
+
+
+# Edit-mode title plates: OBJ sheet LZ $9B:8000 (16 tiles wide, 4bpp; block tile k = OBJ tile $A0 + k), plate p =
+# tile rows 4p..4p+3 (128x32): エディットモード, 打順変更, 名前変更. Text glyph 6, shadow 1 on a 2/0 checker inside
+# x 9-100, y 8-23.
+PLATE_SHEET = 0x0D8000
+PLATES = ["EDIT MODE", "LINEUP", "RENAME"]
+
+
+def edit_plates(orig):
+    def fn(b):
+        for p, text in enumerate(PLATES):
+            rows = [[(4 * p + r) * 16 + c for c in range(16)] for r in range(4)]
+            for px, py, t, x, y in _pixels(rows):
+                if 9 <= px <= 102 and 8 <= py <= 23 and _get(b, t * 32, x, y) in (6, 1):   # ド's dakuten: x 101-102
+                    _put(b, t * 32, x, y, 2 if (px + py) % 2 == 0 else 0)
+            draw(b, 0, rows, text, fill=6, outline=1, shadow=True, bold=False, dx=-9)
+    return {PLATE_SHEET: [fn]}
+
+
+# Edit screens' BG3 font (LZ $9B:9151, 2bpp, 8x16 glyphs over tiles t / t+1): roster prefixes 先 (starter) $A8,
+# 抑 (closer) $AA, 代 (bench) $AC -> S, C, B in the edit-name font's style.
+EDIT_FONT = 0x0D9151
+EDIT_PREFIX = {0xA8: "S", 0xAA: "C", 0xAC: "B"}
+
+
+def edit_font3(orig):
+    import editfont
+
+    def fn(b):
+        for t, ch in EDIT_PREFIX.items():
+            b[t * 16:t * 16 + 32] = editfont.glyph_tiles(ch)
+    return {EDIT_FONT: [fn]}
+
+
+def label_only_tiles(orig, defs, idx, cells):
+    """Tiles that only the given (row, col) cells reference among all metatiles of defs (other edit screens use the
+    same defs and tile block)."""
+    ids = [orig[idx + 2 * k] | orig[idx + 2 * k + 1] << 8 for k in range(64)]
+    where = {}
+    for k, m in enumerate(ids):
+        for i in range(16):
+            where.setdefault((m, i), set()).add(((k // 8) * 4 + i // 4, (k % 8) * 4 + i % 4))
+    lab, other = set(), set()
+    for m in range(len(defs) // 32):
+        for i in range(16):
+            t = (defs[m * 32 + 2 * i] | defs[m * 32 + 2 * i + 1] << 8) & 0x3FF
+            (lab if where.get((m, i), set()) & cells else other).add(t)
+    return sorted(lab - other)
+
+
+def edit_mode(orig):
+    tiles_blk = decompress(orig, EDIT_TILES)[0]
+    defs = bytearray(decompress(orig, EDIT_DEFS)[0])
+    meta = Meta(orig, (EDIT_IDX,), defs)
+    base = bytes(tiles_blk[5 * 32:6 * 32])
+    cells = {(r + h, c0 + c) for r, c0, _ in EDIT_BUTTONS for h in (0, 1) for c in range(10)}
+    pool = {"blank": 5, "free": label_only_tiles(orig, defs, EDIT_IDX, cells), "seen": {}}
+    new, raw = [], {}
+    for r, c0, text in EDIT_BUTTONS:   # one letter per cell: equal letters share tiles (59 free tiles only)
+        imgs = [None] * 20
+        first = (10 - len(text)) // 2
+        for k, ch in enumerate(text):
+            top, bottom = cells_text(base, ch, 1, 2, 3)
+            imgs[first + k], imgs[10 + first + k] = top, bottom
+        relabel(meta, new, 0, {(r + k // 10, c0 + k % 10): img for k, img in enumerate(imgs)}, pool, raw)
+
+    def tiles(b):
+        for t, img in new:
+            b[t * 32:t * 32 + 32] = img
+
+    def defs(b):
+        b[:] = meta.defs
+    return {EDIT_TILES: [tiles], EDIT_DEFS: [defs]}, raw
+
+
 def edits(orig):
     """({src: edit fn} for LZ blocks (several edits of one block run in order), {offset: bytes} raw ROM edits)."""
     fns, raw = {}, {}
-    for part in (headers, team_plates, order_plates, stadium, pitcher_lineup, hud, banners):
+    for part in (headers, team_plates, order_plates, stadium, pitcher_lineup, hud, banners, edit_mode, edit_plates, edit_font3):
         out = part(orig)
         if isinstance(out, tuple):
             out, r = out
