@@ -182,5 +182,8 @@ Not seen: IS CRUSHED (loss + big margin needs two forces; same selection code as
 - OPEN: newspaper comic 野球くん2: 18 random 4-panel comics on BG3 (2bpp tiles LZ per comic, table $03:CC2E; raw
   metatile defs $03:CCE2 / index $03:CD18 tables, 7x24 cells at map 0,0; tiles shared within a comic), ~60 kana
   bits (SFX + lines). Hand work like SF2's COMICS; left Japanese for now.
-- NEXT: title logo (decisions: redraw as Latin "Super Famista 3"), league logo ナムコットリーグ, vs 2P check,
-  fielding-side relief list ERA, remaining banners check; then QA tour + release.
+- DONE title logo SUPER / FAMISTA / 3 + intro silhouette (tools/make_logo_sf3.py -> logo.bin, league_logo.bin;
+  silhouette = tiles $9D:FCCE, defs $8E:FE88, index $1F:C2E0), league logo NAMCOT LEAGUE, relief list ERA (stub
+  $04:FFF0; the pause/relief menu uses HAND_SHEET's font copy, the in-game font has a 2nd loader at $03:BBC0).
+  vs 2P team select checked (team logos kept, as SF2).
+- NEXT: QA tour (scenes + EN|JP sheets, banners included) + release.

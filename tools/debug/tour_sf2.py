@@ -10,12 +10,15 @@ import os
 
 from PIL import Image, ImageDraw
 
-Q = "work/qa/sf2"
-shots = sorted(glob.glob(f"{Q}/runs/*/final.png")) + sorted(glob.glob(f"{Q}/runs/newsscroll/f*.png"))
+import sys
+
+Q = f"work/qa/{sys.argv[1] if len(sys.argv) > 1 else 'sf2'}"   # SF3: tour_sf2.py sf3 (runs/paper/f*.png: EN only)
+shots = sorted(glob.glob(f"{Q}/runs/*/final.png")) + sorted(glob.glob(f"{Q}/runs/*/f*.png"))
 os.makedirs(f"{Q}/tour", exist_ok=True)
 for en in shots:
     rel = os.path.relpath(en, f"{Q}/runs")
-    scene = os.path.dirname(rel) if rel.endswith("final.png") else "news_" + os.path.basename(rel)[:-4]
+    d0 = os.path.dirname(rel)
+    scene = d0 if rel.endswith("final.png") else ("news" if d0 == "newsscroll" else d0) + "_" + os.path.basename(rel)[:-4]
     jp = f"{Q}/runs_jp/{rel}"
     out = Image.new("RGB", (1040, 470), (40, 40, 40))
     d = ImageDraw.Draw(out)

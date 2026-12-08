@@ -15,8 +15,9 @@ R="6 right;20 -"
 VC="$M;6 a;200 -;6 a;200 -;6 a;250 -"          # vs COM: both teams picked (DH / order screen)
 ED="$M;$D;$R;$A;$A"                              # TEAM EDIT mode menu (first edit team)
 SB="$M;$R;$R;$A"                                 # SCORE BOOK page 1
-SCENES="title menu teamselect order stadium pitcher lineup scoreboard game vs2p editteams editselect editmode
-        renamelist renamegrid scoutregion scoutlist book1 book2 book3 book4 book5 book6 options league leaguestand"
+SCENES="title menu teamselect order stadium stadium2 stadium3 pitcher lineup scoreboard game sub subph subpr pause
+        pause1 pause2 pause3 vs2p editteams editselect editmode growth editorder editreset renamelist renamegrid
+        scoutregion scoutlist book1 book2 book3 book4 book5 book6 options league leaguestand"
 case $scene in
   all)
     for s in $SCENES; do "$0" "$s" "${out:-work/sf3/scenes}/$s" "$rom"; done

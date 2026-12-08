@@ -845,15 +845,24 @@ DESCRIPTORS[0x0B907D] = [0x1B028]   # newspaper page tiles / defs (games/sf3/pap
 DESCRIPTORS[0x0EEF82] = [0x1B06C]
 
 
+BLOBS = []   # [(raw bytes, [3-byte pointer offsets])]: new raw data the build puts in free space (comics' defs)
+
+
 def edits(orig):
     """({src: edit fn} for LZ blocks (several edits of one block run in order), {offset: bytes} raw ROM edits)."""
     from paper import paper
+    from comics import comics
     fns, raw = {}, {}
+    BLOBS.clear()
     for part in (headers, team_plates, order_plates, stadium, pitcher_lineup, hud, banners, edit_mode, edit_plates, edit_font3,
-                 profile, score_book, options, league_intro, league_setup, paper, title_logo):
+                 profile, score_book, options, league_intro, league_setup, paper, title_logo, comics):
         out = part(orig)
         if isinstance(out, tuple):
-            out, r = out
+            if len(out) == 3:
+                out, r, b = out
+                BLOBS.extend(b)
+            else:
+                out, r = out
             raw.update(r)
         for src, lst in out.items():
             fns.setdefault(src, []).extend(lst)

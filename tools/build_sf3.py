@@ -105,6 +105,10 @@ def build(identity=False):
         lz, raw = gfx.edits(orig)
         for src, fn in lz.items():
             cursor = relocate(rom, orig, src, fn, cursor, gfx.DESCRIPTORS.get(src, ()))
+        for data, ptrs in gfx.BLOBS:
+            at, cursor = put(rom, cursor, data)
+            for p in ptrs:
+                pointer(rom, p, at)
         for off, data in raw.items():
             assert len(data) == len(orig[off:off + len(data)])   # in place: metatile edits must not grow raw defs
             rom[off:off + len(data)] = data
