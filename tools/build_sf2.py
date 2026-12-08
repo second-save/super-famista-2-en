@@ -39,6 +39,33 @@ def names():
     return rows
 
 
+TEAM_TABLE = 0x0068D5  # $00:E8D5: 4 bytes per team byte (addr, bank, 0): LZ block of its 18 kanji name images
+
+
+def team_blocks(rom, orig, en, cursor):
+    """The kanji image blocks (also DMA'd whole by screens such as the hero's replace list) -> English images."""
+    from famlz import compress, decompress
+    teams = {}
+    for i in range(REC_COUNT):
+        b = orig[REC_BASE + i * REC_SIZE:REC_BASE + (i + 1) * REC_SIZE]
+        if b[2:4] == b"\xff\xff" and b[:4] != b"\xff" * 4:
+            teams.setdefault(b[0x0C], {})[b[0]] = en[i]
+    for t, slots in sorted(teams.items()):
+        e = TEAM_TABLE + 4 * t
+        src = (orig[e + 2] & 0x7F) << 15 | (orig[e] | orig[e + 1] << 8) & 0x7FFF
+        data = bytearray(decompress(orig, src)[0])
+        assert len(data) == 18 * 160 and sorted(slots) == list(range(18)), t
+        for s, name in slots.items():
+            data[s * 160:(s + 1) * 160] = render16(name)
+        packed = compress(bytes(data))
+        if (cursor & 0x7FFF) + len(packed) > 0x8000:
+            cursor = (cursor | 0x7FFF) + 1
+        rom[cursor:cursor + len(packed)] = packed
+        rom[e:e + 3] = (0x8000 | cursor & 0x7FFF).to_bytes(2, "little") + bytes((cursor >> 15,))
+        cursor += len(packed)
+    return cursor
+
+
 def assemble():
     build = ROOT / "build"
     build.mkdir(exist_ok=True)
@@ -76,6 +103,7 @@ def build(identity=False):
         for off, entry in defs.items():
             rom[off:off + 2] = entry.to_bytes(2, "little")
         rom[namegrid.TABLE:namegrid.TABLE + len(table)] = table
+        cursor = team_blocks(rom, ORIG.read_bytes(), en, cursor)  # orig above already has the tagged records
         code = assemble()
         assert len(code) < 0x8000
         rom[CODE:CODE + len(code)] = code
