@@ -1,7 +1,7 @@
 # Status
 
-Working on **Super Famista 3** (started 2026-12-09, user: "now go for sf 3"; SF1 and SF2 v1.0 are out). One game
-at a time, don't stop mid-game. SF3 state is in the "SF3" section at the end; SF2 and SF1 history above it.
+Working on **Super Famista 4** (started 2026-12-09, user: "go for sf4"; SF1-SF3 v1.0 are out). One game at a time,
+don't stop mid-game. SF4 state is in the "SF4" section at the end; earlier games' history above it.
 
 ## Done
 - Repo/tooling (2026-12-08): ROMs pinned, guard hook, `tools/check.py` pre-commit, shared Mesen via `MESEN=` env.
@@ -193,3 +193,13 @@ Not seen: IS CRUSHED (loss + big margin needs two forces; same selection code as
   (base B933D0EE -> 2F32BE32), games/sf3/README.txt.
 - PUBLISHED 2026-12-09: own repo second-save/super-famista-3-en (remote `sf3`, same history; push main to origin,
   sf2 and sf3), release tag sf3-v1.0 with zip + bps. README.md has an SF3 section. NEXT: SF4.
+
+## SF4
+- Recon (2026-12-09): docs/re/sf4.md (LZ `$87:804F`, name images, text engines `$87:BAC0`/`BAEA`/`BA6A`, screens).
+  Play sessions: work/sf4/m (vs COM to the first pitch), t (Tryout: name entry, profile, events), L (league), A
+  (all-star), O (options). Fresh save: `--sav work/sf4/blank.srm` (8 KB of $FF).
+- DONE names: games/sf4/names.tsv (341: 126 by glyph shape from SF2/SF3, 215 read; `check` = unsure),
+  `tools/sf4_names.py draft|sheet`, `python3 -X utf8 tools/build_sf4.py` -> build/sf4_en.sfc (blocks in place, outlined
+  render16). Verified: pitcher select English.
+- NEXT: text engine strings (`$87:BAC0` 393 sites + BAEA + BA6A word strings): per-screen BG3 font sheets, decode by
+  glyph, English font in each sheet, re-encode; then graphics text (menu labels, headers), Tryout mode, league.
