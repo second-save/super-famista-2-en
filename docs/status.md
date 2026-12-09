@@ -320,6 +320,9 @@ Not seen: IS CRUSHED (loss + big margin needs two forces; same selection code as
   IP H HR K R ERA (13 tiles appended to BG2 0x22E70C), position glyphs CF LF 1B ... DH PH PR W L (font 0x26662A).
   Route: work/sf5/np_en/s000600.mss + "400 -" = newspaper, + "6 a;200 -" = box score. Seen in game: SMART MOVES /
   EASY WIN + NICE / BINGO!; the other words only in the offline preview.
-- TODO: at-bat result plates in 0x1336B9
+- DONE 2026-12-09 at-bat result plates (paper.py RESULTS; umpire sheet 0x1336B9 tiles $80-$DF, 12 plates 32x16):
+  OUT K HIT 2B 3B SOLO 2-RUN 3-RUN SLAM WALK HBP ERROR. NOT seen in game (not on screen in 2 min of mashed play,
+  VRAM dumped every 30 frames: work/sf5/pld); offline preview only.
+- TODO:
   tiles $A0+; scoreboard card / banners; league: schedule "4TH MONTH" title wording, other league screens reached
   mid-season (not checked).

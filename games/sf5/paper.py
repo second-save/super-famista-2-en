@@ -15,7 +15,7 @@ from collections import Counter
 
 import gfxtext
 from famlz import decompress
-from gfx import paint, picture as bg_picture, small_mask, tall_mask
+from gfx import UMP_CALLS, paint, picture as bg_picture, small_mask, tall_mask
 
 S16 = lambda v: v - 0x10000 if v & 0x8000 else v
 
@@ -272,8 +272,25 @@ def bg_edits(orig):
     return {BG_TILES: [tiles], BG_DEFS: [words], POS_FONT: [font]}
 
 
+# At-bat result plates in the umpire-call sheet (gfx.UMP_CALLS, BG3 2bpp): plate k = 32x16, top tiles $80 + 16(k // 2)
+# + 8(k % 2) (4 wide), bottom the 4 tiles right of it; inside x 3-28, y 3-12 fill 1, ink 3 (frame 2/3 kept).
+RESULTS = ["OUT", "K", "HIT", "2B", "3B", "SOLO", "2-RUN", "3-RUN", "SLAM", "WALK", "HBP", "ERROR"]
+# アウト 三振 ヒット 2塁打 3塁打 ソロホーマー 2ランホーマー 3ランホーマー 満塁ホーマー 四球 死球 エラー
+
+
+def results(b):
+    for k, text in enumerate(RESULTS):
+        top = 0x80 + 16 * (k // 2) + 8 * (k % 2)
+        rect = [list(range(top, top + 4)), list(range(top + 4, top + 8))]
+        m = small_mask(text)
+        assert len(m[0]) <= 26, text
+        paint(b, rect, m, 3, 1, 1, x0=3 + (26 - len(m[0])) // 2, y0=3 + (10 - len(m)) // 2,
+              keep=lambda x, y: not (3 <= x <= 28 and 3 <= y <= 12), bpp=2)
+
+
 def edits(orig):
     out = bg_edits(orig)
+    out[UMP_CALLS] = [results]
     for kind, table in ((top, TOP), (bottom, BOTTOM), (phrase, PHRASES)):
         for k, parts in table:
             src, tiles, es, base = kind(orig, k)
