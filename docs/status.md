@@ -323,6 +323,8 @@ Not seen: IS CRUSHED (loss + big margin needs two forces; same selection code as
 - DONE 2026-12-09 at-bat result plates (paper.py RESULTS; umpire sheet 0x1336B9 tiles $80-$DF, 12 plates 32x16):
   OUT K HIT 2B 3B SOLO 2-RUN 3-RUN SLAM WALK HBP ERROR. NOT seen in game (not on screen in 2 min of mashed play,
   VRAM dumped every 30 frames: work/sf5/pld); offline preview only.
-- TODO:
-  tiles $A0+; scoreboard card / banners; league: schedule "4TH MONTH" title wording, other league screens reached
+- DONE 2026-12-09 scoreboard banners (paper.py BANNERS; OBJ LZ 0x100000, 4 regions of 0x800 picked by $02C2 at
+  $87:B4BC, staged at 7F:1000, metasprite $80:D5BA): GAME SET (seen in game), EXTRA INNINGS, LAST INNING, LUCKY 7
+  (offline preview). The scoreboard card's stadium name was already English (EGG DOME).
+- TODO: league: schedule "4TH MONTH" title wording, other league screens reached
   mid-season (not checked).

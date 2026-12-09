@@ -28,8 +28,8 @@ def _file(bank, addr):
     return ((bank & 0x7F) << 15) + addr - 0x8000
 
 
-def metasprite(rom, a):
-    o = 0x50000 + a - 0x8000
+def metasprite(rom, a, bank=0x8A):
+    o = _file(bank, a)
     return [(S16(_w(rom, o + 2 + 8 * i)), S16(_w(rom, o + 4 + 8 * i)), _w(rom, o + 6 + 8 * i),
              32 if _w(rom, o + 8 + 8 * i) else 16) for i in range(_w(rom, o))]
 
@@ -69,9 +69,10 @@ def picture(tiles, es, base):
     return where
 
 
-def text_mask(lines, sx, sy, gap=2):
+def text_mask(lines, sx, sy, gap=2, bold=False):
     """Proportional Spleen lines, letters 2 px apart (space 3 px), scaled sx x sy; rows trimmed to the inked band (one band for
-    all lines so they share a baseline). Returns rows of '#'/'.', lines 2*sy px apart."""
+    all lines so they share a baseline). bold: 2 px vertical strokes (letters then 1 px apart). Returns rows of
+    '#'/'.', lines max(2*sy, 3) px apart (4 when bold)."""
     f = gfxtext.bdf()
     raw = []
     for line in lines:
@@ -81,13 +82,15 @@ def text_mask(lines, sx, sy, gap=2):
             cols = [x for x in range(len(g[0])) if any(r[x] == "#" for r in g)] or [0, len(g[0]) - 1]
             for y in range(16):   # proportional: glyph trimmed to its inked columns
                 rows[y] += ("." * gap if i else "") + g[y][cols[0]:cols[-1] + 1]
+        if bold:
+            rows = ["".join("#" if "#" in r[max(x - 1, 0):x + 1] else "." for x in range(len(r) + 1)) for r in rows]
         raw.append(rows)
     ink = [y for rows in raw for y in range(16) if "#" in rows[y]]
     top_, bot = min(ink), max(ink)
     out, width = [], max(len(r[0]) for r in raw)
     for n, rows in enumerate(raw):
         if n:
-            out += ["." * width * sx] * max(2 * sy, 3)
+            out += ["." * width * sx] * (4 if bold else max(2 * sy, 3))
         for y in range(top_, bot + 1):
             r = rows[y].center(width, ".")
             out += ["".join(c * sx for c in r)] * sy
@@ -115,17 +118,17 @@ def colours(b, cells):
     return {p: gfxtext._get(b, *v[0]) for p, v in cells.items()}
 
 
-def draw(b, where, box, lines, sx, sy, own, erase, rgb):
+def draw(b, where, box, lines, sx, sy, own, erase, rgb, bold=False):
     """Erase the erase box (default: box; only pixels in own tiles), draw lines centred in box. own: set of block
     offsets of tiles that belong to this picture alone; rgb: (fill, inner, outer) read before any part was erased."""
     gfxtext.BPP = 4
     x0, y0, x1, y1 = box
     cells = cells_of(where, erase or box, own)
     fill, inner, outer = rgb
-    m = text_mask(lines, sx, sy)
+    m = text_mask(lines, sx, sy, bold=bold)
     while sx > 1 and len(m[0]) + 4 > x1 - x0 + 1:   # too wide: narrower scale
         sx -= 1
-        m = text_mask(lines, sx, sy)
+        m = text_mask(lines, sx, sy, bold=bold)
     mx = x0 + (x1 - x0 + 1 - len(m[0])) // 2
     my = y0 + (y1 - y0 + 1 - len(m)) // 2
     ink = {(mx + x, my + y) for y, r in enumerate(m) for x, c in enumerate(r) if c == "#"}
@@ -288,9 +291,38 @@ def results(b):
               keep=lambda x, y: not (3 <= x <= 28 and 3 <= y <= 12), bpp=2)
 
 
+# Scoreboard-view banners (OBJ 4bpp LZ $A0:8000 = 0x100000, loaded at 7F:2000 by $87:B4AF): $02C2 picks a 0x800
+# region (base below); its chunks are copied to the staging buffer 7F:1000 (= OBJ tile $80) and drawn by the 80x32
+# metasprite $80:D5BA.
+BANNER_SHEET = 0x100000
+BANNER_LIST = 0xD5BA   # bank $80
+BANNER_COPIES = [(0x900, 0x100, 0x000), (0xB00, 0x100, 0x200), (0xC00, 0x180, 0x300), (0xE00, 0x180, 0x500)]
+BANNERS = [(0x0100, ["GAME SET"], 1, 2), (0x0900, ["EXTRA", "INNINGS"], 1, 1), (0x1100, ["LAST", "INNING"], 1, 1),
+           (0x1900, ["LUCKY 7"], 1, 2)]   # ゲームセット 延長戦 最終回 ラッキー7
+
+
+def banners(orig):
+    es = metasprite(orig, BANNER_LIST, 0x80)
+    out = []
+    for base, lines, sx, sy in BANNERS:
+        tiles = {}
+        for st, n, src in BANNER_COPIES:
+            tiles.update({0x80 + (st + i) // 32: base + src + i for i in range(0, n, 32)})
+        where = picture(tiles, es, 0)
+        own = set(tiles.values())
+        box = (0, 0, max(x for x, y in where), max(y for x, y in where))
+        out.append((where, box, lines, sx, sy, own))
+
+    def fn(b):
+        for where, box, lines, sx, sy, own in out:
+            draw(b, where, box, lines, sx, sy, own, None, roles(colours(b, cells_of(where, box, own))), bold=True)
+    return fn
+
+
 def edits(orig):
     out = bg_edits(orig)
     out[UMP_CALLS] = [results]
+    out[BANNER_SHEET] = [banners(orig)]
     for kind, table in ((top, TOP), (bottom, BOTTOM), (phrase, PHRASES)):
         for k, parts in table:
             src, tiles, es, base = kind(orig, k)
