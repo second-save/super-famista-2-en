@@ -88,10 +88,13 @@ def put_cell(block, top, bot, ch, fill, shadow):
                 gfxtext._put(block, t * 16, x, y, v)
 
 
-def edits(orig):
+def edits(orig, headers=None, league=None, tight=None):
+    """SF4's tables by default; SF5 passes its own (games/sf5/text.py)."""
+    headers, league, tight = (HEADERS, LEAGUE_STRINGS, TIGHT) if headers is None else (headers, league or {},
+                                                                                         tight or set())
     gfxtext.BPP = 2
     sheets, strings = {}, {}
-    for src, fill, shadow, items in HEADERS:
+    for src, fill, shadow, items in headers:
         block = decompress(orig, src)[0]
         used = sorted({b for top, bot, _ in items for b in string(orig, top) + string(orig, bot)})
         blank = next(i for i in range(len(block) // 16) if not any(block[i * 16:i * 16 + 16]))
@@ -102,7 +105,7 @@ def edits(orig):
         for top, bot, text in items:
             width = len(string(orig, top))
             assert len(string(orig, bot)) == width and len(text) <= width, f"{text} does not fit {width} cells"
-            pad = [] if top in TIGHT else [blank] * ((width - len(text)) // 2)
+            pad = [] if top in tight else [blank] * ((width - len(text)) // 2)
             for s, half in ((top, 0), (bot, 1)):
                 cells = pad + [tiles[c][half] if c != " " else blank for c in text]
                 strings[s] = bytes([len(cells), *cells])
@@ -113,7 +116,7 @@ def edits(orig):
             for c, (top, bot) in tiles.items():
                 put_cell(b, top, bot, c, fill, shadow)
         sheets[src] = fn
-    for off, text in LEAGUE_STRINGS.items():
+    for off, text in league.items():
         n = orig[off]
         assert len(text) <= n, f"{text!r} longer than {n} cells"
         strings[off] = bytes([n, *(league_code(c) for c in text.ljust(n))])
