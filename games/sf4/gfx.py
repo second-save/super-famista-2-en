@@ -728,6 +728,39 @@ def title_logo(out):
     out.setdefault(TITLE_OBJ, []).append(objfn)
 
 
+# Umpire calls (BG3 2bpp LZ $A7:BDCA at tile $100; byte-string templates $84:9022.., 3 rows each): pictures
+# (first tile, width in tiles, English), ink 1 outlined in 2 on 0. フォアボール = prefix + ボール becomes BALL FOUR
+# (template rows swapped); デッドボール = DEAD + BALL.
+UMP_CALLS = 0x13BDCA
+UMP_PICS = [(0x00, 6, "TIME"), (0x12, 5, "BALL"), (0x21, 8, "STRIKE"), (0x39, 5, "DEAD"), (0x48, 11, "STRIKEOUT"),
+            (0x69, 5, "FOUR")]   # タイム ボール ストライク デッド バッターアウト フォア
+UMP_FOUR_ROWS = [0x21080, 0x2108B, 0x21096]   # フォアボール rows: len 10, prefix 5 + ボール 5
+
+
+def ump_calls(out):
+    def fn(b):
+        gfxtext.BPP = 2
+        for first, w, text in UMP_PICS:
+            rows = [[first + r * w + c for c in range(w)] for r in range(3)]
+            for t in sum(rows, []):
+                b[t * 16:t * 16 + 16] = bytes(16)
+            for bold, gap in ((True, 1), (False, 1), (True, 0)):   # roomiest style that fits
+                if len(gfxtext.text_mask(text, bold=bold, gap=gap)[0]) + 2 <= 8 * w:
+                    break
+            draw(b, 0, rows, text, 1, 2, bold=bold, gap=gap)
+    out.setdefault(UMP_CALLS, []).append(fn)
+
+
+def ump_templates(orig):
+    out = {}
+    for at in UMP_FOUR_ROWS:
+        row = orig[at + 1:at + 11]
+        assert orig[at] == 10 and row[5:] in (bytes(range(0x12, 0x17)), bytes(range(0x17, 0x1C)),
+                                              bytes(range(0x1C, 0x21))), hex(at)
+        out[at + 1] = row[5:] + row[:5]
+    return out
+
+
 def kana_font(out):
     """Kana font codes 0-79 redrawn as kana.ENGLISH (8x16 cells, ink 1, shadow 3 on 0)."""
     import kana
@@ -757,6 +790,7 @@ def edits(orig):
     rookie_font(out)
     league_icons(out)
     title_logo(out)
+    ump_calls(out)
     all_star(out)
     for dsrc, meta in metas.items():
         def defs(b, meta=meta):
