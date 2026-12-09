@@ -260,6 +260,9 @@ Not seen: IS CRUSHED (loss + big margin needs two forces; same selection code as
   shadow, OPTIONS flip bits cleared in label writes, stadium plate erase to x 45, centred headers). Recheck pending.
 - release: tools/release.py has sf4; games/sf4/README.txt patched hashes are those of the current build + snes-checksum
   (refill after any rebuild). Not published: needs the user's go.
-- NEXT: recheck verdicts, then release build (local only).
+- QA gate passed 2026-12-09 (21/21 ok after 2 rechecks). Local release built: dist/sf4/Super_Famista_4_EN_v1.0.zip
+  (patch SHA-1 15444c64..., patched CRC32 4ADD468A). NOT published: waiting for the user's go (one repo per game,
+  as sf2: second-save/super-famista-4-en?).
+- NEXT: publish on the user's go; then SF5.
 - Text engine strings (`$87:BAC0` 393 sites + BAEA + BA6A word strings): per-screen BG3 font sheets, decode by
   glyph, English font in each sheet, re-encode; then graphics text (menu labels, headers), Tryout mode, league.
