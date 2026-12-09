@@ -154,6 +154,71 @@ def stadium_names(out):
     out.setdefault(STAD_TILES, []).append(fn)
 
 
+def fake_index(rows):
+    """A synthetic raw index (8 metatiles x 8 block rows) for screens whose index is built by code: (bytes, (0,))
+    to give Meta as its rom and index list."""
+    return b"".join(m.to_bytes(2, "little") for r in rows + [[0] * 8] * (8 - len(rows)) for m in r), (0,)
+
+
+# Options (BG1 4bpp): tiles $C8:F037, defs $CF:8FC0, metatiles numbered in order (no index list in ROM: see
+# fake_index). Glyph 7, shadow 13 on 0, as SF4. Rows 20-23 cols 4-7 are the shared blank metatile: the last two
+# labels start at col 8.
+OPT_TILES, OPT_DEFS = 0x247037, 0x278FC0
+OPT_INDEX = [[0, 1, 2, 3, 4, 5, 6, 0], [0, 7, 8, 9, 10, 11, 12, 0], [0, 13, 14, 15, 16, 17, 18, 0],
+             [0, 19, 20, 21, 22, 23, 24, 0], [0, 25, 26, 27, 10, 11, 12, 0], [0, 0, 28, 29, 16, 17, 18, 0],
+             [0, 0, 0, 30, 31, 32, 33, 0]]
+OPT_LABELS = (OPT_TILES, OPT_DEFS, (), span(0x04, 0x0D) + span(0x12, 0x1B) + span(0x22, 0x81), 7, (0, 13), [
+    ((1, 6, 10), "INNINGS"), ((4, 6, 10), "ERRORS"),      # イニング数 エラー設定
+    ((7, 6, 10), "GAME TYPE"),                            # 試合展開
+    ((10, 6, 10), "P1 AUTO"), ((13, 6, 10), "P2 AUTO"),   # P1オート P2オート
+    ((16, 6, 10), "SOUND"), ((19, 8, 8), "HECKLING"),     # サウンド 野次
+    ((22, 8, 8), "FAVORITE")])                            # ひいき (favourite team: none or one of 12)
+
+
+# Option values: OBJ LZ $C4:9226, 16x16 sprite s = tiles (s//8)*32 + (s%8)*2 (+1, +16, +17); ink 8, shadow 12.
+# (first sprite, sprites, English); the favourite-team values are the 12 teams.
+OPT_VALUES = 0x221226
+OPT_TEXT = [(5, 1, ""),                                                          # 回 (after the innings digit)
+            (8, 2, "ON"), (10, 2, "OFF"),                                        # あり なし
+            (12, 4, "NEVER"), (16, 4, "AT TIMES"), (20, 4, "OFTEN"),             # てっぺき たまには ズタボロ
+            (24, 4, "SLUGFEST"), (28, 4, "CLOSE"), (32, 4, "PITCHING"),          # 打撃戦 白熱戦 投手戦
+            (40, 4, "FIELDING"), (44, 4, "FLD+RUN"),                             # 守備のみ 守備&走塁
+            (48, 4, "STEREO"), (52, 4, "MONO")] + [                             # ステレオ モノラル
+    (56 + 4 * k, 4, t) for k, t in enumerate(["GIANTS", "SWALLOWS", "BAYSTARS", "DRAGONS", "TIGERS", "CARP", "LIONS",
+                                               "FIGHTERS", "MARINES", "BUFFALOES", "BLUEWAVE", "HAWKS"])]
+
+
+def opt_values(out):
+    def fn(b):
+        gfxtext.BPP = 4
+        for first, n, text in OPT_TEXT:
+            w = 16 * n
+            m = [""]
+            for gap in (1, 0):   # letters 1 px apart, else touching
+                m = gfxtext.text_mask(text, bold=False, gap=gap) if text else [""]
+                if len(m[0]) + 1 <= w:
+                    break
+            assert len(m[0]) + 1 <= w, text
+            x0, y0 = (w - len(m[0])) // 2, (16 - len(m)) // 2
+            ink = {(x0 + x, y0 + y) for y, row in enumerate(m) for x, p in enumerate(row) if p == "#"}
+            for X in range(w):
+                for y in range(16):
+                    v = 8 if (X, y) in ink else 12 if {(X - 1, y), (X, y - 1), (X - 1, y - 1)} & ink else 0
+                    s = first + X // 16
+                    t = (s // 8) * 32 + (s % 8) * 2 + (y // 8) * 16 + (X % 16) // 8
+                    gfxtext._put(b, t * 32, X % 8, y % 8, v)
+    out.setdefault(OPT_VALUES, []).append(fn)
+
+
+def options(orig, out, metas):
+    rom, idx = fake_index(OPT_INDEX)
+    metas[OPT_DEFS] = Meta(rom, idx, bytearray(decompress(orig, OPT_DEFS)[0]))
+    sf4gfx.LABELS, saved = [OPT_LABELS], sf4gfx.LABELS
+    sf4gfx.labels(orig, out, metas)
+    sf4gfx.LABELS = saved
+    opt_values(out)
+
+
 def menu(orig, out, metas):
     meta = metas.setdefault(MENU_DEFS, Meta(orig, (MENU_INDEX,), bytearray(decompress(orig, MENU_DEFS)[0])))
     head = seq(0x01, 12)
@@ -184,6 +249,7 @@ def edits(orig):
     menu(orig, out, metas)
     plates(out)
     stadium_names(out)
+    options(orig, out, metas)
     sf4_edit(out, sf4gfx.game_font, sf4gfx.GAME_FONT, GAME_FONT)
     sf4_edit(out, sf4gfx.hud_font, sf4gfx.HUD_FONT, HUD_FONT)
     sf4_edit(out, sf4gfx.ump_calls, sf4gfx.UMP_CALLS, UMP_CALLS)
