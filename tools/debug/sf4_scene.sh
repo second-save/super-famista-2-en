@@ -15,7 +15,7 @@ D="6 down;20 -"
 R="6 right;20 -"
 VC="$M;$A;$A;$A;$A;$A"                   # One Game, vs COM, both teams picked: stadium select
 T="$M;$R;$R;$A;$A;$A"                    # Tryout: name entry (1P)
-SCENES="title menu mode teamselect stadium pitcher order scoreboard game best3 tryname tryprofile tryrun trythrow
+SCENES="title menu mode teamselect stadium pitcher order scoreboard game sub subph best3 tryname tryprofile tryrun trythrow
         rookies league leaguestand allstar options"
 case $scene in
   all)
@@ -30,9 +30,11 @@ case $scene in
   order)       r="$VC;$A;$A" ;;
   scoreboard)  r="$VC;$A;$A;$A" ;;
   game)        r="$VC;$A;$A;$A;400 -;$A" ;;
+  sub)         r="$VC;$A;$A;$A;400 -;$A;100 -;20 start;90 -" ;;   # substitution menu (START held)
+  subph)       r="$VC;$A;$A;$A;400 -;$A;100 -;20 start;90 -;$A" ;;
   best3)       r="$M;$R;$A;$A" ;;
   tryname)     r="$T" ;;
-  tryprofile)  r="$T;6 start;300 -" ;;
+  tryprofile)  r="$T;$A;$A;$A;6 start;300 -" ;;   # type a name first: START on an empty name does nothing
   tryrun)      r="$T;6 start;300 -;$A;$A;$A;$A;$A;$A;$A;$A;$A;$A;$A;$A;$A;$A" ;;
   trythrow)    r="$T;6 start;300 -;$A;$A;$A;$A;$A;$A;$A;$A;$A;$A;$A;$A;1800 -;$A" ;;
   rookies)     r="$M;$A;$D;$A" ;;

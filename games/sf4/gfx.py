@@ -26,6 +26,7 @@ def header(meta, row, c0, c1, pool, clear, s=0):
     for h in (0, 1):
         for c in range(clear[0], clear[1] + 1):
             meta.set(s, row + h, c, tiles.pop(0) if c0 <= c <= c1 else 0)
+            meta.defs[meta._at(s, row + h, c) + 1] &= 0x3F   # new glyph tiles: no flips
     return meta.rect(s, row, c0, row + 1, c1)
 
 
@@ -84,6 +85,9 @@ def cell_tiles(block, top, bot, ch, fill, bg, bpp=4):
 # Picture labels: bars of 2 tile rows with a plain background, set in character cells: every letter used gets two
 # tiles from the pool (the Japanese labels' tiles), shared by the group's labels.
 # (tiles LZ, defs LZ, index lists, pool, fill, bg, [((row, first col, cells), English)])
+# Tryout BG1 glyph tiles freed by the labels below (262).
+TRY_POOL = (span(0x04, 0x13) + span(0x15, 0x38) + span(0x41, 0x73) + span(0x78, 0x7D) + span(0x7F, 0x84)
+            + [0x86, 0x87, 0x8A, 0x8B] + span(0x8E, 0xA1) + span(0xAB, 0x125))
 LABELS = [
     (0x088000, 0x182DA4, (0x1A6A50,), span(0xEE, 0x111) + span(0x1C9, 0x1ED), 5, 6, [   # main menu
         ((12, 2, 8), "ONE GAME"), ((12, 12, 8), "3 GAMES"), ((12, 22, 8), "TRYOUT"),   # 1戦勝負 3戦勝負 入団テスト
@@ -118,11 +122,13 @@ LABELS = [
         ((4, 28, 2), "SB")]),                                                                # 盗   # サウンド 野次
     # Tryout: tiles $9D:8000, defs $AE:DBB8, screens $B3:EE00 (name) /EE80 (profile) /EF00 (events) /EF80 (result);
     # ink 1, shadow 2 on 0. Kept: frames, ( P m POINTS, YES NO.
-    (0x0E8000, 0x175BB8, (0x19EE00, 0x19EE80, 0x19EF00, 0x19EF80),
-     span(0x04, 0x13) + span(0x15, 0x38) + span(0x41, 0x73) + span(0x78, 0x7D) + span(0x7F, 0x84)
-     + [0x86, 0x87, 0x8A, 0x8B] + span(0x8E, 0xA1) + span(0xAB, 0x125), 1, (0, 2), [
+    # ink 2 (white), shadow 1, as JP (bubbles and table labels alike).
+    (0x0E8000, 0x175BB8, (0x19EE00, 0x19EE80, 0x19EF00, 0x19EF80), TRY_POOL, 2, (0, 1), [
         ((0, 2, 4, 17), "What's your name?"),                                    # 名前を教えてくれ
         ((1, 2, 8, 14), "Tell me about".ljust(14)), ((1, 4, 8, 14), "yourself.".ljust(14)),   # 個人データを教えてくれ
+        ((3, 2, 4, 18), "Well done! You".ljust(18)), ((3, 4, 4, 18), "passed the test!".ljust(18)),   # おめでとう!
+        ((3, 6, 4, 18), "Come join us!".ljust(18)),                    # みごとテストに合格だ! ぜひウチに来てくれ
+        ((3, 21, 6, 20), "Sign with us? (save)"),                                  # 入団(save)しますか?
         ((1, 8, 4, 6), "NAME"), ((1, 12, 4, 6), "BORN"), ((1, 16, 4, 6), "POS."),   # 名前 誕生日 守備
         ((1, 19, 4, 6), "T/B"), ((1, 22, 4, 6), "COLOR"), ((1, 25, 4, 6), "NUMBER"),   # 投打 好きな色 好きな数
         ((1, 11, 15, 2), ""), ((1, 13, 13, 2), "/"), ((1, 13, 17, 2), ""),        # 年 月 日: "1980" / " 1/ 1"
@@ -134,10 +140,7 @@ LABELS = [
         ((2, 12, 8, 2), "s"), ((2, 12, 21, 2), "s"),                               # 秒
         ((2, 16, 10, 2), ""), ((2, 16, 23, 2), ""), ((2, 20, 10, 2), ""), ((2, 20, 23, 2), ""),   # 個 球 個
         ((2, 22, 10, 2), ""), ((2, 22, 23, 2), ""),
-        ((3, 2, 4, 18), "Well done! You".ljust(18)), ((3, 4, 4, 18), "passed the test!".ljust(18)),   # おめでとう!
-        ((3, 6, 4, 18), "Come join us!".ljust(18)),                    # みごとテストに合格だ! ぜひウチに来てくれ
-        ((3, 11, 3, 4), "NAME"),                                                   # 名前
-        ((3, 21, 6, 20), "Sign with us? (save)")]),                                # 入団(save)しますか?
+        ((3, 11, 3, 4), "NAME")]),                                                 # 名前
 ]
 
 
@@ -153,8 +156,9 @@ def labels(orig, out, metas):
             assert len(text) <= n, text
             for k, ch in enumerate(text.center(n)):
                 top, bot = tiles[ch] if ch != " " else (blank, blank)
-                meta.set(s, row, c0 + k, top)
-                meta.set(s, row + 1, c0 + k, bot)
+                for r, t in ((row, top), (row + 1, bot)):
+                    meta.set(s, r, c0 + k, t)
+                    meta.defs[meta._at(s, r, c0 + k) + 1] &= 0x3F   # no flips (OPTIONS' last cell had both)
 
         def fn(b, tiles=tiles, blank=blank, fill=fill, bg=bg):
             for c, (top, bot) in tiles.items():
@@ -217,7 +221,7 @@ def team_plates(out, src=TEAM_PLATES, names=TEAM_NAMES, colours=None):
 
 
 # Stadium select name plates: OBJ 4bpp LZ $99:F12E (resumable LZ), 16x16 sprite s = sheet tiles (s//8)*32 + (s%8)*2
-# (+1, +16, +17); plate k = sprites 3k..3k+2 (48x16). Inside the frame (x 2-44, y 2-13): bg 6, ink 1, shadow 5.
+# (+1, +16, +17); plate k = sprites 3k..3k+2 (48x16). Inside the frame (x 2-45, y 2-13): bg 6, ink 1, shadow 5.
 STAD_PLATES = 0x0CF12E
 STADIUMS = ["EGG DOME",      # たまごドーム (Tokyo Dome)
             "JINGU PARK",    # じんぐうのもり (Jingu Stadium)
@@ -245,7 +249,7 @@ def stadium_plates(out):
             def at(x, y):
                 return tile(3 * k + x // 16, y // 8, x % 16 // 8) * 32, x % 8, y % 8
             for y in range(2, 14):
-                for x in range(2, 45):
+                for x in range(2, 46):   # the frame's right edge is x 46-47
                     if gfxtext._get(b, *at(x, y)) in (1, 3, 5):
                         gfxtext._put(b, *at(x, y), 6)
             w = namefont.width(text)
@@ -608,7 +612,7 @@ def try_hud(out):
                 for y in range(8):
                     for x in range(8):
                         gfxtext._put(b, t * 16, x, y, 3 if (x + y) % 2 else 0)
-            draw(b, 0, [top, bot], text, 2, 1, bold=False, gap=0)
+            draw(b, 0, [top, bot], text, 1, 2, bold=False, gap=0, shadow=True)   # white, dark drop shadow (JP)
     out.setdefault(TRY_HUD, []).append(fn)
 
 

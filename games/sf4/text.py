@@ -17,9 +17,10 @@ HEADERS = [
         (0x042C7C, 0x042C93, "PITCHER SELECT"),   # (2nd side)
         (0x04230F, 0x042322, "BATTING ORDER"),    # 打順を決めて下さい
         (0x042CAA, 0x042CBD, "BATTING ORDER"),
-        # in-game substitution menu (START between pitches)
+        # in-game substitution menu (START between pitches): TIGHT, the game centres "noun + を選んで下さい" from the
+        # string lengths and lists the items left-aligned
         (0x022DCF, 0x022DD8, "COMMAND"),          # コマンド
-        (0x022DE1, 0x022DF0, " - SELECT".ljust(14)),   # を選んで下さい (also after 代打 / リリーフ ...)
+        (0x022DE1, 0x022DF0, " - SELECT"),        # を選んで下さい (also after 代打 / リリーフ ...)
         (0x022DFF, 0x022E04, "PH"),               # 代打
         (0x022E09, 0x022E12, "PR 1B"),            # 1塁代走
         (0x022E1B, 0x022E24, "PR 2B"),            # 2塁代走
@@ -31,6 +32,30 @@ HEADERS = [
         (0x022E7F, 0x022E88, "SUBS"),             # 交代野手
     ]),
 ]
+
+
+TIGHT = set(range(0x022DCF, 0x022E89))   # top strings written at their own length (substitution menu)
+# Substitution headers "noun + suffix" ($84:ABEB..): (suffix LDX operand, its column, [(noun LDX operand, noun)]).
+# One suffix call serves the 8-cell nouns, col 14 centres them within 4 px; PH has its own (centred: 10 + 2 + 9 cells).
+HEADER_X = [(0x22C03, 14, [(0x22BEF, "COMMAND"), (0x22C4D, "PR 1B"), (0x22C69, "PR 2B"), (0x22C85, "PR 3B"),
+                           (0x22CA2, "RELIEF"), (0x22CBF, "SUBS")]),
+            (0x22C32, 12, [(0x22C1E, "PH")])]
+
+
+def header_x(orig):
+    """Noun + suffix headers: each noun right-aligned against its suffix, both re-placed by their LDX #$9080+2*col
+    (top row, bottom row +$40). {offset: operand}."""
+    out = {}
+
+    def place(at, c):
+        assert orig[at - 1] == 0xA2 and orig[at + 9] == 0xA2, hex(at)
+        out[at] = (0x9080 + 2 * c).to_bytes(2, "little")
+        out[at + 10] = (0x90C0 + 2 * c).to_bytes(2, "little")
+    for suf, col, nouns in HEADER_X:
+        place(suf, col)
+        for at, noun in nouns:
+            place(at, col - len(noun))
+    return out
 
 
 def string(rom, src):
@@ -77,7 +102,7 @@ def edits(orig):
         for top, bot, text in items:
             width = len(string(orig, top))
             assert len(string(orig, bot)) == width and len(text) <= width, f"{text} does not fit {width} cells"
-            pad = [blank] * ((width - len(text)) // 2)
+            pad = [] if top in TIGHT else [blank] * ((width - len(text)) // 2)
             for s, half in ((top, 0), (bot, 1)):
                 cells = pad + [tiles[c][half] if c != " " else blank for c in text]
                 strings[s] = bytes([len(cells), *cells])

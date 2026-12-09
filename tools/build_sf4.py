@@ -113,7 +113,7 @@ def build(identity=False):
             relocate(rom, orig, src, lambda b, fns=fns: [f(b) for f in fns], space)
         strings(rom, orig, new)
         for at, data in {**gfx.stadium_records(), **kana.raw(orig), **gfx.tryout_code(orig),
-                         **gfx.rookie_strings(orig), **gfx.ump_templates(orig)}.items():
+                         **gfx.rookie_strings(orig), **gfx.ump_templates(orig), **text.header_x(orig)}.items():
             rom[at:at + len(data)] = data
     OUT.parent.mkdir(exist_ok=True)
     OUT.write_bytes(rom)
