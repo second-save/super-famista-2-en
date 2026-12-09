@@ -247,7 +247,11 @@ Not seen: IS CRUSHED (loss + big margin needs two forces; same selection code as
   ROKKOSAN); our menus keep the series names (SHACHIHOKO, YUMMY DOME as SF3, DEER COOKIE, MT. ROKKO as SF2).
 - DONE 2026-12-09 umpire calls (gfx.UMP_*, BG3 LZ 0x13BDCA + templates $84:9022..): TIME, BALL, STRIKE,
   DEAD BALL, STRIKEOUT, BALL FOUR (template swapped); BALL / STRIKE / STRIKEOUT / BALL FOUR seen in play.
-- NEXT: substitutions menu (start doesn't pause while batting: find its button), best-of-3 flow, then QA tour vs
-  JP + release build.
+- DONE 2026-12-09 substitution menu (START held ~20 frames between pitches): text.py HEADERS on sheet 0x169EB3
+  (COMMAND / PH / RELIEF ... + " - SELECT", PH, PR 1B-3B, SWITCH, END, RELIEF, FIELDERS, SUBS; batting side seen,
+  fielding side RELIEF/FIELDERS/SUBS not seen), batter bar (game font cells: 内外野 -> IF/OF/IOF, hand + 打ち -> RB/
+  LB/SB, 打率 -> BA; 両 is now S everywhere).
+- NEXT: fielding-side menu check, best-of-3 flow, game font cells 好調/不調 走力 守備 肩 (unknown screen), then QA
+  tour vs JP (visual-QA gate as sf2/sf3, add sf4 to tools/release.py GAMES/QA) + release build.
 - Text engine strings (`$87:BAC0` 393 sites + BAEA + BA6A word strings): per-screen BG3 font sheets, decode by
   glyph, English font in each sheet, re-encode; then graphics text (menu labels, headers), Tryout mode, league.
