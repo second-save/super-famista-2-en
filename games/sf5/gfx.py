@@ -422,17 +422,32 @@ def team_stats(orig, out, metas):
 # header rows 4-5 read off the screens. BG3 2bpp (ink 1, shadow 3): 規定打数 / 規定投球回数 LZ 0x137463 (= BG3 tiles
 # $200+), チーム内合計 and the pitcher roles 先 / リ in the league font LZ 0x134141 (= BG3 tiles 0+).
 PLAYER_TILES, PLAYER_KEYS, LEAGUE_FONT = 0x1355E0, 0x137463, 0x134141
-PLAYER_HEAD = [((0x09, 0x0A, 0x0B, 0x0C), (0x18, 0x19, 0x1A, 0x1B), "AVG", 0xF), ((0x0E, 0x0F), (0x1D, 0x1E), "HR", 0xF),
+# Defs LZ 0x192B2E: 打率 (def 8, 4 cells) shares 打 $09 $0A / $18 $19 with the top-30 hits page's 打 (= at bats,
+# def $26), so def 8 shows AVG on its middle two cells ($0B $0C) and the 打 tiles become AB. Hits page: 安 二 三.
+PLAYER_DEFS = 0x192B2E
+PLAYER_DEF_AVG = (8, [0x0800, 0x080B, 0x080C, 0x0800, 0x0800, 0x081A, 0x081B, 0x0800])   # its rows 0-1
+PLAYER_HEAD = [((0x0B, 0x0C), (0x1A, 0x1B), "AVG", 0xF), ((0x09, 0x0A), (0x18, 0x19), "AB", 0xF),
+               ((0x2E, 0x2F), (0x35, 0x36), "H", 0xF), ((0x31, 0x32), (0x37, 0x38), "2B", 0xF),
+               ((0x33, 0x34), (0x39, 0x3A), "3B", 0xF), ((0x0E, 0x0F), (0x1D, 0x1E), "HR", 0xF),
                ((0x10, 0x11), (0x1F, 0x20), "RBI", 0xF), ((0x12, 0x13), (0x21, 0x22), "SB", 0xF),
                ((0x3B, 0x3C), (0x45, 0x46), "ERA", 1), ((0x3D, 0x3E), (0x47, 0x48), "G", 1),
                ((0x3F, 0x40), (0x49, 0x4A), "W", 1), ((0x41, 0x42), (0x4B, 0x4C), "L", 1),
-               ((0x43, 0x44), (0x4D, 0x4E), "SV", 1)]
+               ((0x43, 0x44), (0x4D, 0x4E), "SV", 1),
+               ((0x4F, 0x50, 0x51, 0x52), (0x57, 0x58, 0x59, 0x5A), "CG", 1),   # top-30 pitchers page 2: 完投 回 振
+               ((0x53, 0x54), (0x5B, 0x5C), "IP", 1), ((0x55, 0x56), (0x5D, 0x5E), "SO", 1)]
 PLAYER_KEY_TEXT = [(range(0xC0, 0xC5), "MIN. AB"), (range(0xCA, 0xD1), "MIN. IP")]   # bottoms +5 / +7
+TOP30_TITLES = [(0x5C, "TOP HITTERS"), (0x80, "TOP PITCHERS")]   # 打撃30傑 / 投手30傑
 PLAYER_FONT_TEXT = [(range(0xD0, 0xD7), 7, "TEAM TOTAL"), (range(0xA8, 0xA9), 1, "SP"), (range(0xAA, 0xAB), 1, "RP")]
 
 
 def player_stats(out):
+    def defs(b):
+        k, words = PLAYER_DEF_AVG
+        assert b[k * 32:k * 32 + 2] == b"\x09\x08"
+        b[k * 32:k * 32 + 16] = b"".join(w.to_bytes(2, "little") for w in words)
+
     def tiles(b):
+        b[0x30 * 32:0x31 * 32] = bytes(32)   # 安's third top cell
         for top, bot, text, shadow in PLAYER_HEAD:
             m = tall_mask(text, bold=(len(text) < 3 or len(top) > 2) and "H" not in text)   # bold H is a block
             paint(b, [[0x0800 | t for t in top], [0x0800 | t for t in bot]], m, 0xD, shadow, 0)
@@ -449,7 +464,11 @@ def player_stats(out):
                 paint(b, rect, m, 1, 3, 0, x0=0, y0=5, bpp=2)
             else:
                 paint(b, rect, tall_mask(text), 1, 3, 0, bpp=2)
+        for first, text in TOP30_TITLES:   # 8 cells, top tile even, bottom = top + 1
+            rect = [list(range(first, first + 16, 2)), list(range(first + 1, first + 16, 2))]
+            paint(b, rect, tall_mask(text, bold=False), 1, 3, 0, bpp=2)   # bold H is a block
     out.setdefault(PLAYER_TILES, []).append(tiles)
+    out.setdefault(PLAYER_DEFS, []).append(defs)
     out.setdefault(PLAYER_KEYS, []).append(keys)
     out.setdefault(LEAGUE_FONT, []).append(font)
 
@@ -479,7 +498,8 @@ def standings(orig, out, metas):
 # 投/打 pair is ink 8, highlight 9 on b. As SF4's league_icons.
 ICONS = 0x0EF23A
 ICON_TEXT = {0x8E: "SCH", 0x6C: "STD", 0x6E: "VS", 0x80: "TM", 0x82: "PLR",
-             0x40: "AVG", 0x42: "HR", 0x44: "RBI", 0x46: "SB", 0x48: "ERA", 0x4A: "W", 0x4C: "SV", 0x4E: "K",
+             0x40: "AVG", 0x42: "HR", 0x44: "RBI", 0x46: "SB", 0x48: "ERA", 0x4A: "W", 0x4C: "SV", 0x4E: "SO",
+             0xA2: "H", 0xA4: "2B", 0xA6: "3B", 0xA8: "G", 0xAC: "CG", 0xAE: "IP",   # 安 二 三 試 完 回
              0x60: "PIT", 0x62: "HIT"}
 
 
