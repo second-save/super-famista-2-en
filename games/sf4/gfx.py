@@ -397,6 +397,52 @@ def banners(out):
     out.setdefault(BANNERS, []).append(fn)
 
 
+# All-star East/West panels: 東 / 西 drawn in BG1 tiles (LZ $91:DD72, 4bpp, tile n at n*32), on a banded background
+# (dithered bands, period 2: the band's colour at (x, y) = its bg tile's pixel at (x % 2, y)). East: kanji b fill,
+# c/d edges on bands 2/3/4; West: kanji 5 fill, 6/7 edges on bands b/c/d. Erase: tiles per tile row 13-18 (row 18
+# also holds player heads: only y < 7); draw: unique tiles only.
+ASTAR = 0x08DD72
+ASTAR_PANELS = [  # (text, kanji colours, {row: tiles to erase}, draw rows 13-17 x cols, {row: bg tile}, row-18 bg)
+    ("EAST", (0xB, 0xC, 0xD), {13: span(0xA3, 0xAA), 14: span(0xB5, 0xBB), 15: span(0xC5, 0xCA),
+                               16: span(0xD5, 0xDA), 17: span(0xE6, 0xEC), 18: span(0xF9, 0xFF)},
+     [span(0xA4, 0xA9), span(0xB5, 0xBA), span(0xC5, 0xCA), span(0xD5, 0xDA), span(0xE6, 0xEB)],
+     {13: 0x71, 14: 0xB4, 15: 0x90, 16: 0xD4, 17: 0xE4}, 4),
+    ("WEST", (5, 6, 7), {13: span(0xAB, 0xB3), 14: span(0xBC, 0xC4), 15: span(0xCB, 0xD3), 16: span(0xDB, 0xE3),
+                         17: span(0xED, 0xF6), 18: span(0x100, 0x109)},
+     [span(0xAC, 0xB3), span(0xBD, 0xC4), span(0xCC, 0xD3), span(0xDC, 0xE3), span(0xEE, 0xF5)],
+     {13: 0xAB, 14: 0xBC, 15: 0xCB, 16: 0xDB, 17: 0xED}, 0xD),
+]
+
+
+def all_star(out):
+    import namefont
+
+    def fn(b):
+        gfxtext.BPP = 4
+        for text, kanji, erase_rows, draw_rows, bgs, bg18 in ASTAR_PANELS:
+            band = {row: [[gfxtext._get(b, t * 32, x, y) for x in (0, 1)] for y in range(8)] for row, t in bgs.items()}
+            for row, tiles in erase_rows.items():
+                for t in tiles:
+                    for y in range(7 if row == 18 else 8):
+                        for x in range(8):
+                            if gfxtext._get(b, t * 32, x, y) in kanji:
+                                gfxtext._put(b, t * 32, x, y, band[row][y][x % 2] if row in band else bg18)
+            w, h = 8 * len(draw_rows[0]), 8 * len(draw_rows)
+            sx, sy = 2, 4   # namefont capitals scaled 2x wide, 4x tall: 24 px of 40
+            gw = sum(len(namefont.GLYPHS[c][0]) for c in text) * sx + 2 * (len(text) - 1)
+            x0, y0, ink = (w - gw) // 2, (h - 6 * sy) // 2, set()
+            for c in text:
+                g = namefont.GLYPHS[c]
+                ink |= {(x0 + dx * sx + i, y0 + y * sy + j) for y, row in enumerate(g[:6])
+                        for dx, p in enumerate(row) if p == "#" for i in range(sx) for j in range(sy)}
+                x0 += len(g[0]) * sx + 2
+            ring = {(x + i, y + j) for x, y in ink for i in (-1, 0, 1) for j in (-1, 0, 1)} - ink
+            for (x, y), v in [(p, kanji[2]) for p in ring] + [(p, kanji[0]) for p in ink]:
+                if 0 <= x < w and 0 <= y < h:
+                    gfxtext._put(b, draw_rows[y // 8][x // 8] * 32, x % 8, y % 8, v)
+    out.setdefault(ASTAR, []).append(fn)
+
+
 def edits(orig):
     out, metas = {}, {}
     headers(orig, out, metas)
@@ -409,6 +455,7 @@ def edits(orig):
     hud_font(out)
     opt_values(out)
     banners(out)
+    all_star(out)
     for dsrc, meta in metas.items():
         def defs(b, meta=meta):
             b[:] = meta.defs
