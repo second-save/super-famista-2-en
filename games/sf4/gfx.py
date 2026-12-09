@@ -62,9 +62,10 @@ def headers(orig, out, metas):
 
 def cell_tiles(block, top, bot, ch, fill, bg, bpp=4):
     """An 8x16 character cell (Spleen, not bold) in two tiles: fill on bg, ink centred. bg may be (bg, shadow) for
-    a drop shadow right/below the ink."""
+    a drop shadow right/below the ink, or (bg, edge, "outline") for a 1 px outline."""
     gfxtext.BPP = bpp
-    bg, shadow = bg if isinstance(bg, tuple) else (bg, None)
+    bg, shadow, *ring = bg if isinstance(bg, tuple) else (bg, None)
+    near = [(-1, -1), (0, -1), (1, -1), (-1, 0), (1, 0), (-1, 1), (0, 1), (1, 1)] if ring else [(1, 0), (0, 1), (1, 1)]
     m = gfxtext.bdf()[ch] if ch != " " else ["."] * 16   # 16 rows, baseline kept
     x0 = max(0, ((7 if shadow is not None else 8) - len(m[0])) // 2)
 
@@ -75,8 +76,8 @@ def cell_tiles(block, top, bot, ch, fill, bg, bpp=4):
         for y in range(8):
             for x in range(8):
                 Y = half + y
-                v = fill if ink(x, Y) else shadow if shadow is not None and (
-                    ink(x - 1, Y) or ink(x, Y - 1) or ink(x - 1, Y - 1)) else bg
+                v = fill if ink(x, Y) else shadow if shadow is not None and any(
+                    ink(x - i, Y - j) for i, j in near) else bg
                 gfxtext._put(block, t * 8 * bpp, x, y, v)
 
 
@@ -94,7 +95,12 @@ LABELS = [
         ((3, 6, 10), "INNINGS"), ((6, 6, 10), "ERRORS"),       # イニング数 エラー設定
         ((9, 6, 10), "GAME TYPE"),                              # 試合展開
         ((12, 6, 10), "P1 AUTO"), ((15, 6, 10), "P2 AUTO"),     # P1オート P2オート
-        ((18, 6, 10), "SOUND"), ((21, 8, 8), "HECKLING")]),   # サウンド 野次
+        ((18, 6, 10), "SOUND"), ((21, 8, 8), "HECKLING")]),
+    # league title menu: tiles $96:DBBB, defs $B1:F9FA, index $B4:DB50; glyph 4, outline 5 on 0
+    (0x0B5BBB, 0x18F9FA, (0x1A5B50,), span(0x4D, 0x55) + span(0x59, 0x61) + span(0x6C, 0x6F) + span(0x78, 0x7B)
+     + span(0x8D, 0x94) + span(0xA1, 0xA8) + span(0xB7, 0xB9) + span(0xC4, 0xC6), 4, (0, 5, "outline"), [
+        ((7, 22, 9), "NEW SOLO"), ((10, 22, 9), "NEW GROUP"), ((13, 22, 9), "CONTINUE"),   # ひとりで/みんなで
+        ((15, 25, 3), "GMS")]),                                                              # はじめから つづきから 試合   # サウンド 野次
 ]
 
 

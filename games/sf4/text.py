@@ -76,4 +76,25 @@ def edits(orig):
             for c, (top, bot) in tiles.items():
                 put_cell(b, top, bot, c, fill, shadow)
         sheets[src] = fn
+    for off, text in LEAGUE_STRINGS.items():
+        n = orig[off]
+        assert len(text) <= n, f"{text!r} longer than {n} cells"
+        strings[off] = bytes([n, *(league_code(c) for c in text.ljust(n))])
     return sheets, strings
+
+
+# League font (BG3 LZ $A5:AFC2, 8x16 pairs drawn by $87:BAEA): '0'-'9' = 0,2..$12, 'A'-'E' = $16-$1E, ' ' = $20,
+# 'F'-'Z' = $22-$4A, '-' $4C, '.' $4E. Strings rewritten in place (padded with spaces).
+def league_code(c):
+    if c.isdigit():
+        return 2 * int(c)
+    if c == " ":
+        return 0x20
+    if c in "-.":
+        return 0x4C + 2 * "-.".index(c)
+    i = ord(c) - ord("A")
+    return 0x16 + 2 * i if i < 5 else 0x22 + 2 * (i - 5)
+
+
+LEAGUE_STRINGS = {0x28FDE: " DONE",        # 試合消化 (after "0": games played)
+                  0x28FE5: "FINISHED"}     # 全日程終了 (season over)
