@@ -677,6 +677,57 @@ def league_icons(out):
     out.setdefault(LEAGUE_ICONS, []).append(fn)
 
 
+# Title logo (tools/make_logo_sf4.py -> games/sf4/logo.bin). BG1 tiles LZ $9A:D63E (block tile = VRAM tile): the
+# map of screen rows 3-11, cols 0-23 (read off VRAM; tile $5D sits in two cells and is left blank). OBJ tiles LZ
+# $9C:91B4 = OBJ tiles $100-$1FF, 16x16 sprites (t, t+1 / t+16, t+17): SUPER in the two rows at x 62-141, y 12 / 28;
+# the other gold sprites (palette 1) cleared. The purple 4 stays.
+TITLE_BG = 0x0D563E
+TITLE_OBJ = 0x0E11B4
+TITLE_MAP = """
+000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 001 002 003 004
+000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 005 006 007 008 009 00a 000
+000 000 000 000 000 000 000 000 000 000 00b 00c 000 00d 00e 00f 010 011 012 013 014 015 016 000
+000 000 000 000 017 018 019 01a 01b 000 01c 01d 01e 01f 020 021 022 023 024 025 026 027 028 000
+000 000 000 000 029 02a 02b 02c 02d 02e 02f 030 031 032 033 034 035 036 037 038 039 03a 000 000
+000 000 000 03b 03c 03d 03e 03f 040 041 042 043 044 045 046 047 048 049 04a 04b 04c 000 000 000
+000 000 000 04d 04e 04f 050 051 052 053 054 055 056 057 058 059 05a 05b 05c 05d 05e 000 000 000
+000 000 000 05f 060 061 062 063 064 065 066 067 068 069 06a 06b 06c 06d 05d 06e 000 000 000 000
+000 000 000 000 000 000 000 000 000 000 000 06f 070 000 071 072 073 074 075 000 000 000 000 000"""
+TITLE_SUPER = [[0x102, 0x104, 0x106, 0x108, 0x10A], [0x120, 0x122, 0x124, 0x126, 0x128]]
+TITLE_CLEAR = [0x100, 0x10C, 0x10E, 0x12A, 0x12C, 0x12E, 0x140, 0x142]
+
+
+def title_logo(out):
+    data = (Path(__file__).parent / "logo.bin").read_bytes()
+    bg, obj = data[:192 * 72], data[192 * 72:]
+    cells = [[int(w, 16) for w in row.split()] for row in TITLE_MAP.strip().splitlines()]
+
+    def bgfn(b):
+        gfxtext.BPP = 4
+        for r, row in enumerate(cells):
+            for c, t in enumerate(row):
+                if t:
+                    for y in range(8):
+                        for x in range(8):
+                            v = bg[(r * 8 + y) * 192 + c * 8 + x]
+                            assert not (t == 0x5D and v), "shared tile $5D must stay blank"
+                            gfxtext._put(b, t * 32, x, y, v)
+
+    def objfn(b):
+        gfxtext.BPP = 4
+        for t in TITLE_CLEAR:
+            for q in (0, 1, 16, 17):
+                b[(t - 0x100 + q) * 32:(t - 0x100 + q + 1) * 32] = bytes(32)
+        for sr, row in enumerate(TITLE_SUPER):
+            for sc, t in enumerate(row):
+                for Y in range(16):
+                    for X in range(16):
+                        tile = t - 0x100 + X // 8 + 16 * (Y // 8)
+                        gfxtext._put(b, tile * 32, X % 8, Y % 8, obj[(sr * 16 + Y) * 80 + sc * 16 + X])
+    out.setdefault(TITLE_BG, []).append(bgfn)
+    out.setdefault(TITLE_OBJ, []).append(objfn)
+
+
 def kana_font(out):
     """Kana font codes 0-79 redrawn as kana.ENGLISH (8x16 cells, ink 1, shadow 3 on 0)."""
     import kana
@@ -705,6 +756,7 @@ def edits(orig):
     try_hud(out)
     rookie_font(out)
     league_icons(out)
+    title_logo(out)
     all_star(out)
     for dsrc, meta in metas.items():
         def defs(b, meta=meta):
