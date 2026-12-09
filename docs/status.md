@@ -288,9 +288,13 @@ Not seen: IS CRUSHED (loss + big margin needs two forces; same selection code as
 - HOW TO REACH FA post-game (docs/re/sf5.md "RAM"): route work/sf5/fa_route.txt (INNINGS 1, Dream FA, intro) + mash;
   poke $7E:0404 (visitors' runs) = 30, then $7E:0410 (outs) = 3 in the bottom half; START after the newspaper.
   States: work/sf5/en/fa4start/s002000.mss = FA bonus screen; fa5 run = negotiation -> owner visit -> next game.
-- TODO Dream FA: bonus screen (award strings $86:BE34.. on sheet 0x251FFD, units 人/点, 合計, ボーナス plate, owner
-  message with X億Y万 amounts: money format needs the formatting code), negotiation screen (N回目の提示額を決めて下さい,
-  今シーズン, 契約金, 残り持ち金), slot icons 夢1-3/消す (shaded kanji, left as is for now).
+- DONE 2026-12-09 Dream FA screens (fa.py, verified): bonus screen (award names, BONUS/TOTAL, owner's bubble),
+  money shown as "ddd0M" everywhere (formatters $86:E635, $86:DDD5, info line $86:C7EB patched), player pick and
+  release headers (glyph tiles shared between the two: one pool), info line (position letter, B:R/T:L, HR/ER,
+  salary), negotiation screen (prompt "Offer N: Name your amount", Salary, BONUS / FUNDS LEFT plates). States:
+  work/sf5/en/fn/s003000.mss = pick screen, work/sf5/en/neg/s000900.mss = negotiation. After the negotiation the
+  owner's office, team select and batting order are already English.
+- LEFT AS IS: FA slot icons 夢1-3/消す (shaded kanji).
 - TODO: post-game newspaper (ナムコスポーツ, headline 采配快勝...) and box score; stadium capacity 人; at-bat result
   plates in 0x1336B9 tiles $A0+; scoreboard card / banners; mode select multi labels; OB team select, all-star,
   league screens, editor (many strings); title logo.
