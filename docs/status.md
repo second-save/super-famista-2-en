@@ -222,10 +222,20 @@ Not seen: IS CRUSHED (loss + big margin needs two forces; same selection code as
   0x146A9D: HR, RBI, ER, inning arrows), options (labels + value sprites 0x0DE350), scoreboard card (stadium plates
   0x1735BE, banners 0x14A1C0), all-star EAST/WEST (0x08DD72), league title menu + league font strings (text.py
   LEAGUE_STRINGS, font 0x12AFC2 has A-Z: strings rewritten in place).
-- NEXT league sub-screens (scenes: work/sf4/lsk/0..6 states = icons 設 勝 対 得 手 30 EX + A): BG1 sheet 0x138AC1
-  (+0x190A62 overlay) kanji headers 試 勝 敗 勝率 差 / 得 失 打率 防率 本 盗 / 打 点 / チーム内打撃成績 / 打撃30傑,
-  settings screen (6チーム 26回戦 9イニング DH制, column heads), kana manager + stadium names. Glyph-level swap is
-  not enough (率/勝/打 tiles shared between words): find each header's map source and re-lay in cells.
-- Then Tryout (kana font 0x143F95, bubbles `$87:BA6A`), rookie list, name entry.
+- DONE 2026-12-09 league (verified): settings (TEAMS, EACH (GMS), INNS, DH, PLAYER/MGR/HOME PARK), standings
+  (G W L PCT GB), team stats (R RA AVG ERA HR SB), player stats heads (AB AVG HR RBI SB, LABELS on 0x190A62) and
+  titles (text.py LEAGUE_STRINGS: TEAM STATS, TOTAL, TEAM PITCH, HITTERS, PITCHERS).
+- DONE 2026-12-09 kana font 0x143F95 redrawn Latin (games/sf4/kana.py ENGLISH: code c = A-Z . , ' - & 0-9 ! ? : /
+  a-z ( ) + # $ % ; < >; name entry grid follows code order). Re-encoded: manager names (0x28C7D, 3 chars), stadium
+  kana (0x25DD4 / 0x25FD4, 6 chars), DH なし/あり -> NO/ON, らいばる -> RIVAL.
+- DONE 2026-12-09 Tryout: coach bubbles (kana.BUBBLES, 14 lines, `$87:BA6A` word strings in place, {A}/{B} pad
+  icons), BG1 labels of the 4 Tryout screens (LABELS: tiles 0x0E8000, defs 0x175BB8, index $B3:EE00..EF80: name and
+  profile prompts, profile labels, event table RUN ARM BAT HR FLD PTCH SUM, result bubble + "Sign with us? (save)"),
+  profile/result kanji (gfx.TRY_SLOTS/TRY_TINY on LZ 0x13C7DD, position table $85:ADF8 -> MGR P C 1B..OF, result
+  card immediates TRY_IMM). Verified: name entry, profile (all positions, pitcher RO / R), event table, bubble 1.
+  NOT seen: result screen / result card (needs a full Tryout run), the other 6 bubbles on screen.
+- NEXT: Tryout event HUD (タイム / POWER / 角度, 1投 2投, GOAL! / GO!), result screen check; league icon bar
+  (設 勝 対 得 手 30 EX), team pitching header (glyphs built at runtime, not in an LZ block), rookie list
+  (header strings $85:E047.., its own kanji sheet), then QA tour + release.
 - Text engine strings (`$87:BAC0` 393 sites + BAEA + BA6A word strings): per-screen BG3 font sheets, decode by
   glyph, English font in each sheet, re-encode; then graphics text (menu labels, headers), Tryout mode, league.
