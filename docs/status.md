@@ -234,8 +234,17 @@ Not seen: IS CRUSHED (loss + big margin needs two forces; same selection code as
   profile/result kanji (gfx.TRY_SLOTS/TRY_TINY on LZ 0x13C7DD, position table $85:ADF8 -> MGR P C 1B..OF, result
   card immediates TRY_IMM). Verified: name entry, profile (all positions, pitcher RO / R), event table, bubble 1.
   NOT seen: result screen / result card (needs a full Tryout run), the other 6 bubbles on screen.
-- NEXT: Tryout event HUD (タイム / POWER / 角度, 1投 2投, GOAL! / GO!), result screen check; league icon bar
-  (設 勝 対 得 手 30 EX), team pitching header (glyphs built at runtime, not in an LZ block), rookie list
-  (header strings $85:E047.., its own kanji sheet), then QA tour + release.
+- DONE 2026-12-09 (verified): Tryout event HUD (gfx.TRY_HUD_WORDS on LZ 0x16BC69: TIME, ANG., HITS, "1)" "2)"
+  "3)" for 投/打, BALL for 球目); rookie list font + strings (gfx.ROOKIE_*, LZ 0x170DA7: ROOKIE LIST, EXIT seen;
+  DELETE ONE PLAYER., ACTIVE, BENCHED, DROP, DO NOTHING need a rookie to show); league icons (gfx.LEAGUE_ICONS, OBJ
+  LZ 0x0F8DE7: SET STD VS TM PLR, top-30 keys AVG HR RBI SB / ERA W SV K, PIT/HIT); title logo
+  (tools/make_logo_sf4.py -> games/sf4/logo.bin, force-added like sf1/sf3; gfx.title_logo: BG1 LZ 0x0D563E with
+  the map hardcoded, OBJ LZ 0x0E11B4). Probe tools/lua/wramdump.lua (WRAM at frame AT).
+- KNOWN LEFT: team pitching / top-30 pitchers header (防 勝 敗 S 回 振): its tiles are not in any LZ block, ROM or
+  WRAM image found (composed at runtime?), its map is none of $B4:B792/B812 or the league defs. Tryout result
+  screen + other 5 events' bubbles not seen on screen (mashing A never connects in the HR event).
+- OPEN for the user: attract-mode stadium cards are Namco's own English (SYACHIHOKO, UMAKA DOME, SIKASENBEI,
+  ROKKOSAN); our menus keep the series names (SHACHIHOKO, YUMMY DOME as SF3, DEER COOKIE, MT. ROKKO as SF2).
+- NEXT: in-game menus (pause, substitutions, umpire calls), best-of-3 flow, then QA tour vs JP + release build.
 - Text engine strings (`$87:BAC0` 393 sites + BAEA + BA6A word strings): per-screen BG3 font sheets, decode by
   glyph, English font in each sheet, re-encode; then graphics text (menu labels, headers), Tryout mode, league.
