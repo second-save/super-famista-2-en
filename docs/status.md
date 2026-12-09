@@ -1,7 +1,7 @@
 # Status
 
-Working on **Super Famista 4** (started 2026-12-09, user: "go for sf4"; SF1-SF3 v1.0 are out). One game at a time,
-don't stop mid-game. SF4 state is in the "SF4" section at the end; earlier games' history above it.
+Working on **Super Famista 5** (started 2026-12-09, user: "go for sf5"; SF1-SF4 v1.0 are out). One game at a time,
+don't stop mid-game. SF5 state is in the "SF5" section at the end; earlier games' history above it.
 
 ## Done
 - Repo/tooling (2026-12-08): ROMs pinned, guard hook, `tools/check.py` pre-commit, shared Mesen via `MESEN=` env.
@@ -265,5 +265,22 @@ Not seen: IS CRUSHED (loss + big margin needs two forces; same selection code as
   `sf4`, same history; push main to origin, sf2, sf3 and sf4), release tag sf4-v1.0 with zip + bps. README.md has
   an SF4 section (media docs/media/sf4 from the QA tour runs).
 - NEXT: SF5.
-- Text engine strings (`$87:BAC0` 393 sites + BAEA + BA6A word strings): per-screen BG3 font sheets, decode by
-  glyph, English font in each sheet, re-encode; then graphics text (menu labels, headers), Tryout mode, league.
+
+## SF5
+- Recon (2026-12-09): docs/re/sf5.md (same engine as SF4: LZ `$87:804F`, metatiles `$87:8000`, string engine
+  `$87:CDD1`; Dream FA dialogue interpreter `$86:F167`). Build `python3 -X utf8 tools/build_sf5.py` -> build/sf5_en.sfc
+  (padded to 3 MB, grown blocks go to 0x280000+). Shared helpers: tools/lzbuild.py (SF4 too), SF4 modules loaded with
+  `sf2mod.load(name, "sf4")` (games/sf5/gfx.py `sf4_edit` runs an SF4 edit on SF5's copy of a block).
+- Scene tool `tools/debug/sf5_scene.sh SCENE|all OUT [ROM]` (PROBE=1: lzlog + metalog + ppudump; STR=1: string log).
+  Fresh save work/sf5/blank.srm. JP runs: work/sf5/scenes_jp, probes work/sf5/p/<scene>. Play session work/sf5/m (JP,
+  Dream FA to the first pitch). work/sf5/lzall = every LZ block seen (lzcat + lzlog).
+- DONE names: games/sf5/names.tsv (437: 215 by glyph shape from SF2-SF4, 222 read; `check` = unsure), tools/sf5_names.py.
+- DONE graphics (games/sf5/gfx.py, verified): menu header + 8 card labels (condensed tall font `tall_mask`; the menu
+  chr block grows to 512 tiles), MODE/TEAM/STADIUM SELECT plates, 13 stadium names rotated in their vertical plates
+  (`small_mask`), pitcher/batter font (SF4 game_font on 0x168FA3: RO, E, STAM, HR), in-game HUD (SF4 hud_font on the
+  identical 0x1433F6), umpire calls (SF4 ump_calls on 0x1336B9 + BALL FOUR rows).
+- DONE strings (games/sf5/text.py, SF4's text.edits): PITCHER SELECT, BATTING ORDER.
+- TODO: stadium capacity 人 (part of the stadium picture); at-bat result plates in 0x1336B9 tiles $A0+ (アウト ヒット
+  二塁打 ... where shown?); scoreboard card / banners; substitution menu; options; mode select multi labels;
+  OB team select (50s-90s plates), all-star, league screens, editor (many strings), Dream FA: slots, owner dialogue
+  (script bank $86, per-scene BG3 fonts: re-encode + more pages), negotiations, results; title logo; newspaper?

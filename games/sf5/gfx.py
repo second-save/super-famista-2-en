@@ -29,6 +29,15 @@ def sf4_edit(out, fn, sf4_src, src):
 # 本 $AA, batter bar 内外野 打ち率, 監督).
 GAME_FONT = 0x168FA3
 HUD_FONT = 0x1433F6   # in-game HUD font: byte-identical to SF4's 0x146A9D (回表裏 番 本 打点 防)
+# Umpire calls (BG3 LZ $A6:B6B9, tiles $100+): pictures laid out as SF4's 0x13BDCA (sf4gfx.UMP_PICS); the フォアボール
+# rows (FOUR + BALL) at $84:91E3.. are swapped to read BALL FOUR, as SF4.
+UMP_CALLS = 0x1336B9
+UMP_FOUR_ROWS = [0x211E3, 0x211EE, 0x211F9]
+
+
+def ump_templates(orig):
+    sf4gfx.UMP_FOUR_ROWS = UMP_FOUR_ROWS
+    return sf4gfx.ump_templates(orig)
 
 
 def tall_mask(text, bold=True):
@@ -177,6 +186,7 @@ def edits(orig):
     stadium_names(out)
     sf4_edit(out, sf4gfx.game_font, sf4gfx.GAME_FONT, GAME_FONT)
     sf4_edit(out, sf4gfx.hud_font, sf4gfx.HUD_FONT, HUD_FONT)
+    sf4_edit(out, sf4gfx.ump_calls, sf4gfx.UMP_CALLS, UMP_CALLS)
     for dsrc, meta in metas.items():
         def defs(b, meta=meta):
             b[:] = meta.defs
