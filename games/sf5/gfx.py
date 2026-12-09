@@ -265,6 +265,38 @@ def title_logo(out):
     out.setdefault(TITLE_OBJ, []).append(objfn)
 
 
+# Small logo of the game intro (OBJ LZ 0x143C7C loaded at OBJ tile $60; 16x16 sprites $C8 $CA $CC $CE $E0 over
+# $E2..$EA, screen 80x32, palette 2): スーパー in yellows 7-9 outlined a, ファミスタ red e outlined navy b, then a
+# yellow 5 (x >= 63, kept).
+MINI_LOGO, MINI_W = 0x143C7C, 63
+MINI_SPRITES = [[0xC8, 0xCA, 0xCC, 0xCE, 0xE0], [0xE2, 0xE4, 0xE6, 0xE8, 0xEA]]
+
+
+def mini_logo(out):
+    def at(x, y):
+        t = MINI_SPRITES[y // 16][x // 16] - 0x60 + (x % 16) // 8 + 16 * ((y % 16) // 8)
+        return t * 32, x % 8, y % 8
+
+    def fn(b):
+        gfxtext.BPP = 4
+        layer = {}
+        for text, y0, face, edge in (("SUPER", 3, (7, 8, 9), 0xA), ("FAMISTA", 18, (0xE,), 0xB)):
+            m = tall_mask(text)
+            x0 = MINI_W - 2 - len(m[0])   # right-aligned against the 5
+            ink = {(x0 + x, y0 + y): face[y * len(face) // len(m)]
+                   for y, row in enumerate(m) for x, p in enumerate(row) if p == "#"}
+            for x, y in ink:
+                for dx in (-1, 0, 1):
+                    for dy in (-1, 0, 1):
+                        if (x + dx, y + dy) not in ink and 0 <= x + dx < MINI_W:
+                            layer[x + dx, y + dy] = edge
+            layer.update(ink)
+        for y in range(32):
+            for x in range(MINI_W):
+                gfxtext._put(b, *at(x, y), layer.get((x, y), 0))
+    out.setdefault(MINI_LOGO, []).append(fn)
+
+
 def stadium_kanji(out):
     def fn(b):
         gfxtext.BPP = 2
@@ -453,6 +485,7 @@ def edits(orig):
     stadium_kanji(out)
     kobe_banner(out)
     title_logo(out)
+    mini_logo(out)
     options(orig, out, metas)
     owner_sign(out)
     fa_logo(out)
