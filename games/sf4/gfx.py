@@ -104,7 +104,10 @@ LABELS = [
     # league records: tiles $A7:8AC1, defs $AD:FBA3, 4 screens $B3:FA00 (settings) /FA80 (standings) /FB00 (vs)
     # /FB80 (team stats); glyph 2, shadow 3 on 0.
     (0x138AC1, 0x16FBA3, (0x19FA00, 0x19FA80, 0x19FB00, 0x19FB80),
-     [0x4E, 0x4F, 0x54, 0x55] + span(0x77, 0x86) + span(0xA2, 0xB9), 2, (0, 3), [
+     [0x4E, 0x4F, 0x54, 0x55] + span(0x77, 0x86) + span(0xA2, 0xB9) + span(0x3B, 0x3E) + span(0x40, 0x4C)
+     + span(0x4E, 0x52) + span(0x54, 0x6E), 2, (0, 3), [
+        ((0, 10, 5, 5), "TEAMS"), ((0, 14, 5, 4), "EACH"), ((0, 16, 6, 5), " GMS)"),   # チーム 回戦 試合)
+        ((0, 20, 5, 5), "INNS"), ((0, 24, 2, 6), "DH"),                                # イニング DH制 (settings)
         ((1, 6, 11, 2), "G"), ((1, 6, 15, 2), "W"), ((1, 6, 19, 2), "L"), ((1, 6, 22, 4), "PCT"),
         ((1, 6, 28, 2), "GB"),                            # 試 勝 敗 勝率 差 (standings)
         ((3, 6, 7, 2), "R"), ((3, 6, 11, 2), "RA"), ((3, 6, 14, 4), "AVG"), ((3, 6, 19, 4), "ERA"),
@@ -458,6 +461,41 @@ def all_star(out):
     out.setdefault(ASTAR, []).append(fn)
 
 
+# League settings column heads (BG1 sheet 0x138AC1, screen $B3:FA00): small kana (fill 2, shadow 3) over tile rows
+# 5-7, cols 15-30, between dividers (colours b/1). Erased (2/3 -> 0) and set in namefont capitals on row 6.
+LSET_ROWS = [span(0x09, 0x0B) + span(0x0D, 0x0F) + span(0x10, 0x15), span(0x17, 0x26), span(0x28, 0x37)]
+LSET_STRIP = span(0x17, 0x26)   # row 6, cols 15-30
+LSET_HEADS = ["PLAYER", "MGR", "HOME PARK"]   # プレイヤー イニシャル ホームグラウンド
+
+
+def league_set(out):
+    import namefont
+
+    def fn(b):
+        gfxtext.BPP = 4
+        for tiles in LSET_ROWS:
+            for t in tiles:
+                for y in range(8):
+                    for x in range(8):
+                        if gfxtext._get(b, t * 32, x, y) in (2, 3):
+                            gfxtext._put(b, t * 32, x, y, 0)
+        cols = [x for x in range(128) if gfxtext._get(b, LSET_STRIP[x // 8] * 32, x % 8, 4) == 0xB]
+        segs = list(zip(cols, cols[1:]))
+        assert len(segs) == len(LSET_HEADS), cols
+        ink = set()
+        for (a, z), text in zip(segs, LSET_HEADS):
+            w = namefont.width(text)
+            x = a + 2 + (z - a - 2 - w) // 2
+            assert x > a + 1 and x + w < z, (text, a, z, w)
+            for c, g in zip(text, namefont.gaps(text) + [0]):
+                ink |= {(x + dx, 1 + yy) for yy, row in enumerate(namefont.GLYPHS[c][:6])
+                        for dx, p in enumerate(row) if p == "#"}
+                x += len(namefont.GLYPHS[c][0]) + g
+        for (px, py), v in [((x + 1, y + 1), 3) for x, y in ink] + [(p, 2) for p in ink]:
+            gfxtext._put(b, LSET_STRIP[px // 8] * 32, px % 8, py, v)
+    out.setdefault(0x138AC1, []).append(fn)
+
+
 def edits(orig):
     out, metas = {}, {}
     headers(orig, out, metas)
@@ -470,6 +508,7 @@ def edits(orig):
     hud_font(out)
     opt_values(out)
     banners(out)
+    league_set(out)
     all_star(out)
     for dsrc, meta in metas.items():
         def defs(b, meta=meta):
