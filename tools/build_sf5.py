@@ -20,6 +20,7 @@ import fa
 import trivia
 import stampfont
 import editor
+import paper
 
 ORIG = ROOT / "rom/Super Famista 5 (Japan).sfc"
 OUT = ROOT / "build/sf5_en.sfc"
@@ -56,7 +57,8 @@ def build(identity=False):
         team_blocks(rom, orig, space)
         sheets, new = text.edits(orig)
         blocks = {src: [fn] for src, fn in sheets.items()}
-        for part in (gfx.edits(orig), fa.edits(orig), trivia.edits(orig), stampfont.edits(orig), editor.edits(orig)):
+        for part in (gfx.edits(orig), fa.edits(orig), trivia.edits(orig), stampfont.edits(orig), editor.edits(orig),
+                     paper.edits(orig)):
             for src, fns in part.items():
                 blocks.setdefault(src, []).extend(fns)
         for src, fns in blocks.items():

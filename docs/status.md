@@ -305,6 +305,21 @@ Not seen: IS CRUSHED (loss + big margin needs two forces; same selection code as
   LZ 0x0D0000 + routines in free space via `$87:CDD1`), pre-game card (date "4/ 5 (FRI)", RANK, W, AWAY/HOME;
   weekday table $85:D678) and the three badges (OPENING DAY, JAPAN SERIES GAME n, ALL-STAR GAME).
   States: tools/debug/sf5_scene.sh league / leaguesetup; tiles load on entering a view, so rebuild the scene state.
-- TODO: post-game newspaper (ナムコスポーツ, headline 采配快勝...) and box score; at-bat result plates in 0x1336B9
-  tiles $A0+; scoreboard card / banners; mode select multi labels; OB team select, all-star, editor (many strings);
-  league: schedule "4TH MONTH" title wording, other league screens reached mid-season (not checked).
+- DONE 2026-12-09 player editor (games/sf5/editor.py, stampfont.py, text.py; verified): list strings (BATTER, PH,
+  CL, MGR, ACTIVE/INACTIVE, EDIT IN/OUT DEL on sheet 0x14F876), BG1 titles PLAYER EDITOR / ENTER PLAYER DATA / SAVE
+  EDITS? and data labels (defs 0x132BF5, 6 screens; 背番/人気/スタミナ shortened to free tiles for 打/守/左 which shared
+  with 打順/守備/右), value glyphs R/L/S and positions MGR P C IF OF UT (sheet 0x132129, table $84:E0D9), NAME DRAW:
+  ABC/abc buttons, both stamp fonts Latin (◀▶ order: upper first / lower first, blank slot after = space), help
+  sprites (OBJ 0x0FB776: A DRAW, B ERASE, XY BACK, WHICH TEAM?/PLAYER?, ALL/LEFT/RIGHT, DRAW A NAME TO CONTINUE!).
+  Routes: sf5_scene.sh edit + "6 a;250 -" = NAME DRAW, + "6 a;250 -" again = data screen. NOT seen in game: pitcher
+  data screen (offline render only), ALL/LEFT/RIGHT step. LEFT AS IS: default names 新人くん/助っ人くん (drawn
+  pictures, the player redraws them).
+- DONE 2026-12-09 post-game newspaper + box score (games/sf5/paper.py, docs/re/sf5.md "Newspaper"): masthead NAMCO
+  SPORTS (rotated), MIN / ATT, 16 top words, 7 bottom words + side columns, 3 cheer phrases (sprite pictures redrawn
+  through their metasprites, overlapping sprites cleared under each pixel), box-score headers AB H HR RBI SB AVG /
+  IP H HR K R ERA (13 tiles appended to BG2 0x22E70C), position glyphs CF LF 1B ... DH PH PR W L (font 0x26662A).
+  Route: work/sf5/np_en/s000600.mss + "400 -" = newspaper, + "6 a;200 -" = box score. Seen in game: SMART MOVES /
+  EASY WIN + NICE / BINGO!; the other words only in the offline preview.
+- TODO: at-bat result plates in 0x1336B9
+  tiles $A0+; scoreboard card / banners; league: schedule "4TH MONTH" title wording, other league screens reached
+  mid-season (not checked).

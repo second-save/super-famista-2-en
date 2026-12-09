@@ -41,6 +41,17 @@ Free $FF/$00 runs are small (largest 0x4BEB at 0x1B415): the build pads the ROM 
   save slots $86:E5FA/E606/E610, ...). FA text sheet LZ 0x251FFD (bonus award names, 人点×=, P, 億千万円, positions
   内外野手 ..., save-slot labels).
 
+## Newspaper (post-game, `games/sf5/paper.py`)
+- BG2 (4bpp, VRAM 0x8000): tiles LZ $C5:E70C (235 tiles; `$8A:CCB0` DMAs a fixed 0x2000, so $EB-$FF can be appended),
+  4x4 metatile defs LZ $CC:8000 (newspaper = left 32 columns, box score = right). BG3 2bpp box-score font LZ $CC:E62A
+  (16x16 glyph c = c, c+1 / c+16, c+17: $60 勝 $62 敗 $64 S $66-$6E 投捕一二三 $80-$88 遊左中右指 $A2 打 $A4 走).
+- Headline sprites: metasprite lists in bank $8A (`$89:C504`: count, then y, x, tile, size $AAAA = 32x32). OAM order
+  = list order, the first sprite wins where they overlap (the hidden ones show through transparent pixels).
+  Top word $F008 & $0F: blocks $89:D814 (3-byte), DMA lists $8A:D083 + [$8A:D12D + 2k] (src, VRAM, size; FFFF end),
+  metasprite [$8A:D14D + 2k], OBJ $60-$BF; V打/Vアーチ share the V, 2/3ラン and 3/4/5タコ their suffix.
+  Bottom word + side column $F096 & 7: block $89:D757 [k >> 1], page k & 1 (0x1000), metasprite [$8A:D03D + 2k],
+  OBJ $100+. Cheer phrase 決めた!/ズバリ!/監督: LZ $CB:E8E7 page 0x400, metasprite $8A:8876, OBJ $E0.
+
 ## RAM (game)
 - $7E:0404/0406 = runs (visitors/home; `$88:F2F8 INC $0404,x`, x = $05F4 = batting team 0/2), line score words
   $7E:0580 (visitors) / $7E:07BE (home), $FFFF = not played; $7E:0410 = outs. Poking $0404 = 30 then $0410 = 3 in
