@@ -1,0 +1,440 @@
+# block	slot	japanese	english	note
+# Kanji teams (name images, LZ blocks loaded by $87:9C3A / $87:9F11). Rows from SF2-SF4 where the glyph
+# shape matches; TODO rows are read off `tools/sf5_names.py sheet`. Rules: glossary.md "Player names".
+0	0	マック	Mack
+0	1	川相	Kawai
+0	2	松井	Matsui	sf4
+0	3	落合	Ochiai	sf4
+0	4	広沢	Hirosawa	sf4
+0	5	吉岡	Yoshioka
+0	6	元木	Motoki	sf4
+0	7	村田真	Murata Shin	sf4
+0	8	後藤	Goto
+0	9	吉村	Yoshimura	sf4
+0	10	高村	Takamura	sf4
+0	11	杉山	Sugiyama	sf4
+0	12	岸川	Kishikawa	sf4
+0	13	岡崎	Okazaki	sf4
+0	14	斎藤雅	Saito Masa
+0	15	槙原	Makihara	sf4
+0	16	川口	Kawaguchi
+0	17	河原	Kawahara
+0	18	河野	Kono	sf4
+0	19	宮本	Miyamoto	sf4
+0	20	石毛	Ishige	sf4
+0	21	西山	Nishiyama
+0	22	長嶋	Nagashima	sf4
+1	0	飯田	Iida	sf4
+1	1	稲葉	Inaba
+1	2	土橋	Dobashi	sf4
+1	3	オマリー	O'Malley	sf4
+1	4	古田	Furuta	sf4
+1	5	秦	Hata	sf4
+1	6	池山	Ikeyama	sf4
+1	7	ミューレン	Mullen	sf4
+1	8	金森	Kanamori	sf4
+1	9	辻	Tsuji	sf4
+1	10	城	Jo	sf4
+1	11	真中	Manaka	sf4
+1	12	大野	Ono	sf4
+1	13	野口	Noguchi
+1	14	ブロス	Bross
+1	15	石井	Ishii	sf4
+1	16	山部	Yamabe	sf4
+1	17	吉井	Yoshii	sf4
+1	18	岡林	Okabayashi
+1	19	伊東	Ito
+1	20	山田	Yamada	sf4
+1	21	高津	Takatsu
+1	22	野村	Nomura	sf4
+2	0	波留	Hatoru	sf4
+2	1	石井	Ishii	sf4
+2	2	鈴木	Suzuki	sf4
+2	3	ブラッグス	Braggs	sf4
+2	4	ローズ	Rhodes	sf4
+2	5	駒田	Komada	sf4
+2	6	進藤	Shindo	sf4
+2	7	谷繁	Tanishige	sf4
+2	8	佐伯	Saeki	sf4
+2	9	畠山	Hatakeyama	sf4
+2	10	宮里	Miyazato	sf4
+2	11	高橋	Takahashi	sf4
+2	12	秋元	Akimoto	sf4
+2	13	万永	Mannaga
+2	14	斎藤隆	Saito Taka	sf4
+2	15	三浦	Miura
+2	16	五十嵐	Igarashi	sf4
+2	17	田辺	Tanabe	sf4
+2	18	野村	Nomura	sf4
+2	19	島田	Shimada	sf4
+2	20	盛田	Morita	sf4
+2	21	佐々木	Sasaki	sf4
+2	22	大矢	Oya
+3	0	立浪	Tatsunami	sf4
+3	1	種田	Taneda	sf4
+3	2	音	Oto	sf4
+3	3	パウエル	Powell	sf4
+3	4	大豊	Taiho	sf4
+3	5	金村	Kanemura	sf4
+3	6	彦野	Hikono	sf4
+3	7	中村	Nakamura	sf4
+3	8	山崎	Yamazaki	sf4
+3	9	山田	Yamada	sf4
+3	10	川又	Kawamata
+3	11	愛甲	Aiko	sf4
+3	12	矢野	Yano	sf4
+3	13	鳥越	Torigoe
+3	14	今中	Imanaka	sf4
+3	15	山本昌	Yamamoto Masa	sf4
+3	16	前田	Maeda	sf4
+3	17	佐藤	Sato	sf4
+3	18	村田	Murata	sf4
+3	19	古池	Furuike
+3	20	鹿島	Kashima	sf4
+3	21	郭	Kaku	sf4
+3	22	星野	Hoshino	sf4
+4	0	和田	Wada	sf4
+4	1	関川	Sekikawa
+4	2	クールボー	Coolbaugh
+4	3	グレン	Glenn
+4	4	石嶺	Ishimine
+4	5	桧山	Hiyama
+4	6	新庄	Shinjo
+4	7	久慈	Kuji	sf4
+4	8	長島	Nagashima	sf4
+4	9	亀山	Kameyama	sf4
+4	10	八木	Yagi	sf4
+4	11	鮎川	Ayukawa
+4	12	萩原	Hagiwara
+4	13	木戸	Kido
+4	14	藪	Yabu	sf4
+4	15	湯舟	Yufune	sf4
+4	16	郭李	Kuo Lee	sf4
+4	17	山崎	Yamazaki	sf4
+4	18	川尻	Kawajiri
+4	19	竹内	Takeuchi
+4	20	久保	Kubo
+4	21	古溝	Furumizo
+4	22	藤田	Fujita
+5	0	野村	Nomura	sf4
+5	1	正田	Shoda	sf4
+5	2	前田智	Maeda Tomo	sf4
+5	3	江藤	Eto	sf4
+5	4	金本	Kanemoto	sf4
+5	5	緒方	Ogata	sf4
+5	6	浅井	Asai
+5	7	瀬戸	Seto
+5	8	御船	Mifune
+5	9	仁平	Nihei	sf4
+5	10	高	Ko
+5	11	町田	Machida	sf4
+5	12	西山	Nishiyama	sf4
+5	13	小早川毅	Kobayakawa	sf4
+5	14	山内	Yamauchi
+5	15	紀藤	Kito	sf4
+5	16	大野	Ono	sf4
+5	17	近藤	Kondo	sf4
+5	18	望月	Mochizuki
+5	19	高橋健	Takahashi Ken
+5	20	井上祐	Inoue Yu
+5	21	佐々岡	Sasaoka	sf4
+5	22	三村	Mimura	sf4
+6	0	ジャクソン	Jackson
+6	1	奈良原	Narahara	sf4
+6	2	佐々木	Sasaki	sf4
+6	3	清原	Kiyohara	sf4
+6	4	鈴木	Suzuki	sf4
+6	5	田辺	Tanabe	sf4
+6	6	垣内	Kakiuchi
+6	7	伊東	Ito	sf4
+6	8	松井	Matsui	sf4
+6	9	大塚	Otsuka	sf4
+6	10	笘篠	Tomashino	sf4
+6	11	前原	Maehara
+6	12	羽生田	Hanyuda	sf4
+6	13	植田	Ueda	sf4
+6	14	郭	Kaku	sf4
+6	15	新谷	Shintani
+6	16	石井丈	Ishii Take	sf4
+6	17	小野	Ono	sf4
+6	18	横田久	Yokota Hisa
+6	19	竹下	Takeshita
+6	20	鹿取	Katori	sf4
+6	21	潮崎	Shiozaki	sf4
+6	22	東尾	Higashio	sf4
+7	0	デューシー	Ducey
+7	1	広瀬	Hirose
+7	2	片岡	Kataoka	sf4
+7	3	田中	Tanaka	sf4
+7	4	ブリトー	Brito
+7	5	井出	Ide
+7	6	渡辺	Watanabe
+7	7	田口	Taguchi	sf4
+7	8	上田	Ueda	sf4
+7	9	川名	Kawana
+7	10	鈴木	Suzuki	sf4
+7	11	小川	Ogawa
+7	12	山下	Yamashita	sf4
+7	13	森	Mori
+7	14	グロス	Gross
+7	15	西崎	Nishizaki	sf4
+7	16	下柳	Shimoyanagi	sf4
+7	17	岩本	Iwamoto
+7	18	今関	Imazeki
+7	19	島崎	Shimazaki
+7	20	長富	Nagatomi
+7	21	金石	Kaneishi	sf4
+7	22	上田	Ueda	sf4
+8	0	諸積	Morozumi
+8	1	平井	Hirai	sf4
+8	2	堀	Hori	sf4
+8	3	フランコ	Franco
+8	4	初芝	Hatsushiba	sf4
+8	5	仁村	Nimura	sf4
+8	6	南渕	Minamibuchi	sf4
+8	7	林	Hayashi
+8	8	定詰	Sadazume
+8	9	西村	Nishimura	sf4
+8	10	五十嵐	Igarashi	sf4
+8	11	平野	Hirano	sf4
+8	12	田村	Tamura	sf4
+8	13	サブロー	Saburo
+8	14	伊良部	Irabu	sf4
+8	15	ヒルマン	Hillman
+8	16	小宮山	Komiyama	sf4
+8	17	園川	Sonokawa
+8	18	黒木	Kuroki
+8	19	仲田	Nakada	sf4
+8	20	河本	Kawamoto	sf4
+8	21	成本	Narimoto	sf4
+8	22	江尻	Ejiri
+9	0	大村	Omura
+9	1	荒井	Arai	sf4
+9	2	村上	Murakami
+9	3	石井	Ishii	sf4
+9	4	鈴木	Suzuki	sf4
+9	5	中村紀	Nakamura Nori	sf4
+9	6	水口	Mizuguchi	sf4
+9	7	古久保	Furukubo	sf4
+9	8	大石	Oishi
+9	9	スチーブンス	Stevens	sf4
+9	10	内匠	Takumi	sf4
+9	11	吉田剛	Yoshida Tsuyoshi	sf4
+9	12	藤立	Fujitate	sf4
+9	13	光山	Mitsuyama	sf4
+9	14	山崎	Yamazaki	sf4
+9	15	小池	Koike	sf4
+9	16	西村	Nishimura	sf4
+9	17	高村	Takamura	sf4
+9	18	池上	Ikegami
+9	19	酒井	Sakai
+9	20	佐野	Sano	sf4
+9	21	赤堀	Akahori	sf4
+9	22	佐々木	Sasaki	sf4
+10	0	イチロー	Ichiro
+10	1	田口	Taguchi	sf4
+10	2	D・J	D.J.
+10	3	ニール	Neal
+10	4	藤井	Fujii
+10	5	小川	Ogawa
+10	6	馬場	Baba
+10	7	中嶋	Nakajima
+10	8	勝呂	Suguro	sf4
+10	9	福良	Fukura	sf4
+10	10	柴原	Shibahara	sf4
+10	11	高橋智	Takahashi Tomo	sf4
+10	12	本西	Motonishi	sf4
+10	13	三輪	Miwa
+10	14	長谷川	Hasegawa	sf4
+10	15	野田	Noda	sf4
+10	16	星野	Hoshino	sf4
+10	17	佐藤	Sato	sf4
+10	18	高橋功	Takahashi Isao	sf4
+10	19	小林	Kobayashi
+10	20	野村	Nomura	sf4
+10	21	平井	Hirai	sf4
+10	22	仰木	Ogi	sf4
+11	0	松永	Matsunaga	sf4
+11	1	浜名	Hamana	sf4
+11	2	秋山	Akiyama	sf4
+11	3	小久保	Kokubo	sf4
+11	4	吉永	Yoshinaga	sf4
+11	5	石毛	Ishige	sf4
+11	6	山崎	Yamazaki	sf4
+11	7	藤本	Fujimoto	sf4
+11	8	村松	Muramatsu
+11	9	若井	Wakai	sf4
+11	10	ライマー	Reimer	sf4
+11	11	湯上谷	Yugamiya
+11	12	山口裕	Yamaguchi Hiro	sf4
+11	13	坊西	Bonishi
+11	14	工藤	Kudo	sf4
+11	15	吉田豊	Yoshida Yutaka	sf4
+11	16	斎藤貢	Saito Mitsu
+11	17	若田部	Wakatabe	sf4
+11	18	渡辺秀	Watanabe Hide	sf4
+11	19	吉武	Yoshitake
+11	20	斎藤学	Saito Manabu
+11	21	木村	Kimura
+11	22	王	Oh	sf4
+12	0	ピノ	Pino	sf4
+12	1	クレス	Cless
+12	2	プライム	Prime	sf4
+12	3	パック	Pac	sf4
+12	4	平八	Heihachi
+12	5	早入れ	Hayaire	check
+12	6	たこいか	Takoika	check
+12	7	ソウルエッジ	Soul Edge
+12	8	ワルキューレ	Valkyrie	sf4
+12	9	ギル	Gil
+12	10	カイ	Ki
+12	11	クローヴィス	Clovis
+12	12	アチャ	Acha	sf4
+12	13	ミント	Mint
+12	14	R.R.R	R.R.R
+12	15	ソルバルウ	Solvalou	sf4
+12	16	グロブダー	Grobda
+12	17	BARI-ペン	Bari-Pen	check
+12	18	シグナス	Cygnus
+12	19	デビルカズヤ	Devil Kazuya
+12	20	パンチン	Punchin	check
+12	21	白怒火	Hakudoka	sf4
+12	22	パック	Pac	sf4
+13	0	ロッキー	Rocky
+13	1	シアトル	Seattle
+13	2	ロサンゼル	Los Angeles
+13	3	ニューヨーク	New York
+13	4	ラスベガス	Las Vegas
+13	5	サンディゴ	San Diego
+13	6	サンフラン	San Fran
+13	7	ハワイ	Hawaii
+13	8	ボストン	Boston
+13	9	アラスカ	Alaska
+13	10	ナイアガラ	Niagara
+13	11	デトロイト	Detroit
+13	12	グアム	Guam
+13	13	アーリントン	Arlington
+13	14	シカゴ	Chicago
+13	15	マイアミ	Miami
+13	16	ジャパン	Japan
+13	17	ミネソタ	Minnesota
+13	18	テキサス	Texas
+13	19	トロント	Toronto
+13	20	ヒューストン	Houston
+13	21	ソルトレーク	Salt Lake
+13	22	ワシントン	Washington
+14	0	ジャクソン	Jackson
+14	1	クールボー	Coolbaugh
+14	2	オマリー	O'Malley	sf4
+14	3	フランコ	Franco
+14	4	パウエル	Powell	sf4
+14	5	マック	Mack
+14	6	ローズ	Rhodes	sf4
+14	7	ジョー	Joe	check
+14	8	D・J	D.J.
+14	9	スチーブンス	Stevens	sf4
+14	10	デューシー	Ducey
+14	11	ニール	Neal
+14	12	ミューレン	Mullen
+14	13	デーブ	Dave	check
+14	14	グロス	Gross
+14	15	ブロス	Bross
+14	16	ヒルマン	Hillman
+14	17	ジョーンズ	Jones	sf4
+14	18	パウエル	Powell	sf4
+14	19	モンテ	Monte	check
+14	20	バークベック	Birkbeck	check
+14	21	シグペン	Thigpen	sf4
+14	22	ワシントン	Washington
+15	0	広瀬	Hirose	sf4
+15	1	豊田	Toyoda
+15	2	山内一	Yamauchi Kazu
+15	3	中西	Nakanishi
+15	4	張本	Harimoto
+15	5	野村	Nomura	sf4
+15	6	土井正三	Doi Shozo
+15	7	吉田	Yoshida	sf4
+15	8	青田	Aota
+15	9	川上	Kawakami
+15	10	千葉	Chiba
+15	11	近藤和	Kondo Kazu
+15	12	広岡	Hirooka
+15	13	森	Mori	sf4
+15	14	稲尾	Inao
+15	15	杉浦	Sugiura
+15	16	梶本	Kajimoto
+15	17	秋山	Akiyama	sf4
+15	18	尾崎	Ozaki
+15	19	高橋一	Takahashi Kazu
+15	20	坂東	Bando
+15	21	宮田	Miyata
+15	22	川上	Kawakami
+16	0	福本	Fukumoto
+16	1	柴田	Shibata	sf4
+16	2	王	Oh	sf4
+16	3	長嶋	Nagashima	sf4
+16	4	田淵	Tabuchi
+16	5	高田	Takada
+16	6	高木守	Takagi Mori
+16	7	山下	Yamashita	sf4
+16	8	藤田平	Fujita Taira
+16	9	木俣	Kimata
+16	10	長池	Nagaike
+16	11	土井正博	Doi Masahiro
+16	12	有藤	Arito
+16	13	大矢	Oya
+16	14	山田久	Yamada Hisa
+16	15	堀内	Horiuchi
+16	16	平松	Hiramatsu
+16	17	外木場	Sotokoba
+16	18	星野仙	Hoshino Sen
+16	19	安仁屋	Aniya
+16	20	松岡	Matsuoka
+16	21	江本	Emoto
+16	22	長嶋	Nagashima	sf4
+17	0	高橋慶	Takahashi Kei
+17	1	田尾	Tao
+17	2	簑田	Minoda
+17	3	山本浩	Yamamoto Koji
+17	4	衣笠	Kinugasa
+17	5	水谷	Mizutani
+17	6	山崎裕	Yamazaki Hiro
+17	7	梨田	Nashida
+17	8	香川	Kagawa
+17	9	島田誠	Shimada Makoto
+17	10	山本功	Yamamoto Ko	check
+17	11	田代	Tashiro
+17	12	柏原	Kashiwabara
+17	13	川藤	Kawato
+17	14	東尾	Higashio	sf4
+17	15	小林繁	Kobayashi Shige
+17	16	今井	Imai
+17	17	松沼兄	Matsunuma Sr
+17	18	牛島	Ushijima
+17	19	福間	Fukuma
+17	20	松沼弟	Matsunuma Jr
+17	21	山本和	Yamamoto Kazu
+17	22	山本浩	Yamamoto Koji
+18	0	高木豊	Takagi Yutaka
+18	1	高沢	Takazawa
+18	2	新井	Arai	sf4
+18	3	掛布	Kakefu
+18	4	宇野	Uno	sf4
+18	5	中畑	Nakahata
+18	6	栗山	Kuriyama
+18	7	達川	Tatsukawa
+18	8	片平	Katahira
+18	9	大島	Oshima	sf4
+18	10	加藤博	Kato Hiro
+18	11	佐野	Sano	sf4
+18	12	若菜	Wakana
+18	13	平田勝	Hirata Katsu
+18	14	村田兆	Murata Cho
+18	15	西本	Nishimoto
+18	16	遠藤	Endo
+18	17	新浦	Niura
+18	18	杉本	Sugimoto
+18	19	山内孝	Yamauchi Taka
+18	20	角	Sumi
+18	21	斎藤明	Saito Aki
+18	22	村田	Murata	sf4
