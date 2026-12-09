@@ -648,6 +648,35 @@ def rookie_strings(orig):
     return out
 
 
+# League icons (OBJ 4bpp LZ $9F:8DE7, 16x16 = tiles t, t+1 / t+16, t+17): border 8/A, fill 9, kanji B with a C
+# highlight on top. Inside cleared to 9, tiny namefont capitals in B / C.
+LEAGUE_ICONS = 0x0F8DE7
+LEAGUE_ICON_TEXT = {0x6A: "SET", 0x6C: "STD", 0x6E: "VS", 0x80: "TM", 0x82: "PLR",   # 設 勝 対 得 手 (menu bar)
+                    0x40: "AVG", 0x42: "HR", 0x44: "RBI", 0x46: "SB",                # 打 本 点 盗 (top 30 keys)
+                    0x48: "ERA", 0x4A: "W", 0x4C: "SV", 0x4E: "K",                    # 防 勝 S 振
+                    0x60: "PIT", 0x62: "HIT"}                                         # 投 打
+
+
+def league_icons(out):
+    import namefont
+
+    def fn(b):
+        gfxtext.BPP = 4
+        for t, text in LEAGUE_ICON_TEXT.items():
+            ink, x = set(), 0
+            for c in text:
+                g = namefont.GLYPHS[c]
+                ink |= {(x + dx, y) for y, row in enumerate(g[:6]) for dx, p in enumerate(row) if p == "#"}
+                x += len(g[0]) + 1
+            x0, y0 = (16 - (x - 1)) // 2, 5
+            ink = {(px + x0, py + y0) for px, py in ink}
+            for X in range(1, 15):
+                for Y in range(1, 15):
+                    v = 0xB if (X, Y) in ink else 0xC if (X, Y + 1) in ink else 9
+                    gfxtext._put(b, (t + X // 8 + 16 * (Y // 8)) * 32, X % 8, Y % 8, v)
+    out.setdefault(LEAGUE_ICONS, []).append(fn)
+
+
 def kana_font(out):
     """Kana font codes 0-79 redrawn as kana.ENGLISH (8x16 cells, ink 1, shadow 3 on 0)."""
     import kana
@@ -675,6 +704,7 @@ def edits(orig):
     try_kanji(out)
     try_hud(out)
     rookie_font(out)
+    league_icons(out)
     all_star(out)
     for dsrc, meta in metas.items():
         def defs(b, meta=meta):
