@@ -1,0 +1,56 @@
+# Dream FA dialogue (bank $86 interpreter, tools/sf5_script.py jp for the Japanese). One entry per "@offset" (the
+# original script's file offset). {XX ..} = control bytes (FA clear all, F3 clear box, FF wait, FD end, F9 n layout,
+# F4 n picture, F5-F8 states), "/" = new line. Width: 16 cells, 12 in layout 4, 8 in the negotiation replies;
+# 3 lines a page.
+
+# Negotiation: the player's reply to an offer.
+@35AAB
+{FA}{F9 01}I want/a raise./{FF}
+@35ABC
+{FA}{F9 01}I'd love/a raise./{FF}
+@35AD2
+{FA}{F9 01}I want/a lot!/{FF}
+@35AE6
+{FA}{F9 01}Whoa!/Really?!/{FF}
+@35AFC
+{FA}{F9 01}Mm-hmm,/nice!/{FF}
+@35B0D
+{FA}{F9 01}Hmm.../Only so?/{FF}
+@35B21
+{FA}{F9 01}Peanuts!/Really?!/{FF}
+@35B36
+{FA}{F9 01}Next is/final!/{FF}
+@35B47
+{FA}{F9 01}Still, a/bit more/{FF}
+@35B5A
+{FA}{F9 01}It's a/deal!/{FF}
+@35B6B
+{FA}{F9 01}Too low!/No way!/{FF}
+
+# The owner: introduction.
+@37309
+{FA}{F9 01}Ah, welcome!/I'm the owner of/this team./{FF}{FA}My team's trying/hard, but if you/ask me.../{FF}{FA}they're still/way too soft./{FF}{F8}{F9 02}Our lineup's/{F4 02}short on hitters/{F4 03}and pitchers./{FF}{FA}And we hardly/have any stars./{FF}{FA}Use free agency/{F4 04}to grab players/{F4 01}from other teams/{FF}{FA}and build me the/ultimate dream/team!!/{FF}{FA}You'll play the/other 11 teams/and beat them!/{FF}{FA}Beat a team and/you can sign its/players via FA./{FF}{FA}But that takes/{F4 05}signing money./And if talks go/{FF}{FA}badly, you won't/land the player./{FF}{FA}Win games and/{F4 06}I'll pay you a/bonus. Use it to/{FF}{FA}sign players./{FF}{F4 00}{F7}{F6}{F9 03}Mind you, this/FA is a rule of/this game only./{FF}{FA}Well then, I'm/counting on you!/{F5}{FD}
+
+# The owner: after the last game.
+@374BE
+{FA}{F8}{F9 02}{F4 80}You signed a lot/and the team/looks strong./{FF}{F3}But the real/test starts now./{FF}{F3}Keep leading/this team in/1 GAME mode!/{F5}{FD}
+@37524
+{FA}{F8}{F9 02}{F4 80}Well done! It's/a fine team now./Keep it up in/{FF}{F3}1 GAME mode!/{FF}{F3}Oh, and I'll/take back the/leftover money./{F5}{FD}
+@3757B
+{FA}{F8}{F9 02}{F4 80}What? You didn't/sign anybody?!/What were you/{FF}{F3}doing? Just/hoarding money!/{FF}{F3}Go back and do/it over!!/{FD}
+@375C0
+{FA}{F8}{F9 02}{F4 80}Quite a good/team you've got./But it sure/{FF}{F3}emptied my/pockets.../{FF}{F3}So play hard in/1 GAME mode and/make me happy!/{F5}{FD}
+
+# The owner's visits between games.
+@3762B
+{FA}{F9 04}Well, how's/the dream/team going?/{FF}{FA}Hurry up and/build a/great team!/{FF}{FA}Make an old/man happy!/{FD}
+@37674
+{FA}{F9 04}Hm, the team/is shaping/up nicely./{FF}{FA}Good, good./{FD}
+@3769C
+{FA}{F9 04}Play good/games and/I'll pay any/{FF}{FA}bonus it/takes./{FF}{FA}For a dream/team, cost/is no issue./{FD}
+@376DD
+{FA}{F9 04}Winning this/far? It's a/strong team!/{FF}{FA}Almost done./Keep it up!/{FD}
+@37712
+{FA}{F9 04}Hey now!/Not a single/signing yet?/{FF}{FA}Shape up, or/we're in/trouble./{FD}
+@37748
+{FA}{F9 04}Hello there!/Keeping at/it?/{FF}{FA}I gave you/plenty of/money, so/{FF}{FA}go sign some/players!/{FD}

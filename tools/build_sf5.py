@@ -16,6 +16,7 @@ from lzbuild import Space, place, relocate, repoint_ldy, strings
 sys.path.insert(0, str(ROOT / "games/sf5"))
 import gfx
 import text
+import fa
 
 ORIG = ROOT / "rom/Super Famista 5 (Japan).sfc"
 OUT = ROOT / "build/sf5_en.sfc"
@@ -52,11 +53,12 @@ def build(identity=False):
         team_blocks(rom, orig, space)
         sheets, new = text.edits(orig)
         blocks = {src: [fn] for src, fn in sheets.items()}
-        for src, fns in gfx.edits(orig).items():
+        for src, fns in {**gfx.edits(orig), **fa.edits()}.items():
             blocks.setdefault(src, []).extend(fns)
         for src, fns in blocks.items():
             relocate(rom, orig, src, lambda b, fns=fns: [f(b) for f in fns], space)
         strings(rom, orig, new)
+        fa.apply(rom, orig, space)
         for at, data in {**gfx.ump_templates(orig), **text.header_x(orig)}.items():
             rom[at:at + len(data)] = data
     OUT.parent.mkdir(exist_ok=True)

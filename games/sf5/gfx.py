@@ -219,6 +219,41 @@ def options(orig, out, metas):
     opt_values(out)
 
 
+# Dream FA owner's office sign めざせ夢のチーム / オーナー室 (BG2 4bpp LZ $C1:CE91, map rows 1-5 cols 2-17, palette 3):
+# paper 1 at x 7-124 y 6-34, brush ink 4 shaded 2/3, red seal 'd' (13) kept.
+OWNER_SIGN = 0x20CE91
+OWNER_RECT = [[0x2C04] + [0x2C05] * 5 + [0x2C06, 0x2C07, 0x2C08] + [0x2C05] * 6 + [0x2C09],
+              [0x2C00 | t for t in span(0x13, 0x22)], [0x2C00 | t for t in span(0x2B, 0x3A)],
+              [0x2C00 | t for t in span(0x42, 0x51)], [0x2C59, 0x2C5A] + [0x2C5B] * 4 + [0x2C00 | t for t in span(0x5C, 0x65)]]
+
+
+def owner_sign(out):
+    def fn(b):
+        where, img = picture(b, OWNER_RECT)
+        for y in range(3, 6):
+            for x in range(3, 125):
+                if img[y][x] in (3, 4):
+                    img[y][x] = 2
+        for y in range(6, 36):
+            for x in range(7, 125):
+                if img[y][x] != 13:
+                    img[y][x] = 1
+            for x in range(3, 7):   # brush strokes that ran onto the paper's edge
+                if img[y][x] in (3, 4):
+                    img[y][x] = 2
+        for m, x0, y0 in ((tall_mask("AIM FOR A DREAM TEAM"), None, 9), (small_mask("OWNER'S OFFICE"), 111, 26)):
+            # (ends at 111 so it starts right of x 48: x 16-47 of the bottom row is one tile repeated)
+            x0 = x0 - len(m[0]) if x0 else 7 + (118 - len(m[0])) // 2
+            ink = {(x0 + x, y0 + y) for y, row in enumerate(m) for x, p in enumerate(row) if p == "#"}
+            for x, y in ink:
+                if (x + 1, y + 1) not in ink:
+                    img[y + 1][x + 1] = 2
+            for x, y in ink:
+                img[y][x] = 4
+        put_picture(b, where, img)
+    out.setdefault(OWNER_SIGN, []).append(fn)
+
+
 def menu(orig, out, metas):
     meta = metas.setdefault(MENU_DEFS, Meta(orig, (MENU_INDEX,), bytearray(decompress(orig, MENU_DEFS)[0])))
     head = seq(0x01, 12)
@@ -250,6 +285,7 @@ def edits(orig):
     plates(out)
     stadium_names(out)
     options(orig, out, metas)
+    owner_sign(out)
     sf4_edit(out, sf4gfx.game_font, sf4gfx.GAME_FONT, GAME_FONT)
     sf4_edit(out, sf4gfx.hud_font, sf4gfx.HUD_FONT, HUD_FONT)
     sf4_edit(out, sf4gfx.ump_calls, sf4gfx.UMP_CALLS, UMP_CALLS)
