@@ -31,8 +31,19 @@ HEADERS = [
         (0x022AA8, 0x022AB1, "FIELDERS"),           # 野手交代
         (0x022ABA, 0x022AC3, "POSITION"),           # 守備位置 (SF4 had 交代野手 here)
     ]),
+    (0x14F876, 1, 3, [                               # BG3 sheet (editor: $EE = $2200; tiles $00-$77 only, the
+        (0x251D7, 0x251DE, "BATTER"),               # league card uses $78+) 番打者 (after the slot digit)
+        (0x251E5, 0x251EA, "PH"),                   # 代打
+        (0x251EF, 0x251F4, "CL"),                   # 抑え (closer)
+        (0x251F9, 0x251FE, "MGR"),                  # 監督
+        (0x25203, 0x2520A, "ACTIVE"),               # 出場中
+        (0x25211, 0x2521A, "INACTIVE"),             # 出場停止
+        (0x25223, 0x2522E, "EDIT"),                 # エディット
+        (0x25239, 0x25242, "IN/OUT"),               # 出場変更
+        (0x2524B, 0x25250, "DEL"),                  # 消す
+    ]),
 ]
-TIGHT = set(range(0x022A0A, 0x022ACC))
+TIGHT = set(range(0x022A0A, 0x022ACC)) | {0x251D7, 0x251DE}   # BATTER sits right after its digit
 # Noun + suffix headers: (suffix LDX operand, its column, [(noun LDX operand, noun)]), as SF4's text.HEADER_X.
 HEADER_X = [(0x22807, 15, [(0x227F3, "COMMAND"), (0x22851, "PR 1B"), (0x2286D, "PR 2B"), (0x22889, "PR 3B"),
                            (0x228A6, "RELIEF"), (0x228E0, "POSITION")]),

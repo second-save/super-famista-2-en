@@ -18,6 +18,8 @@ import gfx
 import text
 import fa
 import trivia
+import stampfont
+import editor
 
 ORIG = ROOT / "rom/Super Famista 5 (Japan).sfc"
 OUT = ROOT / "build/sf5_en.sfc"
@@ -54,7 +56,7 @@ def build(identity=False):
         team_blocks(rom, orig, space)
         sheets, new = text.edits(orig)
         blocks = {src: [fn] for src, fn in sheets.items()}
-        for part in (gfx.edits(orig), fa.edits(orig), trivia.edits(orig)):
+        for part in (gfx.edits(orig), fa.edits(orig), trivia.edits(orig), stampfont.edits(orig), editor.edits(orig)):
             for src, fns in part.items():
                 blocks.setdefault(src, []).extend(fns)
         for src, fns in blocks.items():
@@ -62,7 +64,7 @@ def build(identity=False):
         strings(rom, orig, new)
         fa.apply(rom, orig, space)
         trivia.apply(rom, orig, space)
-        for at, data in {**gfx.ump_templates(orig), **text.header_x(orig), **gfx.card_strings(orig)}.items():
+        for at, data in {**gfx.ump_templates(orig), **text.header_x(orig), **gfx.card_strings(orig), **editor.raw(orig)}.items():
             rom[at:at + len(data)] = data
     OUT.parent.mkdir(exist_ok=True)
     OUT.write_bytes(rom)
