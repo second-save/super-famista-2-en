@@ -297,6 +297,64 @@ def mini_logo(out):
     out.setdefault(MINI_LOGO, []).append(fn)
 
 
+# League menu (BG1 4bpp tiles LZ 0x0A0000, defs LZ 0x187AE6, index 0x1A5062; bubbles fill 'a', ink 4 with shadow
+# f right/below): つづきから / [130]試合 / [0]試合消化 (BG3), ペナントレース / はじめから, リーグ戦 / はじめから (the
+# two はじめから share tiles $91-$96 / $9B-$9F; their last cells $A0 / $A4 hold the glove picture's edge). $73 is the
+# shared bubble fill. CONTINUE and SEASON leave cells empty: their tiles $78 $7F $85 $86 go to LEAGUE's blank cell
+# and to a 4th GAMES cell. BG3 試合消化 = LZ 0x18D684 tiles $20-$25 over $30-$35 (ink 1 outlined 3).
+LEAGUE_TILES, LEAGUE_DEFS, LEAGUE_INDEX = 0x0A0000, 0x187AE6, 0x1A5062
+LEAGUE_MOVES = [((7, 3), 0x73), ((7, 10), 0x73), ((7, 19), 0x73), ((7, 20), 0x73),
+                ((6, 26), 0x85), ((8, 10), 0x86), ((9, 10), 0x78)]
+LEAGUE_ITEMS = [((6, 3, 10), "CONTINUE", True), ((6, 15, 18), "SEASON", False), ((6, 25, 28), "LEAGUE", False),
+                ((8, 15, 19), "NEW", True), ((8, 24, 28), "NEW", True), ((8, 7, 10), "GAMES", True)]
+LEAGUE_ERASE = [(6, 7, 3, 10), (6, 7, 15, 20), (7, 7, 14, 14), (7, 7, 21, 21), (6, 7, 25, 28), (8, 9, 15, 20), (8, 9, 24, 29),
+                (8, 9, 7, 9)]   # JP glyph rects (rows, cols)
+LEAGUE_BG3 = 0x18D684
+
+
+def league_menu(orig, out, metas):
+    meta = metas.setdefault(LEAGUE_DEFS, Meta(orig, (LEAGUE_INDEX,), bytearray(decompress(orig, LEAGUE_DEFS)[0])))
+    old = {r: meta.rect(0, r[0], r[2], r[1], r[3]) for r in LEAGUE_ERASE}
+    for (r, c), t in LEAGUE_MOVES:
+        meta.set(0, r, c, t)
+    new = [(meta.rect(0, r, c0, r + 1, c1), text, bold) for (r, c0, c1), text, bold in LEAGUE_ITEMS]
+
+    def fn(b):
+        gfxtext.BPP = 4
+        for rect in old.values():   # erase the Japanese (ink 4, shadow f) on the old tiles
+            where, img = picture(b, rect)
+            for (x, y), (off, _, _) in where.items():
+                pic = off in (0xA0 * 32, 0xA4 * 32) and y >= 15   # the glove's edge
+                if img[y][x] in (4, 0xF) and off != 0x73 * 32 and not pic:
+                    img[y][x] = 0xA
+            put_picture(b, {k: v for k, v in where.items() if v[0] != 0x73 * 32}, img)
+        for rect, text, bold in new:
+            where, img = picture(b, rect)
+            m = tall_mask(text, bold=bold)
+            x0 = (len(img[0]) - len(m[0])) // 2 if text != "GAMES" else len(img[0]) - len(m[0])   # after "130"
+            ink = {(x0 + x, 2 + y) for y, row in enumerate(m) for x, p in enumerate(row) if p == "#"}
+            for x, y in ink:
+                for sx, sy in ((x + 1, y), (x, y + 1), (x + 1, y + 1)):
+                    if (sx, sy) not in ink and sx < len(img[0]) and img[sy][sx] == 0xA:
+                        img[sy][sx] = 0xF
+                img[y][x] = 4
+            assert all(where[k][0] != 0x73 * 32 for k in ink), text
+            put_picture(b, {k: v for k, v in where.items() if v[0] != 0x73 * 32}, img)
+    out.setdefault(LEAGUE_TILES, []).append(fn)
+
+    def bg3(b):
+        gfxtext.BPP = 2
+        m = tall_mask("PLAYED")
+        x0 = (48 - len(m[0])) // 2
+        ink = {(x0 + x, 2 + y) for y, row in enumerate(m) for x, p in enumerate(row) if p == "#"}
+        for y in range(16):
+            for x in range(48):
+                t = 0x20 + x // 8 + 16 * (y // 8)
+                near = any((x + dx, y + dy) in ink for dx in (-1, 0, 1) for dy in (-1, 0, 1))
+                gfxtext._put(b, t * 16, x % 8, y % 8, 1 if (x, y) in ink else 3 if near else 0)
+    out.setdefault(LEAGUE_BG3, []).append(bg3)
+
+
 def stadium_kanji(out):
     def fn(b):
         gfxtext.BPP = 2
@@ -486,6 +544,7 @@ def edits(orig):
     kobe_banner(out)
     title_logo(out)
     mini_logo(out)
+    league_menu(orig, out, metas)
     options(orig, out, metas)
     owner_sign(out)
     fa_logo(out)
