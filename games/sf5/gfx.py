@@ -355,6 +355,113 @@ def league_menu(orig, out, metas):
     out.setdefault(LEAGUE_BG3, []).append(bg3)
 
 
+# League standings header 試 勝 敗 勝率 差 (BG1 4bpp tiles LZ 0x0DAEA5, defs LZ 0x16F7FB shared by the league
+# screens' indexes $B2:B09A..$B2:B29A, this one 0x19311A; map rows 6-7, ink d with shadow 1 on 0). 勝率 reuses 勝's
+# tiles: its cells become blank, 率 $81 $82 / $8E $8F, centred on cols 23-24 for PCT.
+STAND_TILES, STAND_DEFS = 0x0DAEA5, 0x16F7FB
+STAND_INDEX = (0x19309A, 0x19311A, 0x19319A, 0x19321A, 0x19329A)
+STAND_HEAD = [((0x7A, 0x7B), "G"), ((0x7D, 0x7E), "W"), ((0x7F, 0x80), "L"), ((0x81, 0x82), "PCT"),
+              ((0x83, 0x84), "GB")]   # top tiles; bottoms are +$0D
+STAND_MOVES = [((6, 22), 0), ((7, 22), 0), ((6, 25), 0), ((7, 25), 0),
+               ((6, 23), 0x81), ((7, 23), 0x8E), ((6, 24), 0x82), ((7, 24), 0x8F)]
+
+
+def paint(b, rect, m, ink, shadow, bg, x0=None, y0=2, keep=lambda x, y: False):
+    """Redraw a rect of map words: mask m at (x0 centred, y0) in ink, shadow right/below, the rest bg (unless
+    keep(x, y))."""
+    where, img = picture(b, rect)
+    w = len(img[0])
+    x0 = (w - len(m[0])) // 2 if x0 is None else x0
+    ink_px = {(x0 + x, y0 + y) for y, row in enumerate(m) for x, p in enumerate(row) if p == "#"}
+    for y in range(len(img)):
+        for x in range(w):
+            if keep(x, y):
+                continue
+            img[y][x] = (ink if (x, y) in ink_px else
+                         shadow if {(x - 1, y), (x, y - 1), (x - 1, y - 1)} & ink_px else bg)
+    put_picture(b, where, img)
+
+
+# Team stats header 得 失 打率 防率 本 盗 (index 0x19321A, screen 3 of STAND_INDEX): 率 is the standings' PCT tiles:
+# blanked, 打 and 防 moved to the middle of their columns. Schedule (index 0x19329A, screen 4): title [4]月の日程 ->
+# [4]TH MONTH (BG3 digit; the season runs April-October) on $D1-$D6 / $DB-$E0, legend *=ビジター (row 26, cols
+# 22-29, tiles $126-$12D) -> *=AWAY.
+TEAM_MOVES = [((6, 14), 0), ((7, 14), 0), ((6, 17), 0), ((7, 17), 0), ((6, 15), 0xB9), ((6, 16), 0xBA),
+              ((7, 15), 0xC5), ((7, 16), 0xC6), ((6, 19), 0), ((7, 19), 0), ((6, 22), 0), ((7, 22), 0),
+              ((6, 20), 0xBB), ((6, 21), 0xBC), ((7, 20), 0xC7), ((7, 21), 0xC8)]
+TEAM_HEAD = [(0xB5, "R"), (0xB7, "RA"), (0xB9, "AVG"), (0xBB, "ERA"), (0xBD, "HR"), (0xBF, "SB")]   # bottoms +$0C
+SCHED_MOVES = [((2, 11), 0), ((2, 12), 0), ((2, 13), 0), ((3, 11), 0), ((3, 12), 0), ((3, 13), 0)]
+
+
+def team_stats(orig, out, metas):
+    meta = metas[STAND_DEFS]
+    for (r, c), t in TEAM_MOVES:
+        meta.set(3, r, c, t)
+    for (r, c), t in SCHED_MOVES:
+        meta.set(4, r, c, t)
+    title = meta.rect(4, 2, 5, 3, 10)
+    legend = meta.rect(4, 26, 22, 26, 29)
+    legend_old = [[0x0926]]
+
+    def fn(b):
+        gfxtext.BPP = 4
+        for t, text in TEAM_HEAD:
+            paint(b, [[0x0800 | t, 0x0800 | t + 1], [0x0800 | t + 0x0C, 0x0800 | t + 0x0D]],
+                  tall_mask(text, bold=len(text) < 3), 0xD, 1, 0)
+        paint(b, title, tall_mask("TH MONTH"), 0xD, 1, 0, x0=1)
+        star = picture(b, legend_old)[1]   # the '*' (x 0-7) is kept
+        away = ["." * len(small_mask("AWAY")[0])] + small_mask("AWAY") + ["." * len(small_mask("AWAY")[0])]
+        equals = ["......", "......", "######", "......", "######", "......", "......", "......"]
+        m = ["".join("#" if v == 0xD else "." for v in star[y][:8]) + ".." + equals[y] + ".." + away[y]
+             for y in range(8)]
+        paint(b, legend, m, 0xD, 0xF, 0, x0=0, y0=0)
+    out.setdefault(STAND_TILES, []).append(fn)
+
+
+def standings(orig, out, metas):
+    meta = metas.setdefault(STAND_DEFS, Meta(orig, STAND_INDEX, bytearray(decompress(orig, STAND_DEFS)[0])))
+    for (r, c), t in STAND_MOVES:
+        meta.set(1, r, c, t)
+
+    def fn(b):
+        gfxtext.BPP = 4
+        for (l, r), text in STAND_HEAD:
+            rect = [[0x0800 | l, 0x0800 | r], [0x0800 | (l + 0x0D), 0x0800 | (r + 0x0D)]]
+            where, img = picture(b, rect)
+            m = tall_mask(text, bold=len(text) < 3)
+            x0 = (16 - len(m[0])) // 2
+            ink = {(x0 + x, 2 + y) for y, row in enumerate(m) for x, p in enumerate(row) if p == "#"}
+            for y in range(16):
+                for x in range(16):
+                    img[y][x] = 0xD if (x, y) in ink else 1 if {(x - 1, y), (x, y - 1), (x - 1, y - 1)} & ink else 0
+            put_picture(b, where, img)
+    out.setdefault(STAND_TILES, []).append(fn)
+
+
+# League icons (OBJ LZ 0x0EF23A, block tile = OBJ tile; 16x16): menu bar 日 勝 対 得 手 (30, EXIT kept), top-30
+# keys 打 本 点 盗 / 防 勝 S 振, pitcher/batter 投 打. Small caps (name font) ink b, highlight c above, on 9; the
+# 投/打 pair is ink 8, highlight 9 on b. As SF4's league_icons.
+ICONS = 0x0EF23A
+ICON_TEXT = {0x8E: "SCH", 0x6C: "STD", 0x6E: "VS", 0x80: "TM", 0x82: "PLR",
+             0x40: "AVG", 0x42: "HR", 0x44: "RBI", 0x46: "SB", 0x48: "ERA", 0x4A: "W", 0x4C: "SV", 0x4E: "K",
+             0x60: "PIT", 0x62: "HIT"}
+
+
+def league_icons(out):
+    def fn(b):
+        gfxtext.BPP = 4
+        for t, text in ICON_TEXT.items():
+            ink_c, hi, bg = (8, 9, 0xB) if t in (0x60, 0x62) else (0xB, 0xC, 9)
+            m = small_mask(text)
+            x0, y0 = (16 - len(m[0])) // 2, 5
+            ink = {(x0 + x, y0 + y) for y, row in enumerate(m) for x, p in enumerate(row) if p == "#"}
+            for X in range(1, 15):
+                for Y in range(1, 15):
+                    v = ink_c if (X, Y) in ink else hi if (X, Y + 1) in ink else bg
+                    gfxtext._put(b, (t + X // 8 + 16 * (Y // 8)) * 32, X % 8, Y % 8, v)
+    out.setdefault(ICONS, []).append(fn)
+
+
 def stadium_kanji(out):
     def fn(b):
         gfxtext.BPP = 2
@@ -545,6 +652,9 @@ def edits(orig):
     title_logo(out)
     mini_logo(out)
     league_menu(orig, out, metas)
+    standings(orig, out, metas)
+    team_stats(orig, out, metas)
+    league_icons(out)
     options(orig, out, metas)
     owner_sign(out)
     fa_logo(out)
