@@ -251,7 +251,15 @@ Not seen: IS CRUSHED (loss + big margin needs two forces; same selection code as
   (COMMAND / PH / RELIEF ... + " - SELECT", PH, PR 1B-3B, SWITCH, END, RELIEF, FIELDERS, SUBS; batting side seen,
   fielding side RELIEF/FIELDERS/SUBS not seen), batter bar (game font cells: 内外野 -> IF/OF/IOF, hand + 打ち -> RB/
   LB/SB, 打率 -> BA; 両 is now S everywhere).
-- NEXT: fielding-side menu check, best-of-3 flow, game font cells 好調/不調 走力 守備 肩 (unknown screen), then QA
-  tour vs JP (visual-QA gate as sf2/sf3, add sf4 to tools/release.py GAMES/QA) + release build.
+- DONE 2026-12-09 fielding-side menu checked (RELIEF / FIELDERS / END, relief list). Headers: the game places noun
+  and suffix at fixed columns (LDX immediates $84:ABEB..), text.HEADER_X re-places them (centred) and TIGHT writes
+  the menu strings at their own length (items left-aligned as JP).
+- QA tour (2026-12-09): `tools/debug/sf4_scene.sh all work/qa/sf4/runs` (+ runs_jp on the JP ROM), sheets with
+  `/usr/local/bin/python3 tools/debug/tour_sf2.py sf4`, gate work/qa/sf4 (manifest + verdicts), brief
+  docs/visual-qa-brief-sf4.md. Round 1: 14 ok, 7 issues, all fixed (Tryout labels/bubbles/TIME now white + dark
+  shadow, OPTIONS flip bits cleared in label writes, stadium plate erase to x 45, centred headers). Recheck pending.
+- release: tools/release.py has sf4; games/sf4/README.txt patched hashes are those of the current build + snes-checksum
+  (refill after any rebuild). Not published: needs the user's go.
+- NEXT: recheck verdicts, then release build (local only).
 - Text engine strings (`$87:BAC0` 393 sites + BAEA + BA6A word strings): per-screen BG3 font sheets, decode by
   glyph, English font in each sheet, re-encode; then graphics text (menu labels, headers), Tryout mode, league.

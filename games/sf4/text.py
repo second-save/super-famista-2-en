@@ -36,8 +36,8 @@ HEADERS = [
 
 TIGHT = set(range(0x022DCF, 0x022E89))   # top strings written at their own length (substitution menu)
 # Substitution headers "noun + suffix" ($84:ABEB..): (suffix LDX operand, its column, [(noun LDX operand, noun)]).
-# One suffix call serves the 8-cell nouns, col 14 centres them within 4 px; PH has its own (centred: 10 + 2 + 9 cells).
-HEADER_X = [(0x22C03, 14, [(0x22BEF, "COMMAND"), (0x22C4D, "PR 1B"), (0x22C69, "PR 2B"), (0x22C85, "PR 3B"),
+# One suffix call serves the 8-cell nouns, col 15 centres COMMAND (the common one) exactly, RELIEF within 4 px; PH has its own (centred: 10 + 2 + 9 cells).
+HEADER_X = [(0x22C03, 15, [(0x22BEF, "COMMAND"), (0x22C4D, "PR 1B"), (0x22C69, "PR 2B"), (0x22C85, "PR 3B"),
                            (0x22CA2, "RELIEF"), (0x22CBF, "SUBS")]),
             (0x22C32, 12, [(0x22C1E, "PH")])]
 

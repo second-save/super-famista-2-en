@@ -32,7 +32,7 @@ Standing non-bugs, `ok`:
 - anything identical in the original's half;
 - team logos on flags, caps and plates (the real teams' marks), and the namco logo;
 - player names in small Latin capitals (the game's name images) and 1-3 letter codes (RO = right overhand,
-  R / L / S hands, HR, E = ERA, STAM = stamina, IF/OF, RB/LB/SB = bats right/left/switch, BA = batting average);
+  R / L / S hands, HR, E = ERA, STAM = stamina, IF/OF/IOF (infield / outfield / both), RB/LB/SB = bats right/left/switch, BA = batting average);
 - Tryout name entry uses a Latin letter grid in place of the kana grid (different layout from JP is intended);
 - the rookie list is empty on a fresh save (the JP one too);
 - attract/demo stadium cards with Namco's own English spellings (SYACHIHOKO, UMAKA DOME): original art.

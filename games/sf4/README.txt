@@ -15,8 +15,8 @@ Apply Super_Famista_4_EN_v1.0.bps with Flips, Floating IPS, beat or RomPatcher.j
   SHA-1   7951c6bd66d563712e6ca57291dd9321ad00de96
 
 Patched ROM (2 MB, same size):
-  CRC32   PATCHED_CRC
-  SHA-1   PATCHED_SHA
+  CRC32   4ADD468A
+  SHA-1   aeac34913aa2f139d04ca5013d0bca3fa6347489
 
 Start a new session after patching: savestates made with the Japanese ROM carry its old graphics.
 Battery saves from the Japanese ROM keep Tryout players and their names in the old letter codes:
