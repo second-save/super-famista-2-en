@@ -585,6 +585,26 @@ def tryout_code(orig):
     return out
 
 
+# Tryout event HUD (BG3 2bpp LZ $AD:BC69, byte-string panel templates in bank $85): words in ink 2, outline 1 on a
+# 0/3 checkerboard. (top tiles, bottom tiles, English)
+TRY_HUD = 0x16BC69
+TRY_HUD_WORDS = [(span(0x64, 0x67), span(0x68, 0x6B), "TIME"),    # タイム (base running)
+                 (span(0x14, 0x17), span(0x18, 0x1B), "ANG."),   # 角度 (long throw)
+                 (span(0x5C, 0x5F), span(0x60, 0x63), "HITS")]    # ヒット (batting)
+
+
+def try_hud(out):
+    def fn(b):
+        gfxtext.BPP = 2
+        for top, bot, text in TRY_HUD_WORDS:
+            for t in top + bot:
+                for y in range(8):
+                    for x in range(8):
+                        gfxtext._put(b, t * 16, x, y, 3 if (x + y) % 2 else 0)
+            draw(b, 0, [top, bot], text, 2, 1, bold=False, gap=0)
+    out.setdefault(TRY_HUD, []).append(fn)
+
+
 def kana_font(out):
     """Kana font codes 0-79 redrawn as kana.ENGLISH (8x16 cells, ink 1, shadow 3 on 0)."""
     import kana
@@ -610,6 +630,7 @@ def edits(orig):
     league_set(out)
     kana_font(out)
     try_kanji(out)
+    try_hud(out)
     all_star(out)
     for dsrc, meta in metas.items():
         def defs(b, meta=meta):
