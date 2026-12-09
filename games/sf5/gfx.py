@@ -40,9 +40,9 @@ def ump_templates(orig):
     return sf4gfx.ump_templates(orig)
 
 
-def tall_mask(text, bold=True):
+def tall_mask(text, bold=True, gap=1):
     """Condensed 12 px caps for narrow labels: the name font (tools/namefont.py) doubled vertically, emboldened 1 px
-    right; 1 px between letters, a space is 3 px."""
+    right; gap px between letters, a space is 3 px."""
     rows = [""] * 12
     for i, ch in enumerate(text):
         g = namefont.GLYPHS[ch][:6] if ch != " " else ["."] * 6
@@ -50,7 +50,7 @@ def tall_mask(text, bold=True):
             g = ["".join("#" if r[x] == "#" or (x and r[x - 1] == "#") else "." for x in range(len(r))) + r[-1]
                  for r in g]
         for y in range(12):
-            rows[y] += ("." if i else "") + g[y // 2]
+            rows[y] += ("." * gap if i else "") + g[y // 2]
     return rows
 
 
@@ -178,6 +178,78 @@ def stadium_people(orig, out):
 
 
 LZ_EXTRA = {}   # src -> [(bank operand, address operand)] for relocate()
+
+
+# Stadium names in kanji for the game intro (BG3 2bpp, ink 1 on 0): two copies of a sheet, LZ 0x18A444 (160 tiles)
+# and 0x26D60D (156); stadium k (STADIUMS order) = tiles 12k..12k+5 over 12k+6..12k+11 (48x16).
+STAD_KANJI = (0x18A444, 0x26D60D)
+
+
+# Kobe stand banner がんばろう神戸 (BG2 4bpp LZ 0x09B3EE, loaded at tile $20; pointer in a stadium record at
+# 0x471D3): VRAM tiles $83-$8F over $9F-$AB, background 1, each kana in its own colour (a 9 8 7 6 5) with an 'e'
+# outline right/below. English in the bold condensed caps, the colours cycling per word.
+KOBE, KOBE_PTR = 0x09B3EE, 0x471D3
+KOBE_TEXT, KOBE_COLOURS = "HANG IN THERE, KOBE", (0xA, 0x9, 0x8, 0x7, 0x6, 0x5)
+
+
+def kobe_banner(out):
+    rect = [[t - 0x20 for t in range(0x83, 0x90)], [t - 0x20 for t in range(0x9F, 0xAC)]]
+
+    def fn(b):
+        where, img = picture(b, rect)
+        for y in range(15):
+            for x in range(len(img[0])):
+                if 1 <= y < 14:
+                    img[y][x] = 1
+                elif img[y][x] not in (2, 3):   # the kana poke into the frame rows 0 and 14
+                    img[y][x] = 2
+        m = tall_mask(KOBE_TEXT, bold=False, gap=2)   # bold letters would merge through the outline
+        assert len(m[0]) <= len(img[0]) - 4, len(m[0])
+        x0 = (len(img[0]) - len(m[0])) // 2
+        gaps = _gaps([x for x in range(len(m[0])) if all(r[x] == "." for r in m)])   # word spaces
+        ink = {(x0 + x, 1 + y): KOBE_COLOURS[sum(s < x for s in gaps) % len(KOBE_COLOURS)]
+               for y, row in enumerate(m) for x, p in enumerate(row) if p == "#"}
+        for (x, y), c in ink.items():
+            for sx, sy in ((x + 1, y), (x, y + 1), (x + 1, y + 1)):
+                if (sx, sy) not in ink and sy < 14:
+                    img[sy][sx] = 0xE
+        for (x, y), c in ink.items():
+            img[y][x] = c
+        put_picture(b, where, img)
+    out.setdefault(KOBE, []).append(fn)
+    LZ_EXTRA[KOBE] = [(KOBE_PTR + 2, KOBE_PTR)]
+
+
+def _gaps(spaces):
+    """Start columns of runs of >= 3 blank columns (word spaces) in a mask."""
+    runs, prev, start = [], None, None
+    for x in spaces + [None]:
+        if x is not None and prev is not None and x == prev + 1:
+            prev = x
+            continue
+        if start is not None and prev - start >= 2:
+            runs.append(start)
+        start = prev = x
+    return runs
+
+
+def stadium_kanji(out):
+    def fn(b):
+        gfxtext.BPP = 2
+        for k, name in enumerate(STADIUMS):
+            name = name.replace("/", "")
+            m = tall_mask(name)
+            if len(m[0]) > 47:
+                m = tall_mask(name, bold=False)
+            assert len(m[0]) <= 48, name
+            x0 = (48 - len(m[0])) // 2
+            for y in range(16):
+                for x in range(48):
+                    t = 12 * k + x // 8 + 6 * (y // 8)
+                    on = 2 <= y < 2 + len(m) and 0 <= x - x0 < len(m[0]) and m[y - 2][x - x0] == "#"
+                    gfxtext._put(b, t * 16, x % 8, y % 8, 1 if on else 0)
+    for src in STAD_KANJI:
+        out.setdefault(src, []).append(fn)
 
 
 def fake_index(rows):
@@ -346,6 +418,8 @@ def edits(orig):
     plates(out)
     stadium_names(out)
     stadium_people(orig, out)
+    stadium_kanji(out)
+    kobe_banner(out)
     options(orig, out, metas)
     owner_sign(out)
     fa_logo(out)
