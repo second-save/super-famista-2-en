@@ -295,6 +295,10 @@ Not seen: IS CRUSHED (loss + big margin needs two forces; same selection code as
   work/sf5/en/fn/s003000.mss = pick screen, work/sf5/en/neg/s000900.mss = negotiation. After the negotiation the
   owner's office, team select and batting order are already English.
 - LEFT AS IS: FA slot icons 夢1-3/消す (shaded kanji).
-- TODO: post-game newspaper (ナムコスポーツ, headline 采配快勝...) and box score; stadium capacity 人; at-bat result
-  plates in 0x1336B9 tiles $A0+; scoreboard card / banners; mode select multi labels; OB team select, all-star,
-  league screens, editor (many strings); title logo.
+- DONE 2026-12-09 (gfx.py, verified): stadium capacity 人 -> person pictogram (13 table-loaded stadium pictures:
+  `LZ_EXTRA` gives relocate() the table pointers), game intro stadium names (kanji sheets 0x18A444/0x26D60D),
+  Kobe banner HANG IN THERE, KOBE, title logo (tools/make_logo_sf5.py -> logo.bin, force-added), intro small logo.
+  States: work/sf5/en/order/scene.mss + "6 a;440 -" = intro fly-over.
+- TODO: post-game newspaper (ナムコスポーツ, headline 采配快勝...) and box score; at-bat result plates in 0x1336B9
+  tiles $A0+; scoreboard card / banners; mode select multi labels; OB team select, all-star, league screens, editor
+  (many strings).
