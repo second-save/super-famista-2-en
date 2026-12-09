@@ -233,6 +233,38 @@ def _gaps(spaces):
     return runs
 
 
+# Title logo (tools/make_logo_sf5.py -> logo.bin): ファミスタ = BG1 LZ 0x24E45C, every logo cell its own tile
+# (map rows 2-10 below, tile $01 = (R) kept); スーパー = OBJ LZ 0x24F007 (tile 0 = OBJ tile 0): 32x32 sprites 0, 4,
+# 8, $C at screen y 8, 16x16 sprites $40-$4E at y 40, x from 32.
+TITLE_BG, TITLE_OBJ = 0x24E45C, 0x24F007
+TITLE_ROWS = {3: (18, 0x02, 5), 4: (14, 0x07, 9), 5: (10, 0x10, 13), 6: (5, 0x1D, 18), 7: (5, 0x2F, 17),
+              8: (4, 0x40, 18), 9: (4, 0x52, 17), 10: (9, 0x63, 12)}   # row: (first col, first tile, cells)
+
+
+def title_logo(out):
+    data = (Path(__file__).parent / "logo.bin").read_bytes()
+    bg, obj = data[:192 * 72], data[192 * 72:]
+
+    def bgfn(b):
+        gfxtext.BPP = 4
+        for r, (c0, t0, n) in TITLE_ROWS.items():
+            for k in range(n):
+                for y in range(8):
+                    for x in range(8):
+                        gfxtext._put(b, (t0 + k) * 32, x, y, bg[((r - 2) * 8 + y) * 192 + (c0 + k) * 8 + x])
+
+    def objfn(b):
+        gfxtext.BPP = 4
+        sprites = [(4 * k, 32 * k, 0, 32) for k in range(4)] + [(0x40 + 2 * k, 16 * k, 32, 16) for k in range(8)]
+        for t, sx, sy, size in sprites:
+            for Y in range(size):
+                for X in range(size):
+                    tile = t + X // 8 + 16 * (Y // 8)
+                    gfxtext._put(b, tile * 32, X % 8, Y % 8, obj[(sy + Y) * 128 + sx + X])
+    out.setdefault(TITLE_BG, []).append(bgfn)
+    out.setdefault(TITLE_OBJ, []).append(objfn)
+
+
 def stadium_kanji(out):
     def fn(b):
         gfxtext.BPP = 2
@@ -420,6 +452,7 @@ def edits(orig):
     stadium_people(orig, out)
     stadium_kanji(out)
     kobe_banner(out)
+    title_logo(out)
     options(orig, out, metas)
     owner_sign(out)
     fa_logo(out)
