@@ -18,8 +18,8 @@ HEADERS = [
         (0x04230F, 0x042322, "BATTING ORDER"),    # 打順を決めて下さい
         (0x042CAA, 0x042CBD, "BATTING ORDER"),
         # in-game substitution menu (START between pitches)
-        (0x022DCF, 0x022DD8, "CHOOSE A"),         # コマンド
-        (0x022DE1, 0x022DF0, " COMMAND".ljust(14)),   # を選んで下さい
+        (0x022DCF, 0x022DD8, "COMMAND"),          # コマンド
+        (0x022DE1, 0x022DF0, " - SELECT".ljust(14)),   # を選んで下さい (also after 代打 / リリーフ ...)
         (0x022DFF, 0x022E04, "PH"),               # 代打
         (0x022E09, 0x022E12, "PR 1B"),            # 1塁代走
         (0x022E1B, 0x022E24, "PR 2B"),            # 2塁代走
