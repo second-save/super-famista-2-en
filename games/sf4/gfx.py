@@ -500,6 +500,16 @@ def league_set(out):
     out.setdefault(0x138AC1, []).append(fn)
 
 
+def kana_font(out):
+    """Kana font codes 0-79 redrawn as kana.ENGLISH (8x16 cells, ink 1, shadow 3 on 0)."""
+    import kana
+
+    def fn(b):
+        for c, ch in enumerate(kana.ENGLISH):
+            cell_tiles(b, 2 * c, 2 * c + 1, ch, 1, (0, 3), bpp=2)
+    out.setdefault(kana.FONT, []).append(fn)
+
+
 def edits(orig):
     out, metas = {}, {}
     headers(orig, out, metas)
@@ -513,6 +523,7 @@ def edits(orig):
     opt_values(out)
     banners(out)
     league_set(out)
+    kana_font(out)
     all_star(out)
     for dsrc, meta in metas.items():
         def defs(b, meta=meta):
