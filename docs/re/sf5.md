@@ -27,6 +27,25 @@ Free $FF/$00 runs are small (largest 0x4BEB at 0x1B415): the build pads the ROM 
 - Font: per-scene BG3 sheet (2bpp, VRAM $1000 word, 512 tiles = 16 x 16 cells of 8x16): hiragana, then the
   katakana / kanji / digits the scene uses. Intro sheet = LZ 0x24A6A5.
 
+- Controls (handlers at the table): FF = wait for a button (state 6), FE = newline (+$C0 bytes = 3 map rows),
+  FD = end of script (state 8), FC xx xx = cursor, FB c = 16x16 glyph, FA = clear the whole $7E:9000 map and reset
+  the cursor to the layout's box start, F9 n = layout (box start table `$86:F20D`: 0, $246, $288, $246, $262),
+  F4 n = picture, F3 = clear from the box start. Boxes: 16 cells x 3 lines (layout 4: 12 cells), the negotiation
+  replies 8 cells x 2.
+- Entry points: tables `$86:D41A` (3) and `$86:D561` (4) = replies; `$86:EC8F` (11) = owner scripts; `LDA #$DBxx`
+  replies at file 0x35606, 0x355D4, 0x3564F, 0x35752 (bank fixed by code).
+
+## FA word-string engine `$8A:A04D`
+- [$88] = list of BG3 map words (one 8x16 cell: tile w and w+$10); FFFF end, FFFE pos = cursor, FFFD toggles 16x16
+  cells (w, w+1, w+$10, w+$11). Writes $7E:9000. 26 callers (bank $86 strings: bonus awards $86:BE34-$86:BF3C,
+  save slots $86:E5FA/E606/E610, ...). FA text sheet LZ 0x251FFD (bonus award names, 人点×=, P, 億千万円, positions
+  内外野手 ..., save-slot labels).
+
+## RAM (game)
+- $7E:0404/0406 = runs (visitors/home; `$88:F2F8 INC $0404,x`, x = $05F4 = batting team 0/2), line score words
+  $7E:0580 (visitors) / $7E:07BE (home), $FFFF = not played; $7E:0410 = outs. Poking $0404 = 30 then $0410 = 3 in
+  the bottom half ends a game won: the FA post-game screens (newspaper, box score, START -> bonus, negotiation).
+
 ## Screens seen (work/sf5/m)
 - Menu メニュー選択 + 8 labels: 1戦勝負 夢のFA オールスター OBに挑戦 リーグ戦 マルチプレイ 選手エディタ オプション.
 - Dream FA (夢のFA): 3 save slots はじめからやる / データを消す, owner intro (めざせ夢のチーム sign, 11 boxes),

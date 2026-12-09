@@ -34,7 +34,7 @@ case $scene in
   sub)         r="$VC;$A;$A;$A;400 -;$A;100 -;20 start;90 -" ;;   # substitution menu (START held)
   faslots)     r="$M;$R;$A" ;;
   faintro)     r="$FA;6 a;150 -;6 a;150 -;6 a;150 -" ;;
-  fateam)      r="$FA;6 a;120 -;6 a;120 -;6 a;120 -;6 a;120 -;6 a;120 -;6 a;120 -;6 a;120 -;6 a;120 -;6 a;120 -;6 a;120 -;6 a;120 -;6 a;120 -;6 a;120 -;6 a;120 -;6 a;120 -;6 a;120 -;6 a;120 -;6 a;120 -;6 a;120 -;6 a;120 -;6 a;150 -" ;;
+  fateam)      r="$FA"; for _ in $(seq 32); do r="$r;6 a;200 -"; done ;;   # through the owner's 15 pages
   ob)          r="$M;$R;$R;$R;$A;$A" ;;
   allstar)     r="$M;$R;$R;$A;$A" ;;
   league)      r="$M;$D;$A" ;;

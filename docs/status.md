@@ -280,7 +280,17 @@ Not seen: IS CRUSHED (loss + big margin needs two forces; same selection code as
   (`small_mask`), pitcher/batter font (SF4 game_font on 0x168FA3: RO, E, STAM, HR), in-game HUD (SF4 hud_font on the
   identical 0x1433F6), umpire calls (SF4 ump_calls on 0x1336B9 + BALL FOUR rows).
 - DONE strings (games/sf5/text.py, SF4's text.edits): PITCHER SELECT, BATTING ORDER.
-- TODO: stadium capacity 人 (part of the stadium picture); at-bat result plates in 0x1336B9 tiles $A0+ (アウト ヒット
-  二塁打 ... where shown?); scoreboard card / banners; substitution menu; options; mode select multi labels;
-  OB team select (50s-90s plates), all-star, league screens, editor (many strings), Dream FA: slots, owner dialogue
-  (script bank $86, per-scene BG3 fonts: re-encode + more pages), negotiations, results; title logo; newspaper?
+- DONE substitution menu, options (labels + value sprites; ひいき = FAVORITE team).
+- DONE Dream FA dialogue (games/sf5/fa.py + fa_script.txt, `tools/sf5_script.py jp` dumps the Japanese): owner intro,
+  visits, endings, the player's 11 negotiation replies (8 cells x 2 lines); Spleen 8x16 sheet over LZ 0x24A6A5;
+  scripts moved to free space (the 4 `LDA #imm` replies stay in bank $86). Owner's office sign, FA save slots
+  (New game / Erase), DREAM in the FA logo. Verified in Mesen (intro all pages, slots, a reply bubble, a visit).
+- HOW TO REACH FA post-game (docs/re/sf5.md "RAM"): route work/sf5/fa_route.txt (INNINGS 1, Dream FA, intro) + mash;
+  poke $7E:0404 (visitors' runs) = 30, then $7E:0410 (outs) = 3 in the bottom half; START after the newspaper.
+  States: work/sf5/en/fa4start/s002000.mss = FA bonus screen; fa5 run = negotiation -> owner visit -> next game.
+- TODO Dream FA: bonus screen (award strings $86:BE34.. on sheet 0x251FFD, units 人/点, 合計, ボーナス plate, owner
+  message with X億Y万 amounts: money format needs the formatting code), negotiation screen (N回目の提示額を決めて下さい,
+  今シーズン, 契約金, 残り持ち金), slot icons 夢1-3/消す (shaded kanji, left as is for now).
+- TODO: post-game newspaper (ナムコスポーツ, headline 采配快勝...) and box score; stadium capacity 人; at-bat result
+  plates in 0x1336B9 tiles $A0+; scoreboard card / banners; mode select multi labels; OB team select, all-star,
+  league screens, editor (many strings); title logo.
