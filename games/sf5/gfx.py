@@ -511,6 +511,36 @@ CARD_TEXT = [([[0x88], [0x8A]], "/", 0), ([[0x80, 0x81, 0x82], [0x84, 0x85, 0x86
 WEEKDAYS = [(0x7C, "SUN"), (0x78, "MON"), (0x9C, "TUE"), (0xA0, "WED"), (0xA4, "THU"), (0xA8, "FRI"), (0xAC, "SAT")]
 
 
+# Team-select sprite tags (OBJ 4bpp LZ $CB:9246 = 0x259246, 16x16 sprite t = t t+1 / t+$10 t+$11): 先 攻 / 後 攻
+# squares (shown stacked) -> AW AY / HO ME, the 有 / 無 of DH有 / DH無 -> ON / OFF (the drawn DH kept), 夢の -> DREAM,
+# がんばれ! ($4C $4E $6E) -> GO GO!. (sprites, inner box x0 x1 y0 y1, text, ink, shadow, fill)
+TAGS = 0x259246
+TAG_TEXT = [([0x08, 0x0A], (3, 12, 3, 28), "AW/AY", 0xB, 0xC, 9),   # 先 over 攻: one 16x32 plate
+            ([0x0C, 0x0E], (3, 12, 3, 28), "HO/ME", 0xB, 0xC, 9),
+            ([0x20, 0x22, 0x24], (31, 44, 3, 12), "ON", 0xB, 0xC, 9),
+            ([0x26, 0x28, 0x2A], (31, 44, 3, 12), "OFF", 0xB, 0xC, 9),
+            ([0x68, 0x6A], (3, 28, 2, 13), "DREAM", 8, 0xD, 0xD),
+            ([0x4C, 0x4E, 0x6E], (3, 44, 2, 13), "GO GO!", 8, 0xD, 0xD)]
+
+
+def team_tags(out):
+    def fn(b):
+        for tops, (x0, x1, y0, y1), text, ink, shadow, fill in TAG_TEXT:
+            if "/" in text:   # stacked squares: two 12 px lines
+                rect = [[t + r + d for d in (0, 1)] for t in tops for r in (0, 0x10)]
+                a, c = (tall_mask(s, bold=False) for s in text.split("/"))
+                w = max(len(a[0]), len(c[0]))
+                m = [r.center(w, ".") for r in a] + ["." * w] * 2 + [r.center(w, ".") for r in c]
+            else:
+                rect = [[t + d for t in tops for d in (0, 1)], [t + 0x10 + d for t in tops for d in (0, 1)]]
+                m = small_mask(text)
+            assert len(m[0]) <= x1 - x0 + 1, text
+            paint(b, rect, m, ink, shadow, fill, x0=x0 + (x1 - x0 + 1 - len(m[0])) // 2,
+                  y0=y0 + (y1 - y0 + 1 - len(m)) // 2,
+                  keep=lambda x, y, box=(x0, x1, y0, y1): not (box[0] <= x <= box[1] and box[2] <= y <= box[3]))
+    out.setdefault(TAGS, []).append(fn)
+
+
 # Pre-game badges (OBJ LZ 0x0BE000, block tile = OBJ tile - $80 there): 80x32, five 16x16 sprites a row (tile t: t t+1
 # / t+$10 t+$11, second row +$20). Text ink a, shadow c on the green f / e; the rim's 2-c bulbs stay. 日本シリーズ第N戦
 # keeps x 32-47 of line 2 free for the game-number sprite.
@@ -811,6 +841,7 @@ def edits(orig):
     league_pick(out)
     card(out)
     badges(out)
+    team_tags(out)
     league_icons(out)
     options(orig, out, metas)
     owner_sign(out)

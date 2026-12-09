@@ -22,8 +22,9 @@ from skill import SKILL  # noqa: E402
 GAMES = {"sf1": ("Super Famista (Japan).sfc", "Super_Famista", "tools/build_sf1.py"),
          "sf2": ("Super Famista 2 (Japan).sfc", "Super_Famista_2", "tools/build_sf2.py"),
          "sf3": ("Super Famista 3 (Japan).sfc", "Super_Famista_3", "tools/build_sf3.py"),
-         "sf4": ("Super Famista 4 (Japan) (Rev 1).sfc", "Super_Famista_4", "tools/build_sf4.py")}
-QA = {"sf2": "work/qa/sf2", "sf3": "work/qa/sf3", "sf4": "work/qa/sf4"}   # visual-QA gate (tools/debug/tour_sf2.py); sf1 shipped before the gate
+         "sf4": ("Super Famista 4 (Japan) (Rev 1).sfc", "Super_Famista_4", "tools/build_sf4.py"),
+         "sf5": ("Super Famista 5 (Japan).sfc", "Super_Famista_5", "tools/build_sf5.py")}
+QA = {"sf2": "work/qa/sf2", "sf3": "work/qa/sf3", "sf4": "work/qa/sf4", "sf5": "work/qa/sf5"}   # visual-QA gate (tools/debug/tour_sf2.py); sf1 shipped before the gate
 
 
 def run(*cmd, **kw):
