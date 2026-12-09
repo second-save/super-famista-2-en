@@ -100,7 +100,15 @@ LABELS = [
     (0x0B5BBB, 0x18F9FA, (0x1A5B50,), span(0x4D, 0x55) + span(0x59, 0x61) + span(0x6C, 0x6F) + span(0x78, 0x7B)
      + span(0x8D, 0x94) + span(0xA1, 0xA8) + span(0xB7, 0xB9) + span(0xC4, 0xC6), 4, (0, 5, "outline"), [
         ((7, 22, 9), "NEW SOLO"), ((10, 22, 9), "NEW GROUP"), ((13, 22, 9), "CONTINUE"),   # ひとりで/みんなで
-        ((15, 25, 3), "GMS")]),                                                              # はじめから つづきから 試合   # サウンド 野次
+        ((15, 25, 3), "GMS")]),                                                              # はじめから つづきから 試合
+    # league records: tiles $A7:8AC1, defs $AD:FBA3, 4 screens $B3:FA00 (settings) /FA80 (standings) /FB00 (vs)
+    # /FB80 (team stats); glyph 2, shadow 3 on 0.
+    (0x138AC1, 0x16FBA3, (0x19FA00, 0x19FA80, 0x19FB00, 0x19FB80),
+     [0x4E, 0x4F, 0x54, 0x55] + span(0x77, 0x86) + span(0xA2, 0xB9), 2, (0, 3), [
+        ((1, 6, 11, 2), "G"), ((1, 6, 15, 2), "W"), ((1, 6, 19, 2), "L"), ((1, 6, 22, 4), "PCT"),
+        ((1, 6, 28, 2), "GB"),                            # 試 勝 敗 勝率 差 (standings)
+        ((3, 6, 7, 2), "R"), ((3, 6, 11, 2), "RA"), ((3, 6, 14, 4), "AVG"), ((3, 6, 19, 4), "ERA"),
+        ((3, 6, 25, 2), "HR"), ((3, 6, 29, 2), "SB")]),   # 得 失 打率 防率 本 盗 (team stats)   # サウンド 野次
 ]
 
 
@@ -111,12 +119,13 @@ def labels(orig, out, metas):
         assert 2 * len(letters) + 1 <= len(pool), f"{tsrc:#x}: pool too small"
         tiles = {c: (pool[2 * i], pool[2 * i + 1]) for i, c in enumerate(letters)}
         blank = pool[2 * len(letters)]
-        for (row, c0, n), text in items:
+        for where, text in items:
+            s, row, c0, n = where if len(where) == 4 else (0, *where)   # (screen,) row, first col, cells
             assert len(text) <= n, text
             for k, ch in enumerate(text.center(n)):
                 top, bot = tiles[ch] if ch != " " else (blank, blank)
-                meta.set(0, row, c0 + k, top)
-                meta.set(0, row + 1, c0 + k, bot)
+                meta.set(s, row, c0 + k, top)
+                meta.set(s, row + 1, c0 + k, bot)
 
         def fn(b, tiles=tiles, blank=blank, fill=fill, bg=bg):
             for c, (top, bot) in tiles.items():
