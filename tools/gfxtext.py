@@ -115,9 +115,10 @@ def erase(block, delta, rows, glyph, bg, ymax=None, ymin=0):
             _put(block, off, x, y, bg)
 
 
-def draw(block, delta, rows, text, fill, outline, dy=0, dx=0, bold=True, shadow=False, align="center", gap=1):
+def draw(block, delta, rows, text, fill, outline, dy=0, dx=0, bold=True, shadow=False, align="center", gap=1,
+         mask=None):
     """Outlined (or drop-shadowed) text in the rect; its tiles must be distinct (checked; the caller checks that
-    no other cell of the screen uses them)."""
+    no other cell of the screen uses them). mask: rows of '#'/'.' to draw instead of text (another font)."""
     w, h = len(rows[0]) * 8, len(rows) * 8
     tiles = [e & 0x3FF for r in rows for e in r]
     assert len(set(tiles)) == len(tiles), f"rect reuses a tile: {sorted(tiles)}"
@@ -127,7 +128,7 @@ def draw(block, delta, rows, text, fill, outline, dy=0, dx=0, bold=True, shadow=
         off = t * 8 * BPP - delta
         img[py][px] = _get(block, off, x, y)
         where[px, py] = (off, x, y)
-    m = text_mask(text, bold=bold, gap=gap)
+    m = mask or text_mask(text, bold=bold, gap=gap)
     mw, mh = len(m[0]), len(m)
     assert mw + 2 <= w + (2 if shadow else 0) and mh + 1 <= h, f"{text!r} {mw}x{mh} does not fit {w}x{h}"
     x0 = {"center": (w - mw) // 2, "left": 1, "right": w - mw - 2}[align] + dx

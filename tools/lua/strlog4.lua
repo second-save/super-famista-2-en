@@ -18,9 +18,11 @@ local function hook(kind)
       s["cpu.x"] & 0xFFFF, ee, (ret - 3) & 0xFFFFFF, pending))
   end
 end
-L.on_exec(0x87BAC0, 0x87BAC0, hook("b"))
-L.on_exec(0x87BAEA, 0x87BAEA, hook("b2"))
-L.on_exec(0x87BA6A, 0x87BA6A, hook("w"))
+local eb, eb2, ew = 0x87BAC0, 0x87BAEA, 0x87BA6A
+if SF5 then eb, eb2, ew = 0x87CDD1, 0x87CDFB, 0x87CD3A end   -- --var SF5=1: same engines in SF5
+L.on_exec(eb, eb, hook("b"))
+L.on_exec(eb2, eb2, hook("b2"))
+L.on_exec(ew, ew, hook("w"))
 L.on_frame(function(f)
   if pending and f == pending then
     L.dump_ppu(string.format("ppu_%06d", f))

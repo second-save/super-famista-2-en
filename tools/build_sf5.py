@@ -12,7 +12,9 @@ from check_rom import check
 from famlz import decompress
 from namefont import fits16, render16
 import sf5_names
-from lzbuild import Space, place, repoint_ldy
+from lzbuild import Space, place, relocate, repoint_ldy
+sys.path.insert(0, str(ROOT / "games/sf5"))
+import gfx
 
 ORIG = ROOT / "rom/Super Famista 5 (Japan).sfc"
 OUT = ROOT / "build/sf5_en.sfc"
@@ -47,6 +49,8 @@ def build(identity=False):
         rom += b"\xff" * (SIZE - len(rom))
         space = Space(FREE)
         team_blocks(rom, orig, space)
+        for src, fns in gfx.edits(orig).items():
+            relocate(rom, orig, src, lambda b, fns=fns: [f(b) for f in fns], space)
     OUT.parent.mkdir(exist_ok=True)
     OUT.write_bytes(rom)
     return OUT
