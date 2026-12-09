@@ -323,7 +323,9 @@ def stadium_records():
 # Common BG3 font (LZ $AD:B517, 8 loaders; ink 1 on 0): 8x16 kanji/kana cells at tile pairs t (top) / t+1, e.g.
 # pitcher list hand type 右上 and the pitcher bar 右上投げ 防2.52 スタミナ18. Redrawn per pair as one letter.
 GAME_FONT = 0x16B517
-GAME_CELLS = {0xC0: "R", 0xC2: "L", 0xC4: "B",    # 右 左 両 (hand)
+GAME_CELLS = {0xC0: "R", 0xC2: "L", 0xC4: "S",    # 右 左 両 (hand; S = switch)
+              0x9C: "I", 0x9E: "O",               # 内 外 (+ 野: IF / OF / IOF, batter bar)
+              0xA4: "B", 0xA6: " ", 0xA8: "A",    # 打 ち 率: "R打ち" -> "RB", 打率 -> "BA"
               0xD8: "O", 0xC6: "S", 0xC8: "U",    # 上 横 下 (over / side / under arm)
               0xCA: " ", 0xCC: " ",               # 投げ ("thrower": R O reads alone)
               0xCE: "E",                          # 防 (ERA)
@@ -334,6 +336,8 @@ GAME_STAMINA = "STAM"   # スタミナ: a 4x2 block, top tiles $D0-$D3, bottom $
 
 def game_font(out):
     def fn(b):
+        cell_tiles(b, 0xA0, 0xA2, "F", 1, 0, bpp=2)   # 野: a 16x16 glyph (A0 A1 / A2 A3)
+        cell_tiles(b, 0xA1, 0xA3, " ", 1, 0, bpp=2)
         for t, ch in GAME_CELLS.items():
             cell_tiles(b, t, t + 1, ch, 1, 0, bpp=2)
         for i, ch in enumerate(GAME_STAMINA):
