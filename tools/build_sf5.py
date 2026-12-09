@@ -62,7 +62,7 @@ def build(identity=False):
         strings(rom, orig, new)
         fa.apply(rom, orig, space)
         trivia.apply(rom, orig, space)
-        for at, data in {**gfx.ump_templates(orig), **text.header_x(orig)}.items():
+        for at, data in {**gfx.ump_templates(orig), **text.header_x(orig), **gfx.card_strings(orig)}.items():
             rom[at:at + len(data)] = data
     OUT.parent.mkdir(exist_ok=True)
     OUT.write_bytes(rom)

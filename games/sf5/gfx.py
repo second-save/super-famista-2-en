@@ -494,6 +494,82 @@ def league_pick(out):
     out.setdefault(PICK_LG_TILES, []).append(tiles)
 
 
+# League pre-game card (BG3 2bpp sheet LZ 0x14F876 = BG3 tiles $100+, ink 1 / shadow 3; byte strings in bank $85,
+# $EE = $2100). Date 4月 5日(金): digits by code, 月 / 日 markers -> "/" and blanks ($183 / $187 are blank), the
+# weekday table $85:D678 (glyph = t t+1 / t+2 t+3) keeps its tiles, redrawn SUN..SAT. 現在1位 -> RANK 1, 勝 -> W,
+# 先攻 / 後攻 (shared 攻) -> AWAY / HOME on three cells each.
+CARD_SHEET = 0x14F876
+CARD_STRINGS = {0x2D686: "88 83 20 20 83 83 b0 20 20 b2", 0x2D691: "8a 87 20 20 87 87 b1 20 20 b3",
+                0x2D7AF: "80 81 82 83 83 83", 0x2D7B6: "84 85 86 87 87 87",
+                0x2D889: "90 91 92 83", 0x2D88E: "93 94 95 87", 0x2D893: "96 97 98 83", 0x2D898: "99 9a 9b 87"}
+CARD_OLD = {0x2D686: "78 79 20 20 7c 7d b0 20 20 b2", 0x2D691: "7a 7b 20 20 7e 7f b1 20 20 b3",
+            0x2D7AF: "80 81 82 83 88 89", 0x2D7B6: "84 85 86 87 8a 8b",
+            0x2D889: "90 91 98 99", 0x2D88E: "92 93 9a 9b", 0x2D893: "94 95 98 99", 0x2D898: "96 97 9a 9b"}
+CARD_TEXT = [([[0x88], [0x8A]], "/", 0), ([[0x80, 0x81, 0x82], [0x84, 0x85, 0x86]], "RANK", None),
+             ([[0x8C, 0x8D], [0x8E, 0x8F]], "W", 1), ([[0x90, 0x91, 0x92], [0x93, 0x94, 0x95]], "AWAY", None),
+             ([[0x96, 0x97, 0x98], [0x99, 0x9A, 0x9B]], "HOME", None)]
+WEEKDAYS = [(0x7C, "SUN"), (0x78, "MON"), (0x9C, "TUE"), (0xA0, "WED"), (0xA4, "THU"), (0xA8, "FRI"), (0xAC, "SAT")]
+
+
+# Pre-game badges (OBJ LZ 0x0BE000, block tile = OBJ tile - $80 there): 80x32, five 16x16 sprites a row (tile t: t t+1
+# / t+$10 t+$11, second row +$20). Text ink a, shadow c on the green f / e; the rim's 2-c bulbs stay. 日本シリーズ第N戦
+# keeps x 32-47 of line 2 free for the game-number sprite.
+BADGES = 0x0BE000
+BADGE_TEXT = [([0x00, 0x02, 0x04, 0x06, 0x08], ("OPENING", None), ("DAY", None)),           # ペナントレース開幕
+              ([0x8E, 0xC0, 0xC2, 0xC4, 0xC6], ("JAPAN SERIES", None), ("GAME", 30)),      # 日本シリーズ第 戦
+              ([0x100, 0x102, 0x104, 0x106, 0x108], ("ALL-STAR", None), ("GAME", None))]   # オールスター戦
+
+
+def badges(out):
+    def fn(b):
+        gfxtext.BPP = 4
+        for tops, *lines in BADGE_TEXT:
+            rect = [[t + dy + dx for t in tops for dx in (0, 1)] for dy in (0, 0x10, 0x20, 0x30)]
+            where, img = picture(b, rect)
+            text_px = (0xA, 0xC, 2)   # the kana strokes (also over the d / e rim)
+            for _ in range(3):        # fill from the surrounding background, outside in
+                old = [row[:] for row in img]
+                for y in range(32):
+                    for x in range(80):
+                        if old[y][x] in text_px:
+                            near = [old[y + j][x + i] for j in (-1, 0, 1) for i in (-1, 0, 1)
+                                    if 0 <= y + j < 32 and 0 <= x + i < 80 and old[y + j][x + i] not in text_px]
+                            if near:
+                                img[y][x] = max(set(near), key=near.count)
+            for (text, right), y0 in zip(lines, (4, 16)):
+                m = tall_mask(text, bold=False)
+                w = len(m[0])
+                x0 = (80 - w) // 2 if right is None else right - w
+                ink = {(x0 + x, y0 + y) for y, row in enumerate(m) for x, p in enumerate(row) if p == "#"}
+                for x, y in ink:
+                    img[y][x] = 0xA
+                for x, y in ink:
+                    for p in ((x + 1, y), (x, y + 1), (x + 1, y + 1)):
+                        if p not in ink:
+                            img[p[1]][p[0]] = 0xC
+            put_picture(b, where, img)
+    out.setdefault(BADGES, []).append(fn)
+
+
+def card_strings(orig):
+    """Raw ROM edits: the card's byte strings (same lengths)."""
+    out = {}
+    for at, new in CARD_STRINGS.items():
+        old = bytes.fromhex(CARD_OLD[at])
+        assert orig[at] == len(old) and orig[at + 1:at + 1 + len(old)] == old, hex(at)
+        out[at + 1] = bytes.fromhex(new)
+    return out
+
+
+def card(out):
+    def fn(b):
+        for rect, text, x0 in CARD_TEXT:
+            paint(b, rect, tall_mask(text, bold=text == "/"), 1, 3, 0, x0=x0, bpp=2)   # bold W reads as N
+        for t, text in WEEKDAYS:
+            paint(b, [[t, t + 1], [t + 2, t + 3]], tall_mask(text, bold=False), 1, 3, 0, bpp=2)
+    out.setdefault(CARD_SHEET, []).append(fn)
+
+
 def standings(orig, out, metas):
     meta = metas.setdefault(STAND_DEFS, Meta(orig, STAND_INDEX, bytearray(decompress(orig, STAND_DEFS)[0])))
     for (r, c), t in STAND_MOVES:
@@ -733,6 +809,8 @@ def edits(orig):
     team_stats(orig, out, metas)
     player_stats(out)
     league_pick(out)
+    card(out)
+    badges(out)
     league_icons(out)
     options(orig, out, metas)
     owner_sign(out)
