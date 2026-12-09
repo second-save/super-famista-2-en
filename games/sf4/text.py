@@ -97,4 +97,9 @@ def league_code(c):
 
 
 LEAGUE_STRINGS = {0x28FDE: " DONE",        # 試合消化 (after "0": games played)
-                  0x28FE5: "FINISHED"}     # 全日程終了 (season over)
+                  0x28FE5: "FINISHED",     # 全日程終了 (season over)
+                  0x26EEE: "TEAM STATS",   # チーム内打撃成績 (team batting)
+                  0x26EF9: "TOTAL",        # チーム内合計
+                  0x271E5: "TEAM PITCH",   # チーム内投手成績
+                  0x27958: "HITTERS",      # 打撃30傑 (top 30 batters)
+                  0x27BB2: "PITCHERS"}     # 投手30傑
