@@ -57,7 +57,7 @@ def build(identity=False):
         for src, fns in blocks.items():
             relocate(rom, orig, src, lambda b, fns=fns: [f(b) for f in fns], space)
         strings(rom, orig, new)
-        for at, data in gfx.ump_templates(orig).items():
+        for at, data in {**gfx.ump_templates(orig), **text.header_x(orig)}.items():
             rom[at:at + len(data)] = data
     OUT.parent.mkdir(exist_ok=True)
     OUT.write_bytes(rom)
