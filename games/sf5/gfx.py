@@ -254,6 +254,41 @@ def owner_sign(out):
     out.setdefault(OWNER_SIGN, []).append(fn)
 
 
+# Dream FA logo 夢のFA (BG1 4bpp LZ $C5:D61B at VRAM tile 1, map rows 1-8 cols 9-23, palette 3): 夢の = red 6 brush on
+# dark green 4 (highlights 5) in the plate left of "FA" (x < 48). Redrawn: DREAM in red, white 14 outline.
+FA_LOGO = 0x22D61B
+FA_LOGO_RECT = [
+    [0x2800, 0x2800, 0x2800, 0x2800, 0x2C01, 0x2C02, 0x2C03, 0x2C04, 0x2C05, 0x2C06, 0x2C07, 0x2C08, 0x2C09, 0x2C0A, 0x2C0B],
+    [0x2800, 0x2800, 0x2800, 0x2C0C, 0x2C0D, 0x2C0E, 0x2C0F, 0x2C10, 0x2C11, 0x2C12, 0x2C13, 0x2C14, 0x2C15, 0x2C16, 0x2C17],
+    [0x2800, 0x2800, 0x2800, 0x2C18, 0x2C19, 0x2C1A, 0x2C1B, 0x2C1C, 0x2C1D, 0x2C1E, 0x2C1F, 0x2C20, 0x2C16, 0x2C21, 0x2C22],
+    [0x2800, 0x2C23, 0x2C24, 0x2C25, 0x2C26, 0x2C27, 0x2C28, 0x2C29, 0x2C2A, 0x2C2B, 0x2C2C, 0x2C13, 0x2C2D, 0x2C2E, 0x2800],
+    [0x2800, 0x2C2F, 0x2C30, 0x2C31, 0x2C32, 0x2C33, 0x2C34, 0x2C35, 0x2C36, 0x2C37, 0x2C38, 0x2C1F, 0x2C39, 0x2800, 0x2800],
+    [0x2C3A, 0x2C3B, 0x2C3C, 0x2C3D, 0x2C3E, 0x2C3F, 0x2C40, 0x2C41, 0x2C42, 0x2C43, 0x2C44, 0x2C45, 0x2C46, 0x2800, 0x2800],
+    [0x2C47, 0x2C48, 0x2C49, 0x2C4A, 0x2C4B, 0x2C4C, 0x2C4D, 0x2C4E, 0x2C4F, 0x2C50, 0x2C51, 0x2800, 0x2800, 0x2800, 0x2800],
+    [0x2C52, 0x2C53, 0x2C54, 0x2C55, 0xAC01, 0xAC02, 0xAC03, 0xEC03, 0xEC02, 0xEC01, 0x2800, 0x2800, 0x2800, 0x2800, 0x2800]]
+
+
+def fa_logo(out):
+    def fn(b):
+        where, img = picture(b, FA_LOGO_RECT)
+        for y in range(22, 62):
+            for x in range(48):
+                if img[y][x] in (5, 6):
+                    img[y][x] = 4
+        m = tall_mask("DREAM")
+        x0, y0 = 15, 37
+        ink = {(x0 + x, y0 + y) for y, row in enumerate(m) for x, p in enumerate(row) if p == "#"}
+        for x, y in ink:
+            for dx in (-1, 0, 1):
+                for dy in (-1, 0, 1):
+                    if (x + dx, y + dy) not in ink:
+                        img[y + dy][x + dx] = 14
+        for x, y in ink:
+            img[y][x] = 6
+        put_picture(b, where, img)
+    out.setdefault(FA_LOGO, []).append(fn)
+
+
 def menu(orig, out, metas):
     meta = metas.setdefault(MENU_DEFS, Meta(orig, (MENU_INDEX,), bytearray(decompress(orig, MENU_DEFS)[0])))
     head = seq(0x01, 12)
@@ -286,6 +321,7 @@ def edits(orig):
     stadium_names(out)
     options(orig, out, metas)
     owner_sign(out)
+    fa_logo(out)
     sf4_edit(out, sf4gfx.game_font, sf4gfx.GAME_FONT, GAME_FONT)
     sf4_edit(out, sf4gfx.hud_font, sf4gfx.HUD_FONT, HUD_FONT)
     sf4_edit(out, sf4gfx.ump_calls, sf4gfx.UMP_CALLS, UMP_CALLS)

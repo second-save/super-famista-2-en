@@ -86,9 +86,48 @@ def font(b):
                 b[t + 2 * y + 1] = sum((row[x] >> 1) << (7 - x) for x in range(8))
 
 
+def spleen_line(text, gap=1):
+    """Text -> 16 rows ('#'/'.') in Spleen 8x16, untrimmed so every label shares one baseline."""
+    f = gfxtext.bdf()
+    rows = [""] * 16
+    for i, ch in enumerate(text):
+        g = f[ch] if ch != " " else ["...."] * 16
+        for y in range(16):
+            rows[y] += ("." * gap if i else "") + g[y]
+    return rows
+
+
+# FA text sheet (BG3 2bpp LZ $CA:9FFD), drawn by the word-string engine $8A:A04D (strings in bank $86: a word per
+# 8x16 cell, FFFD toggles 16x16 cells). Label = its tile columns (top row; bottom = +$10), ink 3 on 0, text rows 1-14.
+FA_SHEET = 0x251FFD
+FA_LABELS = [([0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06], "New game"),          # はじめからやる ($86:E5FA)
+             ([0x07, 0x08, 0x09, 0x0A, 0x0B, 0x0C], "Erase"),                   # データを消す ($86:E606)
+             ([0x0D, 0x0E, 0x0F] + list(range(0x20, 0x28)), "Erase which?")]   # どのデータを消しますか ($86:E610)
+
+
+def fa_labels(b):
+    for tops, text in FA_LABELS:
+        w = 8 * len(tops)
+        m = spleen_line(text)
+        if len(m[0]) > w:
+            m = spleen_line(text, gap=0)
+        assert len(m[0]) <= w, text
+        for k, t in enumerate(tops):
+            for half in (0, 1):
+                off = (t + 16 * half) * 16
+                for y in range(8):
+                    lo = hi = 0
+                    for x in range(8):
+                        X, Y = 8 * k + x, 8 * half + y - 1   # one row up: Spleen caps sit on rows 3-12
+                        on = 0 <= Y < 16 and X < len(m[0]) and m[Y][X] == "#"
+                        lo |= on << (7 - x)
+                        hi |= on << (7 - x)
+                    b[off + 2 * y], b[off + 2 * y + 1] = lo, hi
+
+
 def edits():
-    """{lz src: [fn]} for the sheet."""
-    return {FONT: [font]}
+    """{lz src: [fn]} for the sheets."""
+    return {FONT: [font], FA_SHEET: [fa_labels]}
 
 
 def apply(rom, orig, space):
