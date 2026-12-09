@@ -245,6 +245,9 @@ Not seen: IS CRUSHED (loss + big margin needs two forces; same selection code as
   screen + other 5 events' bubbles not seen on screen (mashing A never connects in the HR event).
 - OPEN for the user: attract-mode stadium cards are Namco's own English (SYACHIHOKO, UMAKA DOME, SIKASENBEI,
   ROKKOSAN); our menus keep the series names (SHACHIHOKO, YUMMY DOME as SF3, DEER COOKIE, MT. ROKKO as SF2).
-- NEXT: in-game menus (pause, substitutions, umpire calls), best-of-3 flow, then QA tour vs JP + release build.
+- DONE 2026-12-09 umpire calls (gfx.UMP_*, BG3 LZ 0x13BDCA + templates $84:9022..): TIME, BALL, STRIKE,
+  DEAD BALL, STRIKEOUT, BALL FOUR (template swapped); BALL / STRIKE / STRIKEOUT / BALL FOUR seen in play.
+- NEXT: substitutions menu (start doesn't pause while batting: find its button), best-of-3 flow, then QA tour vs
+  JP + release build.
 - Text engine strings (`$87:BAC0` 393 sites + BAEA + BA6A word strings): per-screen BG3 font sheets, decode by
   glyph, English font in each sheet, re-encode; then graphics text (menu labels, headers), Tryout mode, league.
