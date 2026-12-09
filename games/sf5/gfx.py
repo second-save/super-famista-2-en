@@ -366,10 +366,10 @@ STAND_MOVES = [((6, 22), 0), ((7, 22), 0), ((6, 25), 0), ((7, 25), 0),
                ((6, 23), 0x81), ((7, 23), 0x8E), ((6, 24), 0x82), ((7, 24), 0x8F)]
 
 
-def paint(b, rect, m, ink, shadow, bg, x0=None, y0=2, keep=lambda x, y: False):
+def paint(b, rect, m, ink, shadow, bg, x0=None, y0=2, keep=lambda x, y: False, bpp=4):
     """Redraw a rect of map words: mask m at (x0 centred, y0) in ink, shadow right/below, the rest bg (unless
     keep(x, y))."""
-    where, img = picture(b, rect)
+    where, img = picture(b, rect, bpp)
     w = len(img[0])
     x0 = (w - len(m[0])) // 2 if x0 is None else x0
     ink_px = {(x0 + x, y0 + y) for y, row in enumerate(m) for x, p in enumerate(row) if p == "#"}
@@ -416,6 +416,42 @@ def team_stats(orig, out, metas):
              for y in range(8)]
         paint(b, legend, m, 0xD, 0xF, 0, x0=0, y0=0)
     out.setdefault(STAND_TILES, []).append(fn)
+
+
+# League player stats (batters 打率 本 点 盗, pitchers 防 試 勝 負 S): BG1 4bpp LZ 0x1355E0 (block tile = VRAM tile),
+# header rows 4-5 read off the screens. BG3 2bpp (ink 1, shadow 3): 規定打数 / 規定投球回数 LZ 0x137463 (= BG3 tiles
+# $200+), チーム内合計 and the pitcher roles 先 / リ in the league font LZ 0x134141 (= BG3 tiles 0+).
+PLAYER_TILES, PLAYER_KEYS, LEAGUE_FONT = 0x1355E0, 0x137463, 0x134141
+PLAYER_HEAD = [((0x09, 0x0A, 0x0B, 0x0C), (0x18, 0x19, 0x1A, 0x1B), "AVG", 0xF), ((0x0E, 0x0F), (0x1D, 0x1E), "HR", 0xF),
+               ((0x10, 0x11), (0x1F, 0x20), "RBI", 0xF), ((0x12, 0x13), (0x21, 0x22), "SB", 0xF),
+               ((0x3B, 0x3C), (0x45, 0x46), "ERA", 1), ((0x3D, 0x3E), (0x47, 0x48), "G", 1),
+               ((0x3F, 0x40), (0x49, 0x4A), "W", 1), ((0x41, 0x42), (0x4B, 0x4C), "L", 1),
+               ((0x43, 0x44), (0x4D, 0x4E), "SV", 1)]
+PLAYER_KEY_TEXT = [(range(0xC0, 0xC5), "MIN. AB"), (range(0xCA, 0xD1), "MIN. IP")]   # bottoms +5 / +7
+PLAYER_FONT_TEXT = [(range(0xD0, 0xD7), 7, "TEAM TOTAL"), (range(0xA8, 0xA9), 1, "SP"), (range(0xAA, 0xAB), 1, "RP")]
+
+
+def player_stats(out):
+    def tiles(b):
+        for top, bot, text, shadow in PLAYER_HEAD:
+            m = tall_mask(text, bold=(len(text) < 3 or len(top) > 2) and "H" not in text)   # bold H is a block
+            paint(b, [[0x0800 | t for t in top], [0x0800 | t for t in bot]], m, 0xD, shadow, 0)
+
+    def keys(b):
+        for top, text in PLAYER_KEY_TEXT:
+            paint(b, [list(top), [t + len(top) for t in top]], tall_mask(text), 1, 3, 0, x0=0, bpp=2)
+
+    def font(b):
+        for top, n, text in PLAYER_FONT_TEXT:
+            rect = [list(top), [t + n for t in top]]
+            if len(text) == 2:   # 8 px cell: the two small caps without a gap
+                m = ["".join(r) for r in zip(*map(small_mask, text))]
+                paint(b, rect, m, 1, 3, 0, x0=0, y0=5, bpp=2)
+            else:
+                paint(b, rect, tall_mask(text), 1, 3, 0, bpp=2)
+    out.setdefault(PLAYER_TILES, []).append(tiles)
+    out.setdefault(PLAYER_KEYS, []).append(keys)
+    out.setdefault(LEAGUE_FONT, []).append(font)
 
 
 def standings(orig, out, metas):
@@ -654,6 +690,7 @@ def edits(orig):
     league_menu(orig, out, metas)
     standings(orig, out, metas)
     team_stats(orig, out, metas)
+    player_stats(out)
     league_icons(out)
     options(orig, out, metas)
     owner_sign(out)
