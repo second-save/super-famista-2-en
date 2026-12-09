@@ -154,6 +154,32 @@ def stadium_names(out):
     out.setdefault(STAD_TILES, []).append(fn)
 
 
+# Stadium pictures (OBJ 4bpp, 13 LZ blocks listed at $89:D962, 3-byte pointers): each bakes its capacity box
+# "NNNNN人"; 人 (sprite tiles $C6 over $D6, rows 2-10 of the 16) becomes a little person pictogram.
+STAD_PICS = 0x4D962
+PEOPLE = ["333ff333", "33ffff33", "333ff333", "3ffffff3", "f3ffff3f", "33ffff33", "33f33f33", "33f33f33", "3ff33ff3"]
+HITO = ["333ff333", "333ff333", "333ff333", "33ffff33", "33ffff33", "3ffffff3", "3ff33ff3", "fff33fff", "ff3333ff"]
+
+
+def stadium_people(orig, out):
+    def fn(b):
+        gfxtext.BPP = 4
+        for y, (old, new) in enumerate(zip(HITO, PEOPLE), 2):
+            off = (0xC6 if y < 8 else 0xD6) * 32
+            assert all(gfxtext._get(b, off, x, y % 8) == int(c, 16) for x, c in enumerate(old)), "人 moved"
+            for x, c in enumerate(new):
+                gfxtext._put(b, off, x, y % 8, int(c, 16))
+    for k in range(13):
+        p = STAD_PICS + 3 * k
+        a = int.from_bytes(orig[p:p + 3], "little")
+        src = (a >> 16 & 0x7F) << 15 | a & 0x7FFF
+        out.setdefault(src, []).append(fn)
+        LZ_EXTRA[src] = [(p + 2, p)]   # table pointer to repoint if the block moves
+
+
+LZ_EXTRA = {}   # src -> [(bank operand, address operand)] for relocate()
+
+
 def fake_index(rows):
     """A synthetic raw index (8 metatiles x 8 block rows) for screens whose index is built by code: (bytes, (0,))
     to give Meta as its rom and index list."""
@@ -319,6 +345,7 @@ def edits(orig):
     menu(orig, out, metas)
     plates(out)
     stadium_names(out)
+    stadium_people(orig, out)
     options(orig, out, metas)
     owner_sign(out)
     fa_logo(out)

@@ -57,7 +57,7 @@ def build(identity=False):
             for src, fns in part.items():
                 blocks.setdefault(src, []).extend(fns)
         for src, fns in blocks.items():
-            relocate(rom, orig, src, lambda b, fns=fns: [f(b) for f in fns], space)
+            relocate(rom, orig, src, lambda b, fns=fns: [f(b) for f in fns], space, gfx.LZ_EXTRA.get(src, ()))
         strings(rom, orig, new)
         fa.apply(rom, orig, space)
         for at, data in {**gfx.ump_templates(orig), **text.header_x(orig)}.items():
