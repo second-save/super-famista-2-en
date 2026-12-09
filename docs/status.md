@@ -218,6 +218,14 @@ Not seen: IS CRUSHED (loss + big margin needs two forces; same selection code as
   plates (LZ 0x0CF12E, namefont), description box (font LZ 0x129800 redrawn, 12 records at 0x1FB62, template cells
   in the header's metatile defs). Resumable LZ loaders (`$83:A6EB`, lzcat.sites4b) are repointed by the build.
   Stadium descriptions: only SHACHIHOKO seen on screen.
-- NEXT: pitcher/order bottom bar (右上投げ 防 スタミナ) + in-game HUD, then Tryout, league, all-star, options, rookies.
+- DONE (verified): pitcher list/bar (common BG3 font 0x16B517 cells: RO/RS/LO, E, STAM, HR), in-game HUD (font
+  0x146A9D: HR, RBI, ER, inning arrows), options (labels + value sprites 0x0DE350), scoreboard card (stadium plates
+  0x1735BE, banners 0x14A1C0), all-star EAST/WEST (0x08DD72), league title menu + league font strings (text.py
+  LEAGUE_STRINGS, font 0x12AFC2 has A-Z: strings rewritten in place).
+- NEXT league sub-screens (scenes: work/sf4/lsk/0..6 states = icons 設 勝 対 得 手 30 EX + A): BG1 sheet 0x138AC1
+  (+0x190A62 overlay) kanji headers 試 勝 敗 勝率 差 / 得 失 打率 防率 本 盗 / 打 点 / チーム内打撃成績 / 打撃30傑,
+  settings screen (6チーム 26回戦 9イニング DH制, column heads), kana manager + stadium names. Glyph-level swap is
+  not enough (率/勝/打 tiles shared between words): find each header's map source and re-lay in cells.
+- Then Tryout (kana font 0x143F95, bubbles `$87:BA6A`), rookie list, name entry.
 - Text engine strings (`$87:BAC0` 393 sites + BAEA + BA6A word strings): per-screen BG3 font sheets, decode by
   glyph, English font in each sheet, re-encode; then graphics text (menu labels, headers), Tryout mode, league.
