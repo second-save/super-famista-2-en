@@ -53,8 +53,9 @@ def build(identity=False):
         team_blocks(rom, orig, space)
         sheets, new = text.edits(orig)
         blocks = {src: [fn] for src, fn in sheets.items()}
-        for src, fns in {**gfx.edits(orig), **fa.edits()}.items():
-            blocks.setdefault(src, []).extend(fns)
+        for part in (gfx.edits(orig), fa.edits(orig)):
+            for src, fns in part.items():
+                blocks.setdefault(src, []).extend(fns)
         for src, fns in blocks.items():
             relocate(rom, orig, src, lambda b, fns=fns: [f(b) for f in fns], space)
         strings(rom, orig, new)
