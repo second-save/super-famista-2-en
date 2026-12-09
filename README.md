@@ -19,7 +19,7 @@ The patches hold no game data: you need your own copy of each Japanese cartridge
 | Super Famista (1992) | **v1.0** ([second-save/super-famista-en](https://github.com/second-save/super-famista-en/releases)) |
 | Super Famista 2 (1993) | **v1.0** ([second-save/super-famista-2-en](https://github.com/second-save/super-famista-2-en/releases)) |
 | Super Famista 3 (1994) | **v1.0** ([second-save/super-famista-3-en](https://github.com/second-save/super-famista-3-en/releases)) |
-| Super Famista 4 (1995) | not started |
+| Super Famista 4 (1995) | **v1.0** ([second-save/super-famista-4-en](https://github.com/second-save/super-famista-4-en/releases)) |
 | Super Famista 5 (1996) | not started |
 
 ## Super Famista: translation status
@@ -112,6 +112,36 @@ Download `Super_Famista_3_EN_v1.0.zip` from
 
 Patched ROM (2 MB): CRC32 `2F32BE32`, SHA-1 `8341054503d4d4f0ddb4f8b2dc303b9db0f98a29`.
 
+## Super Famista 4
+
+| | |
+|---|---|
+| ![Title](docs/media/sf4/title.png) | ![Menu](docs/media/sf4/menu.png) |
+| ![Stadium select](docs/media/sf4/stadium.png) | ![Tryout profile](docs/media/sf4/tryprofile.png) |
+| ![In game](docs/media/sf4/game.png) | ![Substitution menu](docs/media/sf4/sub.png) |
+
+| Part | Status |
+|---|---|
+| Player names (all) | English, full Hepburn surnames |
+| Title logo, menus, mode and team select, stadium select (names and descriptions), options | English (graphics redrawn) |
+| Pitcher select, batting order, scoreboard card | English |
+| In-game HUD, umpire calls, substitutions, relief list, batter bar | English |
+| League (setup, standings, team and player stats, top-30 lists), All-Star select | English |
+| Tryout (Latin name entry, profile, coach bubbles, events, result), rookie list | English |
+| Team logos | Original (the real teams' logos) |
+
+Known issues: the league's pitching-stats header is still in Japanese (built at run time, source not found).
+1P vs 2P uses the same screens as 1P vs COM but was not played with a second controller.
+
+Download `Super_Famista_4_EN_v1.0.zip` from
+[super-famista-4-en releases](https://github.com/second-save/super-famista-4-en/releases) and apply it to:
+
+| File | Size | CRC32 | SHA-1 |
+|---|---|---|---|
+| Super Famista 4 (Japan) (Rev 1).sfc (no header) | 2,097,152 | 8EA0DE90 | 7951c6bd66d563712e6ca57291dd9321ad00de96 |
+
+Patched ROM (2 MB): CRC32 `4ADD468A`, SHA-1 `aeac34913aa2f139d04ca5013d0bca3fa6347489`.
+
 ## Building
 
 Needs Python 3, ca65 (cc65) and the original ROMs in `rom/` (checked against `rom.sha1`).
@@ -126,12 +156,14 @@ python3 -X utf8 tools/build_sf2.py          # build/sf2_en.sfc (release: tools/r
 tools/debug/sf2_scene.sh all work/scenes2   # SF2 scenes
 python3 -X utf8 tools/build_sf3.py          # build/sf3_en.sfc (release: tools/release.py sf3 1.0)
 tools/debug/sf3_scene.sh all work/scenes3   # SF3 scenes
+python3 -X utf8 tools/build_sf4.py          # build/sf4_en.sfc (release: tools/release.py sf4 1.0)
+tools/debug/sf4_scene.sh all work/scenes4   # SF4 scenes
 ```
 
 ## Credits
 
 Translation and hacking by [second-save](https://github.com/second-save), made with the help of an AI
-assistant (Claude) and checked in the emulator screen by screen. Super Famista © 1986 1992 Namco, Super Famista 2 © 1986 1993 Namco.
+assistant (Claude) and checked in the emulator screen by screen. Super Famista © 1986 1992 Namco, Super Famista 2 © 1986 1993 Namco, Super Famista 3 © 1986 1994 Namco, Super Famista 4 © 1986 1995 Namco.
 
 This is an unofficial fan work. No ROMs are included; please don't share patched ROMs.
 
