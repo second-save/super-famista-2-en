@@ -116,6 +116,28 @@ LABELS = [
     (0x190A62, 0x1A071C, (0x1A3C92, 0x1A3D12), span(0x06, 0x07) + span(0x09, 0x1A), 2, (0, 3), [
         ((4, 12, 2), "AB"), ((4, 15, 4), "AVG"), ((4, 20, 2), "HR"), ((4, 23, 3), "RBI"),  # 打 打率 本 点
         ((4, 28, 2), "SB")]),                                                                # 盗   # サウンド 野次
+    # Tryout: tiles $9D:8000, defs $AE:DBB8, screens $B3:EE00 (name) /EE80 (profile) /EF00 (events) /EF80 (result);
+    # ink 1, shadow 2 on 0. Kept: frames, ( P m POINTS, YES NO.
+    (0x0E8000, 0x175BB8, (0x19EE00, 0x19EE80, 0x19EF00, 0x19EF80),
+     span(0x04, 0x13) + span(0x15, 0x38) + span(0x41, 0x73) + span(0x78, 0x7D) + span(0x7F, 0x84)
+     + [0x86, 0x87, 0x8A, 0x8B] + span(0x8E, 0xA1) + span(0xAB, 0x125), 1, (0, 2), [
+        ((0, 2, 4, 17), "What's your name?"),                                    # 名前を教えてくれ
+        ((1, 2, 8, 14), "Tell me about".ljust(14)), ((1, 4, 8, 14), "yourself.".ljust(14)),   # 個人データを教えてくれ
+        ((1, 8, 4, 6), "NAME"), ((1, 12, 4, 6), "BORN"), ((1, 16, 4, 6), "POS."),   # 名前 誕生日 守備
+        ((1, 19, 4, 6), "T/B"), ((1, 22, 4, 6), "COLOR"), ((1, 25, 4, 6), "NUMBER"),   # 投打 好きな色 好きな数
+        ((1, 11, 15, 2), ""), ((1, 13, 13, 2), "/"), ((1, 13, 17, 2), ""),        # 年 月 日: "1980" / " 1/ 1"
+        ((1, 11, 24, 2), ""), ((1, 13, 22, 2), "/"), ((1, 13, 26, 2), ""),
+        ((1, 19, 13, 2), " /"), ((1, 19, 17, 2), ""), ((1, 19, 22, 2), " /"), ((1, 19, 26, 2), ""),   # 右投右打
+        ((2, 12, 1, 4), "RUN"), ((2, 14, 1, 4), "ARM"), ((2, 16, 1, 4), "BAT"),   # 走塁 遠投 打撃
+        ((2, 18, 1, 4), "HR"), ((2, 20, 1, 4), "FLD"), ((2, 22, 1, 4), "PTCH"),  # HR 守備 投球
+        ((2, 25, 1, 4), "SUM"),                                                    # 計
+        ((2, 12, 8, 2), "s"), ((2, 12, 21, 2), "s"),                               # 秒
+        ((2, 16, 10, 2), ""), ((2, 16, 23, 2), ""), ((2, 20, 10, 2), ""), ((2, 20, 23, 2), ""),   # 個 球 個
+        ((2, 22, 10, 2), ""), ((2, 22, 23, 2), ""),
+        ((3, 2, 4, 18), "Well done! You".ljust(18)), ((3, 4, 4, 18), "passed the test!".ljust(18)),   # おめでとう!
+        ((3, 6, 4, 18), "Come join us!".ljust(18)),                    # みごとテストに合格だ! ぜひウチに来てくれ
+        ((3, 11, 3, 4), "NAME"),                                                   # 名前
+        ((3, 21, 6, 20), "Sign with us? (save)")]),                                # 入団(save)しますか?
 ]
 
 
@@ -500,6 +522,69 @@ def league_set(out):
     out.setdefault(0x138AC1, []).append(fn)
 
 
+# Tryout profile / result card kanji (BG3 2bpp LZ $A7:C7DD, tile $200 + slot: 16x16 = tiles s, s+1 / s+2, s+3;
+# ink 1, shadow 3). Slots get 2 Spleen letters, or tiny namefont capitals when longer (spanning the slots given).
+TRY_KANJI = 0x13C7DD
+TRY_SLOTS = {
+    0x30: " R", 0x2C: " L", 0x60: " S",                          # 右 左 両 (hand; pitcher card: break direction)
+    0xA0: "RO", 0xA4: "LO", 0xA8: "RS", 0xAC: "LS",              # 右上 左上 右横 左横 (arm: overhand / sidearm)
+    0x90: " M", 0x94: "GR", 0x64: "P ", 0x88: "C ",              # 監督, positions (see TRY_POSITIONS)
+    0x70: "1B", 0x74: "2B", 0x78: "3B", 0x80: "SS", 0x6C: "OF",
+    0x00: "AV", 0x04: "G ", 0x08: "HR", 0xCC: "RB", 0x0C: "I ",  # 打率 本 打点 (card)
+    0x10: "SP", 0x14: "D ", 0x20: " /", 0xD4: "FO", 0xC8: "RM",  # 走力, 投 ("R / R"), 投法
+    0xB8: "RE", 0xBC: "SU", 0xC0: "LT", 0xC4: "S ",              # 結果発表
+}
+TRY_TINY = [((0x40,), "YEL"), ((0x44,), "RED"), ((0x48,), "BLU"), ((0x4C,), "BLK"),   # 黄 赤 青 黒
+            ((0x50,), "GLD"), ((0x54,), "SLV"), ((0x58,), "GRN"), ((0x5C,), "PUR"),   # 金 銀 緑 紫
+            ((0x18,), "DEF"), ((0x1C,), "ARM"), ((0x38,), "ERA"), ((0xB0, 0xB4), "STAMINA")]   # 守 肩 防 スタミナ
+# Position table $85:ADF8 (3 slots each; the profile draws the first two for entries 0-2): MGR P C 1B 2B 3B SS OF.
+TRY_POSITIONS = (0x2ADF8, bytes.fromhex("90948c00 20248c0088248c00 707c2400 747c2400 787c2400 80842400 6c682400"),
+                 bytes([0x90, 0x94, 0x8C, 0, 0x8C, 0x64, 0x8C, 0, 0x8C, 0x88, 0x8C, 0] + sum(
+                     ([0x8C, s, 0x8C, 0] for s in (0x70, 0x74, 0x78, 0x80, 0x6C)), [])))
+# Result card slot immediates (LDA #slot): (offset of the operand byte, original, new)
+TRY_IMM = [(0x2B63B, 0x00, 0x8C),   # 打 after the bats hand: blank
+           (0x2B6F5, 0x00, 0xCC),   # 打 of 打点: "RB"
+           (0x2B7FD, 0x20, 0xD4)]   # 投 of 投法: "FO"
+
+
+def _tiny_slots(b, slots, text):
+    import namefont
+    ink, x = set(), 0
+    for c in text:
+        g = namefont.GLYPHS[c]
+        ink |= {(x + dx, 5 + y) for y, row in enumerate(g[:6]) for dx, p in enumerate(row) if p == "#"}
+        x += len(g[0]) + 1
+    w = 16 * len(slots)
+    x0 = (w - x) // 2
+    ink = {(px + x0, py) for px, py in ink}
+    for X in range(w):
+        for Y in range(16):
+            v = 1 if (X, Y) in ink else 3 if {(X - 1, Y), (X, Y - 1), (X - 1, Y - 1)} & ink else 0
+            t = slots[X // 16] + (X % 16) // 8 + 2 * (Y // 8)
+            gfxtext._put(b, t * 16, X % 8, Y % 8, v)
+
+
+def try_kanji(out):
+    def fn(b):
+        for s, text in TRY_SLOTS.items():
+            for i, ch in enumerate(text):
+                cell_tiles(b, s + i, s + 2 + i, ch, 1, (0, 3), bpp=2)
+        gfxtext.BPP = 2
+        for slots, text in TRY_TINY:
+            _tiny_slots(b, slots, text)
+    out.setdefault(TRY_KANJI, []).append(fn)
+
+
+def tryout_code(orig):
+    off, old, new = TRY_POSITIONS
+    assert orig[off:off + len(old)] == old
+    out = {off: new}
+    for at, was, now in TRY_IMM:
+        assert orig[at - 1] == 0xA9 and orig[at] == was, hex(at)
+        out[at] = bytes([now])
+    return out
+
+
 def kana_font(out):
     """Kana font codes 0-79 redrawn as kana.ENGLISH (8x16 cells, ink 1, shadow 3 on 0)."""
     import kana
@@ -524,6 +609,7 @@ def edits(orig):
     banners(out)
     league_set(out)
     kana_font(out)
+    try_kanji(out)
     all_star(out)
     for dsrc, meta in metas.items():
         def defs(b, meta=meta):
