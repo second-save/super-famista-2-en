@@ -257,6 +257,66 @@ def stadium_records():
     return raw
 
 
+# Common BG3 font (LZ $AD:B517, 8 loaders; ink 1 on 0): 8x16 kanji/kana cells at tile pairs t (top) / t+1, e.g.
+# pitcher list hand type 右上 and the pitcher bar 右上投げ 防2.52 スタミナ18. Redrawn per pair as one letter.
+GAME_FONT = 0x16B517
+GAME_CELLS = {0xC0: "R", 0xC2: "L", 0xC4: "B",    # 右 左 両 (hand)
+              0xD8: "O", 0xC6: "S", 0xC8: "U",    # 上 横 下 (over / side / under arm)
+              0xCA: " ", 0xCC: " ",               # 投げ ("thrower": R O reads alone)
+              0xCE: "E",                          # 防 (ERA)
+              0xE8: "M", 0xEA: "G"}               # 監督 (manager)
+GAME_STAMINA = "STAM"   # スタミナ: a 4x2 block, top tiles $D0-$D3, bottom $D4-$D7
+
+
+def game_font(out):
+    def fn(b):
+        for t, ch in GAME_CELLS.items():
+            cell_tiles(b, t, t + 1, ch, 1, 0, bpp=2)
+        for i, ch in enumerate(GAME_STAMINA):
+            cell_tiles(b, 0xD0 + i, 0xD4 + i, ch, 1, 0, bpp=2)
+    out.setdefault(GAME_FONT, []).append(fn)
+
+
+# In-game HUD font (BG3 LZ $A8:EA9D; ink 1, shadow 3 right/below, on 0). 8x8 kanji: 本 $1A (1本 = home runs),
+# 打点 $1B-$1C (RBI), 防 $1D (ERA). 8x16 cells (top t, bottom t+1): 回 $24, 表 $26, 裏 $28, 番 $2C ("1番." order).
+HUD_FONT = 0x146A9D
+HUD_TINY = [((0x1A,), "HR", 1), ((0x1B, 0x1C), "RBI", 1), ((0x1D,), "ER", 0)]   # (tiles, text, letter gap)
+TRI_UP = ["...#....", "..###...", ".#####..", "#######."]
+HUD_CELLS = {0x24: None,                       # 回: blank, the inning reads "1 ▲"
+             0x26: TRI_UP,                     # 表 (top of the inning)
+             0x28: TRI_UP[::-1],               # 裏 (bottom)
+             0x2C: None}                       # 番: blank ("1 ." batting order)
+
+
+def _hud_paint(b, tiles, ink):
+    """ink: set of (x, y) over the tiles laid left to right (8x8 each); adds the shadow, clears the rest."""
+    w = 8 * len(tiles)
+    for x in range(w):
+        for y in range(8):
+            v = 1 if (x, y) in ink else 3 if ((x - 1, y) in ink or (x, y - 1) in ink or (x - 1, y - 1) in ink) else 0
+            gfxtext._put(b, tiles[x // 8] * 16, x % 8, y, v)
+
+
+def hud_font(out):
+    import namefont
+
+    def fn(b):
+        gfxtext.BPP = 2
+        for tiles, text, gap in HUD_TINY:
+            w = sum(len(namefont.GLYPHS[c][0]) for c in text) + gap * (len(text) - 1)
+            x, ink = (8 * len(tiles) - w) // 2, set()
+            for c in text:
+                g = namefont.GLYPHS[c]
+                ink |= {(x + dx, 1 + y) for y, row in enumerate(g[:6]) for dx, p in enumerate(row) if p == "#"}
+                x += len(g[0]) + gap
+            _hud_paint(b, tiles, ink)
+        for t, pat in HUD_CELLS.items():
+            ink = {(x, 6 + y) for y, row in enumerate(pat or []) for x, p in enumerate(row) if p == "#"}
+            _hud_paint(b, [t], {(x, y) for x, y in ink if y < 8})
+            _hud_paint(b, [t + 1], {(x, y - 8) for x, y in ink if y >= 8})
+    out.setdefault(HUD_FONT, []).append(fn)
+
+
 def edits(orig):
     out, metas = {}, {}
     headers(orig, out, metas)
@@ -264,6 +324,8 @@ def edits(orig):
     team_plates(out)
     stadium_plates(out)
     stadium_desc(out, metas)
+    game_font(out)
+    hud_font(out)
     for dsrc, meta in metas.items():
         def defs(b, meta=meta):
             b[:] = meta.defs
