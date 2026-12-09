@@ -590,7 +590,10 @@ def tryout_code(orig):
 TRY_HUD = 0x16BC69
 TRY_HUD_WORDS = [(span(0x64, 0x67), span(0x68, 0x6B), "TIME"),    # タイム (base running)
                  (span(0x14, 0x17), span(0x18, 0x1B), "ANG."),   # 角度 (long throw)
-                 (span(0x5C, 0x5F), span(0x60, 0x63), "HITS")]    # ヒット (batting)
+                 (span(0x5C, 0x5F), span(0x60, 0x63), "HITS"),    # ヒット (batting)
+                 ([0x48, 0x49], [0x4A, 0x4B], ")"),               # 投 of "1投 2投" (throw results): "1)" "2)"
+                 ([0x4C, 0x4D], [0x4E, 0x4F], ")"),               # 打 of "1打 2打 3打" (HR distance)
+                 ([0x54, 0x55, 0x58, 0x59], [0x56, 0x57, 0x5A, 0x5B], "BALL")]   # 球目 ("5球目": pitch 5)
 
 
 def try_hud(out):
