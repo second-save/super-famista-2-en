@@ -24,6 +24,11 @@ banks $C0+ mirror) to be decided when space runs out.
   call per tile row, e.g. `$85:B153`). `$87:BB18`: hex digit -> tile ($30/$37 offsets).
 - Fonts are per-screen BG3 sheets: glyph codes differ per screen (kana 8x16 at tile t / t+1, kanji 16x16 as 4
   tiles). Stadium screen: hiragana sheet in usage order; Tryout bubbles: hiragana in gojuon order at $100 + 2*i.
+- Resumable LZ `$83:A6EB` (a slice per frame into $7F; `LDA #addr / STA $50 / STZ $52 / LDA #bank / STA $54`,
+  lzcat.sites4b; logger tools/lua/lzlog4b.lua). Many screen gfx/maps are pre-built at boot: metatile maps into
+  `$7E:A000+` (e.g. stadium BG3 = idx $B4:DDD0, defs $B4:8A40), gfx into $7F by the team-select setup ($83:AB70..).
+- Team select mascots: table `$83:B4A4` (20 addresses then 20 banks). Team name plates: BG3 LZ $A0:A634 (18 x 48x16).
+- Stadium name plates: OBJ LZ $99:F12E, 16x16 sprite s = tiles (s//8)*32 + (s%8)*2; plate k = sprites 3k..3k+2.
 - Stadium select description (`$83:E1AB`): template map copied from `$7E:DC80`, then per-stadium tile rows from a
   bank-$83 record (`tile = $2100 | byte`; rows of 11 top + 11 bottom bytes).
 

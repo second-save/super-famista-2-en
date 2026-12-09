@@ -213,5 +213,11 @@ Not seen: IS CRUSHED (loss + big margin needs two forces; same selection code as
 - String logging so far (STR=1 runs in work/sf4/scenes/*): tryout event table logs only 4 strings (its bubbles are
   `$87:BA6A` word strings); leaguestand 1, allstar 0. The 246 bank-$85 / 129 bank-$84 BAC0 sites are still unplaced:
   next, list callers per routine (static) and reach their screens (league menus, records, rookie list, tryout results).
-- NEXT: text engine strings (`$87:BAC0` 393 sites + BAEA + BA6A word strings): per-screen BG3 font sheets, decode by
+- DONE graphics (games/sf4/gfx.py), all verified in the emulator: menu header + 6 panel labels; mode select header +
+  ROOKIE LIST; team select header + 18 team name plates (LZ 0x102634); stadium select: header (BG3), 12 name sprite
+  plates (LZ 0x0CF12E, namefont), description box (font LZ 0x129800 redrawn, 12 records at 0x1FB62, template cells
+  in the header's metatile defs). Resumable LZ loaders (`$83:A6EB`, lzcat.sites4b) are repointed by the build.
+  Stadium descriptions: only SHACHIHOKO seen on screen.
+- NEXT: pitcher/order bottom bar (右上投げ 防 スタミナ) + in-game HUD, then Tryout, league, all-star, options, rookies.
+- Text engine strings (`$87:BAC0` 393 sites + BAEA + BA6A word strings): per-screen BG3 font sheets, decode by
   glyph, English font in each sheet, re-encode; then graphics text (menu labels, headers), Tryout mode, league.
