@@ -299,6 +299,12 @@ Not seen: IS CRUSHED (loss + big margin needs two forces; same selection code as
   `LZ_EXTRA` gives relocate() the table pointers), game intro stadium names (kanji sheets 0x18A444/0x26D60D),
   Kobe banner HANG IN THERE, KOBE, title logo (tools/make_logo_sf5.py -> logo.bin, force-added), intro small logo.
   States: work/sf5/en/order/scene.mss + "6 a;440 -" = intro fly-over.
+- DONE 2026-12-09 league (gfx.py, trivia.py, verified): menu, team picker header (defs 0x191590 re-pointed), standings
+  / team stats / player stats / schedule headers, OBJ icon bar, top-30 titles + both pages' headers (defs 0x192B2E:
+  AVG moved to its middle cells, the freed 打 tiles = AB), record trivia box (14 NPB records; new 8x16 sheet over
+  LZ 0x0D0000 + routines in free space via `$87:CDD1`), pre-game card (date "4/ 5 (FRI)", RANK, W, AWAY/HOME;
+  weekday table $85:D678) and the three badges (OPENING DAY, JAPAN SERIES GAME n, ALL-STAR GAME).
+  States: tools/debug/sf5_scene.sh league / leaguesetup; tiles load on entering a view, so rebuild the scene state.
 - TODO: post-game newspaper (ナムコスポーツ, headline 采配快勝...) and box score; at-bat result plates in 0x1336B9
-  tiles $A0+; scoreboard card / banners; mode select multi labels; OB team select, all-star, league screens, editor
-  (many strings).
+  tiles $A0+; scoreboard card / banners; mode select multi labels; OB team select, all-star, editor (many strings);
+  league: schedule "4TH MONTH" title wording, other league screens reached mid-season (not checked).
