@@ -149,12 +149,18 @@ def plate_colours(b, k):
     return fill, outline
 
 
-def team_plates(out):
+# Scoreboard card stadium name (BG3 LZ $AE:B5BE, same layout as the team plates, stadium order; ink 1, edge 3)
+STAD_CARD = 0x1735BE
+STAD_CARD_NAMES = ["EGG/DOME", "JINGU/PARK", "MARINE", "TOKORO/ZAWA", "HARBOR/SIDE", "SHACHI/HOKO", "MT./ROKKO",
+                   "URA-/ROKKO", "DEER/COOKIE", "SHAMOJI", "YUMMY/DOME", "NAMCO"]   # STADIUMS, 2 lines when long
+
+
+def team_plates(out, src=TEAM_PLATES, names=TEAM_NAMES, colours=None):
     caption_px = load("gfx").caption_px
 
     def fn(b):
-        for k, text in enumerate(TEAM_NAMES):
-            fill, outline = plate_colours(b, k)
+        for k, text in enumerate(names):
+            fill, outline = colours or plate_colours(b, k)
             px = caption_px(text)
             for h in (0, 1):
                 for c in range(6):
@@ -163,7 +169,7 @@ def team_plates(out):
                         row = [{0: 0, 1: outline, 3: fill}[v] for v in px[h * 8 + y][c * 8:c * 8 + 8]]
                         b[o + 2 * y] = sum((v & 1) << (7 - x) for x, v in enumerate(row))
                         b[o + 2 * y + 1] = sum((v >> 1) << (7 - x) for x, v in enumerate(row))
-    out.setdefault(TEAM_PLATES, []).append(fn)
+    out.setdefault(src, []).append(fn)
 
 
 # Stadium select name plates: OBJ 4bpp LZ $99:F12E (resumable LZ), 16x16 sprite s = sheet tiles (s//8)*32 + (s%8)*2
@@ -278,6 +284,7 @@ GAME_CELLS = {0xC0: "R", 0xC2: "L", 0xC4: "B",    # 右 左 両 (hand)
               0xCA: " ", 0xCC: " ",               # 投げ ("thrower": R O reads alone)
               0xCE: "E",                          # 防 (ERA)
               0xE8: "M", 0xEA: "G"}               # 監督 (manager)
+GAME_TINY = {0xAA: "HR"}   # 本 (batting order "6本" = home runs)
 GAME_STAMINA = "STAM"   # スタミナ: a 4x2 block, top tiles $D0-$D3, bottom $D4-$D7
 
 
@@ -287,6 +294,16 @@ def game_font(out):
             cell_tiles(b, t, t + 1, ch, 1, 0, bpp=2)
         for i, ch in enumerate(GAME_STAMINA):
             cell_tiles(b, 0xD0 + i, 0xD4 + i, ch, 1, 0, bpp=2)
+        import namefont
+        for t, text in GAME_TINY.items():   # namefont capitals, bottom-aligned with the 8x16 digits
+            ink, x = set(), 0
+            for c in text:
+                g = namefont.GLYPHS[c]
+                ink |= {(x + dx, 8 + y) for y, row in enumerate(g[:6]) for dx, p in enumerate(row) if p == "#"}
+                x += len(g[0]) + 1
+            for y in range(16):
+                for x in range(8):
+                    gfxtext._put(b, (t + y // 8) * 16, x, y % 8, 1 if (x, y) in ink else 0)
     out.setdefault(GAME_FONT, []).append(fn)
 
 
@@ -362,16 +379,36 @@ def opt_values(out):
     out.setdefault(OPT_VALUES, []).append(fn)
 
 
+# Game banners (BG3 2bpp LZ $A9:A1C0, drawn by three 12-byte strings): banner k = tiles 36k + 12r + c (12x3 tiles,
+# 96x24). Fill 1, outline 3 on 0.
+BANNERS = 0x14A1C0
+BANNER_TEXT = ["PLAY BALL", "LUCKY 7", "EXTRA INNS", "GAME OVER", "LAST INNING"]   # プレイボール ラッキー7 延長戦
+#                                                                                  # ゲームセット 最終回
+
+
+def banners(out):
+    def fn(b):
+        gfxtext.BPP = 2
+        for k, text in enumerate(BANNER_TEXT):
+            rows = [[36 * k + 12 * r + c for c in range(12)] for r in range(3)]
+            b[36 * k * 16:(36 * k + 36) * 16] = bytes(36 * 16)
+            bold = len(text) <= 9
+            draw(b, 0, rows, text, fill=1, outline=3, bold=bold)
+    out.setdefault(BANNERS, []).append(fn)
+
+
 def edits(orig):
     out, metas = {}, {}
     headers(orig, out, metas)
     labels(orig, out, metas)
     team_plates(out)
+    team_plates(out, STAD_CARD, STAD_CARD_NAMES, (1, 3))
     stadium_plates(out)
     stadium_desc(out, metas)
     game_font(out)
     hud_font(out)
     opt_values(out)
+    banners(out)
     for dsrc, meta in metas.items():
         def defs(b, meta=meta):
             b[:] = meta.defs
