@@ -61,16 +61,23 @@ def headers(orig, out, metas):
 
 
 def cell_tiles(block, top, bot, ch, fill, bg, bpp=4):
-    """An 8x16 character cell (Spleen, not bold) in two tiles: fill on bg, ink centred."""
+    """An 8x16 character cell (Spleen, not bold) in two tiles: fill on bg, ink centred. bg may be (bg, shadow) for
+    a drop shadow right/below the ink."""
     gfxtext.BPP = bpp
+    bg, shadow = bg if isinstance(bg, tuple) else (bg, None)
     m = gfxtext.bdf()[ch] if ch != " " else ["."] * 16   # 16 rows, baseline kept
-    x0 = max(0, (8 - len(m[0])) // 2)
+    x0 = max(0, ((7 if shadow is not None else 8) - len(m[0])) // 2)
+
+    def ink(x, y):
+        row = m[y] if 0 <= y < len(m) else ""
+        return 0 <= x - x0 < len(row) and row[x - x0] == "#"
     for half, t in ((0, top), (8, bot)):
         for y in range(8):
             for x in range(8):
-                row = m[half + y] if half + y < len(m) else ""
-                ink = 0 <= x - x0 < len(row) and row[x - x0] == "#"
-                gfxtext._put(block, t * 8 * bpp, x, y, fill if ink else bg)
+                Y = half + y
+                v = fill if ink(x, Y) else shadow if shadow is not None and (
+                    ink(x - 1, Y) or ink(x, Y - 1) or ink(x - 1, Y - 1)) else bg
+                gfxtext._put(block, t * 8 * bpp, x, y, v)
 
 
 # Picture labels: bars of 2 tile rows with a plain background, set in character cells: every letter used gets two
@@ -82,6 +89,12 @@ LABELS = [
         ((24, 2, 8), "LEAGUE"), ((24, 12, 8), "ALL-STAR"), ((24, 22, 8), "OPTIONS")]),  # リーグ戦 オールスター オプション
     (0x094E8D, 0x18D10F, (0x1A3792,), span(0x168, 0x17E), 5, 6, [                        # mode select
         ((24, 10, 12), "ROOKIE LIST")]),                                                   # 新入団選手一覧
+    # options: tiles $A6:A27D, defs $B4:81DF, index $B4:E7D0; glyph 7, shadow 13 on 0
+    (0x13227D, 0x1A01DF, (0x1A67D0,), span(0x04, 0x0D) + [0x12] + span(0x14, 0x1B) + span(0x22, 0x75), 7, (0, 13), [   # EXIT uses $13
+        ((3, 6, 10), "INNINGS"), ((6, 6, 10), "ERRORS"),       # イニング数 エラー設定
+        ((9, 6, 10), "GAME TYPE"),                              # 試合展開
+        ((12, 6, 10), "P1 AUTO"), ((15, 6, 10), "P2 AUTO"),     # P1オート P2オート
+        ((18, 6, 10), "SOUND"), ((21, 8, 8), "HECKLING")]),   # サウンド 野次
 ]
 
 
@@ -317,6 +330,38 @@ def hud_font(out):
     out.setdefault(HUD_FONT, []).append(fn)
 
 
+# Options values: OBJ 4bpp LZ $9B:E350 (resumable LZ), 16x16 cell s = tiles (s//8)*32 + (s%8)*2 (+1, +16, +17);
+# a value is a run of cells (the code places them). Spleen 8x16, fill 8, shadow 13 on 0.
+OPT_VALUES = 0x0DE350
+OPT_TEXT = [((10, 11), "ON"), ((12, 13), "OFF"),                         # あり なし
+            ((16, 17, 18, 19), "NEVER"), ((20, 21, 22, 23), "AT TIMES"),   # てっぺき たまには (errors)
+            ((36, 37, 38, 39), "OFTEN"),                                 # スタボロ
+            ((24, 25, 26, 27), "SLUGFEST"), ((28, 29, 30, 31), "PITCHING"),  # 打撃戦 投手戦 (game type)
+            ((32, 33, 34, 35), "CLOSE"),                                 # 白熱戦
+            ((40, 41, 42, 43), "FLD+RUN"), ((48, 49, 50, 51), "FIELDING"),   # 守備&走塁 守備のみ (auto)
+            ((56, 57, 58, 59), "STEREO"), ((60, 61, 62, 63), "MONO")]    # ステレオ モノラル
+
+
+def opt_values(out):
+    def fn(b):
+        gfxtext.BPP = 4
+        for cells, text in OPT_TEXT:
+            w = 16 * len(cells)
+            assert 8 * len(text) <= w, text
+            x0 = (w - 8 * len(text)) // 2
+            ink = set()
+            for k, ch in enumerate(text):
+                m = gfxtext.bdf()[ch] if ch != " " else []
+                ink |= {(x0 + 8 * k + x, y) for y, row in enumerate(m) for x, p in enumerate(row) if p == "#"}
+            for X in range(w):
+                for y in range(16):
+                    v = 8 if (X, y) in ink else 13 if {(X - 1, y), (X, y - 1), (X - 1, y - 1)} & ink else 0
+                    s = cells[X // 16]
+                    t = (s // 8) * 32 + (s % 8) * 2 + (y // 8) * 16 + (X % 16) // 8
+                    gfxtext._put(b, t * 32, X % 8, y % 8, v)
+    out.setdefault(OPT_VALUES, []).append(fn)
+
+
 def edits(orig):
     out, metas = {}, {}
     headers(orig, out, metas)
@@ -326,6 +371,7 @@ def edits(orig):
     stadium_desc(out, metas)
     game_font(out)
     hud_font(out)
+    opt_values(out)
     for dsrc, meta in metas.items():
         def defs(b, meta=meta):
             b[:] = meta.defs
