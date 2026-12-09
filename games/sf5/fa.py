@@ -241,6 +241,63 @@ def patch_money(rom, orig):
     rom[MONEY_AT:MONEY_AT + len(MONEY_NEW)] = MONEY_NEW
 
 
+# FA player info line (BG3, $86:C690..: name, position, bats or throws, AVG/HR or ERA, salary), cells of FA_SHEET:
+# positions 投手 捕手 内野手 外野手 (strings $86:C86C-$86:C880) by glyph: 投 P, 捕 C, 内 I, 外 O, 野 F, 手 blank;
+# bats/throws strings $86:C898-$86:C8B8 (右打ち 左打ち 両打ち 右投げ 左投げ) rewritten as B:R B:L B:S T:R T:L;
+# 本 (HR count) and 防 (ERA) in 3-px letters; salary ($86:C7EB: [d][d]億[d]千万円 in units of 1000万) patched to
+# "ddd0M" like the bonus amounts: 千 -> M (digit-font style), 万 円 blank.
+INFO_GLYPHS = {0xE0: "I", 0xE1: "O", 0xE2: "F", 0xE3: "", 0xEC: "P", 0xEF: "C",
+               0xE4: "B", 0xE5: "T", 0xE7: "R", 0xE8: "L", 0xE9: "S", 0xED: ":", 0xCE: "", 0xCF: ""}
+INFO_STRINGS = {0x34898: [0xE4, 0xED, 0xE7], 0x348A0: [0xE4, 0xED, 0xE8], 0x348A8: [0xE4, 0xED, 0xE9],
+                0x348B0: [0xE5, 0xED, 0xE7], 0x348B8: [0xE5, 0xED, 0xE8]}
+TINY = {"H": ["#.#", "#.#", "###", "#.#", "#.#"], "R": ["##.", "#.#", "##.", "#.#", "#.#"],
+        "E": ["###", "#..", "##.", "#..", "###"]}
+SALARY_AT, SALARY_END = 0x347ED, 0x3483C   # $86:C7ED (after PHX PHY) .. the PLY PLX RTS
+SALARY_OLD = bytes.fromhex("bd 05 00 29 ff 00 85 00 22 b7 dd 87")
+SALARY_NEW = bytes.fromhex(
+    "bd 05 00 29 ff 00 85 00 22 b7 dd 87"       # A = salary byte -> digits
+    "a5 02 aa a5 04 20 3f c8 c8 c8"              # hundreds (blank if 0)
+    "a5 02 05 04 aa a5 06 20 3f c8 c8 c8"        # tens
+    "a5 08 20 4c c8 c8 c8"                       # ones
+    "a9 00 00 20 4c c8 c8 c8"                    # 0
+    "bb a9 60 c8 85 88 a9 86 00 85 8a 22 4d a0 8a")   # string $86:C860 (千万円 -> "M  ")
+
+
+def tiny_cell(text):
+    """Two 3-px letters, rows doubled (10 px), as a 16-row cell."""
+    rows = ["." * 8 for _ in range(16)]
+    for y in range(10):
+        rows[y + 3] = (TINY[text[0]][y // 2] + "." + TINY[text[1]][y // 2]).ljust(8, ".")
+    return tuple(rows)
+
+
+def info_glyphs(b):
+    for t, ch in INFO_GLYPHS.items():
+        put_cell(b, t, cells(ch)[0] if ch else tuple("." * 8 for _ in range(16)))
+    put_cell(b, 0xE6, tiny_cell("HR"), dy=0)
+    put_cell(b, 0xEE, tiny_cell("ER"), dy=0)
+    ink = {(x, y + 1) for y, row in enumerate(M_GLYPH) for x, p in enumerate(row) if p == "#"}
+    for half in (0, 1):   # 千 -> M, ink 3 and shadow 1 as the digits
+        off = (0xAF + 16 * half) * 16
+        for y in range(8):
+            lo = hi = 0
+            for x in range(8):
+                Y = 8 * half + y
+                v = 3 if (x, Y) in ink else 1 if {(x - 1, Y), (x, Y - 1), (x - 1, Y - 1)} & ink else 0
+                lo |= (v & 1) << (7 - x)
+                hi |= (v >> 1) << (7 - x)
+            b[off + 2 * y], b[off + 2 * y + 1] = lo, hi
+
+
+def patch_info(rom, orig):
+    assert orig[SALARY_AT:SALARY_AT + len(SALARY_OLD)] == SALARY_OLD
+    assert len(SALARY_NEW) <= SALARY_END - SALARY_AT
+    rom[SALARY_AT:SALARY_END] = SALARY_NEW + b"\xea" * (SALARY_END - SALARY_AT - len(SALARY_NEW))
+    for at, tiles in INFO_STRINGS.items():
+        assert orig[at + 2 * len(tiles):at + 2 * len(tiles) + 2] == b"\xff\xff"
+        rom[at:at + 2 * len(tiles)] = b"".join((0x2000 | t).to_bytes(2, "little") for t in tiles)
+
+
 # Bonus screen BG1 (tiles LZ 0x22D61B = FA_LOGO's block, tile t at t*32; map = metatiles 4x4, index raw 0x27B44E,
 # defs LZ 0x2739D5 stored without the priority bit). Header ボーナス rows 1-2 cols 11-20 (fill 7, outline 15 on 13),
 # 合計 rows 18-19 cols 4-7 (ink 1 on 13), owner's bubble rows 22-25 (ink 15 on 14): its Japanese shares glyph tiles
@@ -326,19 +383,158 @@ def bonus_screen(orig, out):
     out.setdefault(BONUS_DEFS, []).append(defs)
 
 
+# Player pick headers (BG1 4bpp tiles LZ 0x2563A3, defs LZ 0x267DB5): index 0x27C5CE 獲得選手を選んで下さい
+# (２人まで選べます), index 0x27C64E 〜したい選手を選んで下さい (release). Interior map rows 1-4 cols 2-23, ink 4 shadow 1
+# on 0. The two share glyph tiles: the Japanese glyph tiles of both are one pool, one tile per inked cell, the other
+# cells get blank tile 0. (map row of the line's top, text) per index.
+PICK_TILES, PICK_DEFS, PICK_INDEX = 0x2563A3, 0x267DB5, (0x27C5CE, 0x27C64E)
+PICK_LINES = [[(1, "Pick players to sign"), (3, "(up to 2)")], [(2, "Players to release")]]
+
+
+def pick_header(orig, out):
+    meta = Meta(orig, PICK_INDEX, bytearray(decompress(orig, PICK_DEFS)[0]))
+    inside = [(s, r, c) for s in (0, 1) for r in range(1, 5) for c in range(2, 24)]
+    at = {meta._at(s, r, c) for s, r, c in inside}
+    tile = lambda o: int.from_bytes(meta.defs[o:o + 2], "little") & 0x3FF   # noqa: E731
+    outside = {tile(o) for o in range(0, len(meta.defs), 2) if o not in at}
+    pool = sorted({tile(o) for o in at} - outside - {0})
+    masks, cells_on = [[], []], set()
+    for s, lines in enumerate(PICK_LINES):
+        for row, text in lines:
+            m = gfxtext.text_mask(text, bold=False)
+            x0, y0 = 16 + (176 - len(m[0])) // 2, 8 * row + 1
+            masks[s].append((x0, y0, m))
+            for c in range(x0 // 8, (x0 + len(m[0])) // 8 + 1):
+                cells_on |= {(s, row, c), (s, row + 1, c)}
+    assert len(cells_on) <= len(pool), (len(cells_on), len(pool))
+    for s, r, c in inside:
+        meta.set(s, r, c, pool.pop(0) if (s, r, c) in cells_on else 0)
+        meta.defs[meta._at(s, r, c) + 1] &= 0x3F   # no flips
+    rects = [meta.rect(s, 1, 2, 4, 23) for s in (0, 1)]
+
+    def fn(b):
+        for t in {e & 0x3FF for rect in rects for row in rect for e in row} - {0}:
+            b[t * 32:t * 32 + 32] = bytes(32)
+        for rect, ms in zip(rects, masks):
+            where, img = picture(b, rect)
+            ink = {(x0 + x - 16, y0 + y - 8) for x0, y0, m in ms
+                   for y, row in enumerate(m) for x, p in enumerate(row) if p == "#"}
+            for y in range(len(img)):
+                for x in range(len(img[0])):
+                    img[y][x] = 4 if (x, y) in ink else 1 if {(x - 1, y), (x, y - 1), (x - 1, y - 1)} & ink else 0
+            put_picture(b, {k: v for k, v in where.items() if v[0]}, img)   # tile 0 stays blank
+    out.setdefault(PICK_TILES, []).append(fn)
+    out.setdefault(PICK_DEFS, []).append(lambda b: b.__setitem__(slice(None), meta.defs))
+
+
+# Negotiation screen. Amounts ($86:DDD5: A in units of 1000万, Y map position, $A6 palette; 8 cells
+# [d][d]億[d]000 + tile $1E2) patched to "ddd0M" right-aligned in the same 8 cells, M = DIGITS tile $14C as an 8x16
+# cell (money_glyph); 0 keeps the original zero path. 今シーズン (salary) is DIGITS tiles $44-$49 over $54-$59.
+# Plates (BG1 4bpp tiles LZ 0x26EF19, 4x4 metatile defs LZ 0x27AECC, ink 3 shadow 8 on 0): 契約金 cols 8-13 = tiles
+# $21-$26/$29-$2E (metatiles 17, 18), 残り持ち金 cols 8-15 = $33-$38/$39-$3E + 金 $25 $26/$2D $2E (metatiles 22, 23).
+# 金 goes to FUNDS LEFT; plate 1's copy (metatile 18) becomes blank tile 0.
+NEG_AT, NEG_END = 0x35DD5, 0x35E49
+NEG_OLD = bytes.fromhex("c9 00 00 d0 03 4c 49 de 85 00 22 b7 dd 87")
+NEG_NEW = bytes.fromhex(
+    "c9 00 00 d0 03 4c 49 de 85 00 22 b7 dd 87"     # 0 -> zero path; digits -> $02 $04 $06 $08
+    "c8 c8 c8 c8 c8 c8"                             # 3 blank cells
+    "a5 04 20 61 de c8 c8"                          # hundreds (blank if 0)
+    "a5 04 aa a5 06 20 5c de c8 c8"                 # tens (blank if nothing before)
+    "a5 08 20 71 de c8 c8"                          # ones
+    "a9 00 00 20 71 de c8 c8"                       # 0
+    "a5 a6 29 00 1c 09 4c 21 22 94 9f 8a"           # M
+    "98 18 69 02 00 a8 6b")                         # Y += 2, RTL
+NEG_TILES, NEG_DEFS = 0x26EF19, 0x27AECC
+NEG_PLATES = [("BONUS", [[0x21, 0x22, 0x23, 0x24], [0x29, 0x2A, 0x2B, 0x2C]]),
+              ("FUNDS LEFT", [[0x33, 0x34, 0x35, 0x36, 0x37, 0x38, 0x25, 0x26],
+                              [0x39, 0x3A, 0x3B, 0x3C, 0x3D, 0x3E, 0x2D, 0x2E]])]
+
+
+# Prompt N回目の提示額を決めて下さい ($86:DD4D: string $86:DD6E of 16x16 cells at map row 2 col 2, DIGITS tiles
+# $160-$16F/$180-$183 over $170-$17F/$190-$193; the offer number drawn at string start + 4 bytes): relocated as 8x16
+# cells "Offer N: Name your amount", the number moved to col 8 (ADC #imm at 0x35D60).
+PROMPT_CALL, PROMPT_ADC = 0x35D5A, 0x35D60
+PROMPT = ("Offer", ": Name your amount")
+PROMPT_TILES = list(range(0x20, 0x30)) + list(range(0x40, 0x44))   # DIGITS-relative top tiles
+PROMPT_BLANK = 0x21CE
+
+
+def prompt_cells():
+    """[(DIGITS-relative tile, cell)] for the distinct non-blank cells of the prompt, and the map words."""
+    blank = tuple("." * 8 for _ in range(16))
+    seen, words = {}, []
+    for k, text in enumerate(PROMPT):
+        if k:
+            words += [PROMPT_BLANK] * 2   # tens (blank) and ones of the offer number go here
+        for cell in (cells(ch)[0] for ch in text):   # one cell per letter: repeated letters share a tile
+            if cell == blank:
+                words.append(PROMPT_BLANK)
+                continue
+            if cell not in seen:
+                seen[cell] = PROMPT_TILES[len(seen)]
+            words.append(0x3000 | (0x140 + seen[cell]))
+    return [(t, c) for c, t in seen.items()], words
+
+
+def prompt_string(orig):
+    assert orig[PROMPT_ADC:PROMPT_ADC + 3] == bytes.fromhex("69 04 00")
+    words = prompt_cells()[1]
+    return b"".join(w.to_bytes(2, "little") for w in words) + b"\xff\xff"
+
+
+def prompt_glyphs(b):
+    for t, cell in prompt_cells()[0]:
+        put_cell(b, t, cell, dy=0)
+
+
+def patch_negotiation(rom, orig):
+    assert orig[NEG_AT:NEG_AT + len(NEG_OLD)] == NEG_OLD and orig[NEG_END - 1] == 0x6B
+    assert len(NEG_NEW) <= NEG_END - NEG_AT
+    rom[NEG_AT:NEG_END] = NEG_NEW + b"\xea" * (NEG_END - NEG_AT - len(NEG_NEW))
+    rom[PROMPT_ADC + 1] = 2 * (len(PROMPT[0]) + 1)   # the ones digit's cell
+
+
+def salary_label(b):
+    for k, cell in enumerate(cells("Salary")):
+        put_cell(b, 0x44 + k, cell, dy=0)
+
+
+def neg_plates(b):
+    for text, rows in NEG_PLATES:
+        rect = [[0x2000 | t for t in row] for row in rows]
+        where, img = picture(b, rect)
+        m = tall_mask(text)
+        ink = {(x, y + 2) for y, row in enumerate(m) for x, p in enumerate(row) if p == "#"}
+        for y in range(16):
+            for x in range(len(img[0])):
+                img[y][x] = 3 if (x, y) in ink else 8 if {(x - 1, y), (x, y - 1), (x - 1, y - 1)} & ink else 0
+        put_picture(b, where, img)
+
+
+def neg_defs(b):
+    for i in range(16):   # metatile 18: plate 1's 金 -> blank
+        o = 18 * 32 + 2 * i
+        if b[o] in (0x25, 0x26, 0x2D, 0x2E):
+            b[o] = 0
+
+
 def edits(orig):
     """{lz src: [fn]} for the sheets and the bonus screen."""
-    out = {FONT: [font], FA_SHEET: [fa_labels, awards], DIGITS: [money_glyph]}
+    out = {FONT: [font], FA_SHEET: [fa_labels, awards, info_glyphs], DIGITS: [money_glyph, salary_label, prompt_glyphs],
+           NEG_TILES: [neg_plates], NEG_DEFS: [neg_defs]}
     bonus_screen(orig, out)
+    pick_header(orig, out)
     return out
 
 
 def apply(rom, orig, space):
     """Write the scripts: replies in place (bank $86, LDA #imm pointers), the rest in free space."""
     patch_money(rom, orig)
+    patch_info(rom, orig)
+    patch_negotiation(rom, orig)
     for o, w in raw_edits.items():   # metatile index entries (bonus screen)
         rom[o:o + len(w)] = w
-    for call, data in zip(AWARD_CALLS, award_strings(orig)):
+    for call, data in [*zip(AWARD_CALLS, award_strings(orig)), (PROMPT_CALL, prompt_string(orig))]:
         a = space.take(len(data))
         rom[a:a + len(data)] = data
         assert rom[call - 10] == 0xA9 and rom[call - 5:call - 2] == b"\xa9\x86\x00"
