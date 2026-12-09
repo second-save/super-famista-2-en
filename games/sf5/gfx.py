@@ -47,8 +47,8 @@ def tall_mask(text, bold=True, gap=1):
     for i, ch in enumerate(text):
         g = namefont.GLYPHS[ch][:6] if ch != " " else ["."] * 6
         if bold and ch != " ":
-            g = ["".join("#" if r[x] == "#" or (x and r[x - 1] == "#") else "." for x in range(len(r))) + r[-1]
-                 for r in g]
+            g = ["".join("#" if r[x] == "#" or (x and r[x - 1] == "#" and r[x + 1:x + 2] != "#") else "."
+                         for x in range(len(r))) + r[-1] for r in g]   # a 1 px gap (H, N, M) stays open
         for y in range(12):
             rows[y] += ("." * gap if i else "") + g[y // 2]
     return rows
@@ -473,6 +473,27 @@ def player_stats(out):
     out.setdefault(LEAGUE_FONT, []).append(font)
 
 
+# League team picker header 参加チームを選んで下さい (BG1 4bpp LZ 0x0E565A = VRAM tile, palette 3, ink 5 / shadow a):
+# map rows 3-4 cols 4-27 from defs LZ 0x191590 (row 3 = defs 1-6 row 3, row 4 = defs 8-13 row 0). Row 3 has shared
+# blank cells at cols 10, 11, 13: cols 4-5 become blank and their tiles $01 $02 / $16 fill those cells.
+PICK_LG_DEFS, PICK_LG_TILES = 0x191590, 0x0E565A
+PICK_LG_SET = [(1, 3, [0, 0, 3, 4]), (2, 3, [5, 6, 1, 2]), (3, 3, [7, 0x16, 8, 9]), (8, 0, [0, 0, 0x18, 0x19])]
+PICK_LG_RECT = [[3, 4, 5, 6, 1, 2, 7, 0x16, 8, 9] + list(range(0x0A, 0x16)), list(range(0x18, 0x2E))]   # cols 6-27
+
+
+def league_pick(out):
+    def defs(b):
+        for k, r, tiles in PICK_LG_SET:
+            for c, t in enumerate(tiles):
+                b[k * 32 + 8 * r + 2 * c:k * 32 + 8 * r + 2 * c + 2] = (0x0C00 | t).to_bytes(2, "little")
+
+    def tiles(b):
+        m = tall_mask("CHOOSE THE LEAGUE TEAMS")
+        paint(b, [[0x0C00 | t for t in row] for row in PICK_LG_RECT], m, 5, 0xA, 0, x0=80 - len(m[0]) // 2)
+    out.setdefault(PICK_LG_DEFS, []).append(defs)
+    out.setdefault(PICK_LG_TILES, []).append(tiles)
+
+
 def standings(orig, out, metas):
     meta = metas.setdefault(STAND_DEFS, Meta(orig, STAND_INDEX, bytearray(decompress(orig, STAND_DEFS)[0])))
     for (r, c), t in STAND_MOVES:
@@ -711,6 +732,7 @@ def edits(orig):
     standings(orig, out, metas)
     team_stats(orig, out, metas)
     player_stats(out)
+    league_pick(out)
     league_icons(out)
     options(orig, out, metas)
     owner_sign(out)
