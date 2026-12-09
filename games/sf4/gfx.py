@@ -608,6 +608,46 @@ def try_hud(out):
     out.setdefault(TRY_HUD, []).append(fn)
 
 
+# Rookie list menu kanji (BG3 2bpp LZ $AE:8DA7, byte strings with $EE = $2200: kanji slot s = tiles s, s+1 over
+# s+2, s+3). Redrawn as a Latin font, letter cell = tile T over T+2, in the slots of the kanji these strings used
+# (番打者控え投 are left alone). Strings: (top string offset, English); the bottom string follows it.
+ROOKIE_FONT = 0x170DA7
+ROOKIE_SLOTS = list(range(0x00, 0x20, 4)) + [0x38, 0x3C, 0x40, 0x44, 0x48, 0x4C, 0x50, 0x54, 0x58, 0x5C, 0x60, 0x64,
+                                      0x68, 0x6C, 0x70, 0x74, 0x78, 0x7C, 0x80, 0x84]
+ROOKIE_STRINGS = [(0x2E047, "ROOKIE LIST", "center"),       # 新入団の選手一覧
+                  (0x2E2D3, "EXIT", "center"),              # 終了
+                  (0x2E069, "DELETE ONE PLAYER.", "left"),  # 選手を一人消して下さい
+                  (0x2E2B3, "ACTIVE", "left"),              # 出場中
+                  (0x2E2C1, "BENCHED", "left"),             # 出場停止
+                  (0x2E2DD, "DROP", "left"),                # 消す
+                  (0x2E2E7, "DO NOTHING", "left")]          # 何もしない
+
+
+def _rookie_cells():
+    chars = sorted({c for _, t, _ in ROOKIE_STRINGS for c in t} - {" "}) + [" "]
+    cells = [s + i for s in ROOKIE_SLOTS for i in (0, 1)]
+    assert len(chars) <= len(cells)
+    return dict(zip(chars, cells))
+
+
+def rookie_font(out):
+    def fn(b):
+        for ch, t in _rookie_cells().items():
+            cell_tiles(b, t, t + 2, ch, 1, (0, 3), bpp=2)
+    out.setdefault(ROOKIE_FONT, []).append(fn)
+
+
+def rookie_strings(orig):
+    cells, out = _rookie_cells(), {}
+    for off, text, align in ROOKIE_STRINGS:
+        n = orig[off]
+        assert orig[off + 1 + n] == n and len(text) <= n, (hex(off), text)
+        text = text.center(n) if align == "center" else text.ljust(n)
+        out[off + 1] = bytes(cells[c] for c in text)
+        out[off + 2 + n] = bytes(cells[c] + 2 for c in text)
+    return out
+
+
 def kana_font(out):
     """Kana font codes 0-79 redrawn as kana.ENGLISH (8x16 cells, ink 1, shadow 3 on 0)."""
     import kana
@@ -634,6 +674,7 @@ def edits(orig):
     kana_font(out)
     try_kanji(out)
     try_hud(out)
+    rookie_font(out)
     all_star(out)
     for dsrc, meta in metas.items():
         def defs(b, meta=meta):
