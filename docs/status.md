@@ -333,5 +333,6 @@ Not seen: IS CRUSHED (loss + big margin needs two forces; same selection code as
   above), JP runs = work/sf5/scenes_jp, sheets `tools/debug/tour_sf2.py sf5`, gate work/qa/sf5 (25/25 ok, reviewed
   in this session; scoreboard scene dropped: black transition frame in EN and JP).
 - RELEASE BUILT (not published): dist/sf5/Super_Famista_5_EN_v1.0.{bps,zip}, patched CRC32 9C3E393B SHA-1
-  19e2965d..., patch SHA-1 2b70364e... Publishing needs the user's go (own repo second-save/super-famista-5-en as
-  for SF2-SF4).
+  19e2965d..., patch SHA-1 2b70364e... PUBLISHED 2026-12-09 (user's go): own repo second-save/super-famista-5-en
+  (remote `sf5`, same history; push main to origin, sf2, sf3, sf4 and sf5), release tag sf5-v1.0 with zip + bps.
+  README.md has an SF5 section (media docs/media/sf5 from the QA tour runs). All five games released.
