@@ -326,5 +326,12 @@ Not seen: IS CRUSHED (loss + big margin needs two forces; same selection code as
 - DONE 2026-12-09 scoreboard banners (paper.py BANNERS; OBJ LZ 0x100000, 4 regions of 0x800 picked by $02C2 at
   $87:B4BC, staged at 7F:1000, metasprite $80:D5BA): GAME SET (seen in game), EXTRA INNINGS, LAST INNING, LUCKY 7
   (offline preview). The scoreboard card's stadium name was already English (EGG DOME).
-- TODO: league: schedule "4TH MONTH" title wording, other league screens reached
-  mid-season (not checked).
+- DONE 2026-12-09 team-select tags (gfx.py TAG_TEXT, OBJ 0x259246): 先攻/後攻 -> AW AY / HO ME (16x32 plates),
+  DH ON / DH OFF, 夢の -> DREAM, がんばれ! -> GO GO!.
+- Kept: league schedule title "4TH MONTH" (months 4-10 all take TH). Not checked: league screens reached mid-season.
+- QA tour 2026-12-09: `tools/debug/sf5_scene.sh all work/qa/sf5/runs` + paper/box/gameset/teamtags shots (routes
+  above), JP runs = work/sf5/scenes_jp, sheets `tools/debug/tour_sf2.py sf5`, gate work/qa/sf5 (25/25 ok, reviewed
+  in this session; scoreboard scene dropped: black transition frame in EN and JP).
+- RELEASE BUILT (not published): dist/sf5/Super_Famista_5_EN_v1.0.{bps,zip}, patched CRC32 9C3E393B SHA-1
+  19e2965d..., patch SHA-1 2b70364e... Publishing needs the user's go (own repo second-save/super-famista-5-en as
+  for SF2-SF4).

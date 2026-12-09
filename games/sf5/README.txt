@@ -15,8 +15,8 @@ Apply Super_Famista_5_EN_v1.0.bps with Flips, Floating IPS, beat or RomPatcher.j
   SHA-1   276991c3b74e92ff13352025520ad504e644b4aa
 
 Patched ROM (3 MB: the patch expands it):
-  CRC32   {patched crc32}
-  SHA-1   {patched sha1}
+  CRC32   9C3E393B
+  SHA-1   19e2965d2477fe09980735db0a9a07a73db8aa61
 
 Start a new session after patching: savestates made with the Japanese ROM carry its old graphics.
 Battery saves from the Japanese ROM keep edited player names in the old letter codes: start with a
@@ -33,7 +33,8 @@ What is translated
                           LAST INNING / LUCKY 7 banners
   Post-game               Newspaper (masthead, headlines, labels) and box score
   Dream FA                Owner's dialogue, negotiation replies, bonus screen, player pick and
-                          release, negotiation screen, save slots
+                          release, negotiation screen, save slots, team-select tags (AWAY/HOME,
+                          DH ON/OFF, DREAM)
   League                  Setup, standings, team and player stats, top-30 lists, records trivia,
                           pre-game card and badges, schedule
   Player editor           List, NAME DRAW (Latin stamp letters), batter and pitcher data, help
